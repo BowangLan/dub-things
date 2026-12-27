@@ -15,3 +15,17 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Git workflow
+
+Unless the user specifies otherwise, work directly on `main` and commit your changes there as soon as you finish each task.
+
+## Agent skills
+
+### Issue tracker
+
+Track tickets and specs in [GitHub Issues](https://github.com/BowangLan/dub-things/issues). See [issue tracker conventions](docs/agents/issue-tracker.md).
+
+### Domain docs
+
+The directory uses a single glossary at `GLOSSARY.md` and architecture decision records in `docs/adr/`. See [domain docs](docs/agents/domain.md).
