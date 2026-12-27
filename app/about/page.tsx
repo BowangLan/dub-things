@@ -1,0 +1,36 @@
+import { projects, source } from "@/lib/projects";
+export const metadata = { title: "About" };
+export default function Page() {
+  return (
+    <div className="content">
+      <h1>About DubIndex</h1>
+      <p>
+        DubIndex is an independent directory of software built by and for
+        University of Washington students. It covers Seattle, Bothell, Tacoma,
+        and projects shared across campuses.
+      </p>
+      <h2>What’s included?</h2>
+      <p>
+        The 2026 collection includes {projects.length} projects, from course
+        prototypes to published apps.{" "}
+        {projects.filter((p) => p.scope === "Extra").length} are related
+        projects, earlier work, or entries with uncertain dates. Project pages
+        show the source of each date. A repository creation date may be
+        different from a launch date.
+      </p>
+      <p>
+        Featured follows the original collection order. Stars, activity, and
+        availability reflect the source data at collection time. The directory
+        does not verify enrollment or endorse the projects.
+      </p>
+      <h2>Credits and corrections</h2>
+      <p>
+        Builder names and handles follow the supplied public credits. Team links
+        are listed together when individual ownership is unclear. To suggest a
+        change or request removal,{" "}
+        <a href={source + "/issues/new"}>open an issue on GitHub</a>. Please
+        share only public information.
+      </p>
+    </div>
+  );
+}

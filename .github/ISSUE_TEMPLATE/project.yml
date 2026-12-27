@@ -1,0 +1,29 @@
+name: Submit a project
+description: Suggest a UW student project for DubIndex.
+title: "Project submission — "
+body:
+  - type: markdown
+    attributes:
+      value: Submissions are public. Share only public links and credits you have permission to list.
+  - type: input
+    id: name
+    attributes:
+      label: Project name
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What does it do and how is it connected to UW?
+    validations:
+      required: true
+  - type: textarea
+    id: links
+    attributes:
+      label: Project URL, demo or public repository
+    validations:
+      required: true
+  - type: textarea
+    id: builders
+    attributes:
+      label: Builder credits and public profiles
