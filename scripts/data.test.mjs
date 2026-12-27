@@ -2,7 +2,7 @@ import { afterAll } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test } from "bun:test";
+import { test, mock, spyOn, expect } from "bun:test";
 import assert from "node:assert/strict";
 import { Database } from "bun:sqlite";
 import { readFileSync } from "node:fs";
@@ -136,7 +136,12 @@ test("admin access requires an exact verified email and limits test accounts to 
   assert.ok(!isAdmin("othersecond@example.com", true, list));
   assert.ok(!isAdmin("", true, list));
   assert.ok(!isAdmin("admin+clerk_test@example.com", true, list, false));
-  assert.ok(isAdmin("admin+clerk_test@example.com", true, list, true));
+  assert.ok(
+    isAdmin("admin+clerk_test@example.com", true, list, true, "development"),
+  );
+  assert.ok(
+    !isAdmin("admin+clerk_test@example.com", true, list, true, "production"),
+  );
 });
 
 test("admin edits, memberships, visibility and deletions survive imports", async () => {
@@ -174,6 +179,10 @@ test("admin edits, memberships, visibility and deletions survive imports", async
   assert.equal(getProject(id).people[0].name, "Test Person");
   assert.equal(getProject(id).links[0].url, fields.source);
   assert.equal(adminData(id).project.team_names, "Club");
+  assert.equal("revoke_code_hash" in adminData(id).project, false);
+  assert.deepEqual(adminData(id).users, []);
+  assert.ok(adminData(id).teams.every((t) => t.members === null));
+  assert.ok(adminData(undefined, true).users.some((u) => u.id === "user_2"));
   assert.ok(getProject("brand-new"));
   await save({ id, action: "hide" });
   assert.equal(getProject(id), undefined);
@@ -186,3 +195,69 @@ test("admin edits, memberships, visibility and deletions survive imports", async
   assert.equal(adminData(id).project, undefined);
   assert.deepEqual(db.query("PRAGMA foreign_key_check").all(), []);
 }, 30000);
+
+let primary = null;
+mock.module("@clerk/nextjs/server", () => ({
+  currentUser: async () => (primary ? { primaryEmailAddress: primary } : null),
+}));
+test("admin views and actions deny guests, unverified admins and verified non-admins before database access", async () => {
+  const storage = await import("../lib/db/admin");
+  const read = spyOn(storage, "adminData").mockImplementation(() => {
+    throw Error("unexpected admin read");
+  });
+  const write = spyOn(storage, "manage").mockImplementation(() => {
+    throw Error("unexpected admin write");
+  });
+  const previous = process.env.ADMIN_EMAILS;
+  process.env.ADMIN_EMAILS = "owner@example.org";
+  try {
+    const { default: Page } = await import("../app/admin/page");
+    const { submit } = await import("../app/admin/actions");
+    for (const identity of [
+      null,
+      {
+        emailAddress: "owner@example.org",
+        verification: { status: "unverified" },
+      },
+      {
+        emailAddress: "other@example.org",
+        verification: { status: "verified" },
+      },
+    ]) {
+      primary = identity;
+      for (const params of [
+        {},
+        { edit: "test" },
+        { tab: "teams" },
+        { create: "1" },
+      ]) {
+        const result = await Page({ searchParams: Promise.resolve(params) });
+        expect(result).toBeDefined();
+      }
+      for (const action of [
+        "save",
+        "create",
+        "delete",
+        "hide",
+        "restore",
+        "team",
+        "create-team",
+        "remove-team",
+        "user",
+        "remove-user",
+      ]) {
+        const form = new FormData();
+        form.set("action", action);
+        form.set("id", "test");
+        expect(await submit(form)).toBe("Administrator access required.");
+      }
+    }
+    expect(read).not.toHaveBeenCalled();
+    expect(write).not.toHaveBeenCalled();
+  } finally {
+    read.mockRestore();
+    write.mockRestore();
+    if (previous === undefined) delete process.env.ADMIN_EMAILS;
+    else process.env.ADMIN_EMAILS = previous;
+  }
+});

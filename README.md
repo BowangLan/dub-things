@@ -32,7 +32,7 @@ Open [/admin](http://localhost:3000/admin) after signing in. Set `ADMIN_EMAILS` 
 ADMIN_EMAILS=blan22020@gmail.com,admin+clerk_test@example.com
 ```
 
-Use only real admin addresses in production. The development test account uses Clerk’s test verification code `424242` and requires a test instance. Set `CLERK_ADMIN_TEST_EMAIL` to the test address to run the authenticated dashboard browser test.
+Use only real admin addresses in production. The fixed-code Clerk test account requires both a development server and Clerk test keys. Production builds deny it even with test keys. Keep the development server private and bind it to localhost with `bun run dev --hostname localhost`. Set `CLERK_ADMIN_TEST_EMAIL` to the test address to run the authenticated dashboard browser test against a local development server.
 
 Admins can create and edit listings, assign teams, manage local users and memberships, change revoke codes, hide or restore projects, and permanently delete listings. Team members use Clerk IDs. Adding an ID here does not grant admin access or provision a Clerk login.
 

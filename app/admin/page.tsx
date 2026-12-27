@@ -320,7 +320,7 @@ export default async function Page({
     );
   const { edit, create, tab, q = "", status = "", saved } = await searchParams;
   if (Array.isArray(edit) || Array.isArray(q)) notFound();
-  const data = adminData(edit);
+  const data = adminData(edit, tab === "teams" && !edit && !create);
   if (edit && !data.project) notFound();
   const rows = data.rows.filter(
     (r) =>

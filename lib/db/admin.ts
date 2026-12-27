@@ -6,27 +6,27 @@ type RecordRow = Omit<typeof projects.$inferSelect, "revoke_code_hash"> & {
   has_code: number;
   team_names: string | null;
 };
-export function adminData(id?: string) {
+export function adminData(id?: string, includeMembers = false) {
   using db = new Database(databasePath, { readonly: true });
   const rows = db
     .query<RecordRow, []>(
-      `SELECT p.*, revoke_code_hash IS NOT NULL AS has_code,
+      `SELECT p.id, p.name, category, campus, format, description, credits, url,
+ date_shown, date_basis, scope, evidence_group, evidence_type, traction,
+ confidence, score, source_order, revoked, revoke_code_hash IS NOT NULL AS has_code,
  (SELECT group_concat(name, ', ') FROM teams JOIN project_teams ON team_id=teams.id WHERE project_id=p.id) AS team_names
  FROM projects p WHERE source_order IS NOT NULL ORDER BY source_order`,
     )
-    .all()
-    .map((row) => {
-      Reflect.deleteProperty(row, "revoke_code_hash");
-      return row;
-    });
+    .all();
   const teams = db
     .query<{ id: string; name: string; members: string | null }, []>(
-      `SELECT teams.*,group_concat(user_id, ', ') members FROM teams LEFT JOIN team_members ON teams.id=team_id GROUP BY teams.id ORDER BY name`,
+      includeMembers
+        ? `SELECT teams.*,group_concat(user_id, ', ') members FROM teams LEFT JOIN team_members ON teams.id=team_id GROUP BY teams.id ORDER BY name`
+        : "SELECT id,name,NULL AS members FROM teams ORDER BY name",
     )
     .all();
-  const users = db
-    .query<{ id: string }, []>("SELECT id FROM users ORDER BY id")
-    .all();
+  const users = includeMembers
+    ? db.query<{ id: string }, []>("SELECT id FROM users ORDER BY id").all()
+    : [];
   const project = rows.find((row) => row.id === id);
   const builders = db
     .query<typeof people.$inferSelect, [string]>(
