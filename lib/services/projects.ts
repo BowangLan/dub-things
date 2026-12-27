@@ -1,6 +1,6 @@
 import { readDirectory } from "../db/directory";
-const projects = readDirectory();
-export type Project = (typeof projects)[number];
+import { cache } from "react";
+export type Project = ReturnType<typeof readDirectory>[number];
 export type Summary = ReturnType<typeof summarize>;
 export function summarize(p: Project) {
   const {
@@ -29,26 +29,31 @@ export function summarize(p: Project) {
   };
 }
 
-const byId = new Map(projects.map((p) => [p.id, p]));
-const summaries = projects.map(summarize);
-const builders = [
-  ...new Map(
-    projects.flatMap((p) =>
-      p.people.map((person) => [person.id, person] as const),
-    ),
-  ).values(),
-].sort((a, b) => a.name.localeCompare(b.name, "en"));
+const directory = cache(() => {
+  const projects = readDirectory();
+  const byId = new Map(projects.map((p) => [p.id, p]));
+  const summaries = projects.map(summarize);
+  const builders = [
+    ...new Map(
+      projects.flatMap((p) =>
+        p.people.map((person) => [person.id, person] as const),
+      ),
+    ).values(),
+  ].sort((a, b) => a.name.localeCompare(b.name, "en"));
 
+  return { byId, summaries, builders };
+});
 export function listProjects() {
-  return summaries;
+  return directory().summaries;
 }
 export function getProject(id: string) {
-  return byId.get(id);
+  return directory().byId.get(id);
 }
 export function listBuilders() {
-  return builders;
+  return directory().builders;
 }
 export function getBuilder(id: string) {
+  const { builders, summaries } = directory();
   const builder = builders.find((b) => b.id === id);
   if (!builder) return undefined;
   return {
@@ -57,6 +62,7 @@ export function getBuilder(id: string) {
   };
 }
 export function projectCounts() {
+  const projects = [...directory().byId.values()];
   return {
     total: projects.length,
     extra: projects.filter((p) => p.scope === "Extra").length,

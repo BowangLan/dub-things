@@ -1,14 +1,21 @@
-import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import { revalidatePath } from "next/cache";
+import { revokeProject } from "@/lib/db/revoke";
+import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, Star, GitFork } from "lucide-react";
-import { listProjects, getProject, summarize } from "@/lib/services/projects";
+import { getProject, summarize } from "@/lib/services/projects";
 import { Mark, Tag } from "@/components/marks";
 import { Button } from "@/components/ui/button";
 import { Github } from "@/components/github";
 
-type Props = { params: Promise<{ id: string }> };
-export const generateStaticParams = () => listProjects().map(({ id }) => ({ id }));
+type Props = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ failed?: string }>;
+};
+
 async function projectFor({ params }: Props) {
+  await connection();
   const { id } = await params;
   return getProject(id) ?? notFound();
 }
@@ -18,6 +25,17 @@ export async function generateMetadata(props: Props) {
 }
 export default async function ProjectPage(props: Props) {
   const p = await projectFor(props);
+  const { failed } = await props.searchParams;
+  const id = p.id;
+  async function revoke(form: FormData) {
+    "use server";
+    const code = form.get("code");
+    if (typeof code !== "string" || !(await revokeProject(id, code))) {
+      redirect(`/projects/${id}?failed=1#revoke`);
+    }
+    revalidatePath("/", "layout");
+    redirect("/");
+  }
   return (
     <div className="content">
       <Link href="/" className="mb-8 inline-flex items-center gap-2 text-sm">
@@ -99,6 +117,43 @@ export default async function ProjectPage(props: Props) {
           )
         );
       })}
+      {p.canRevoke && (
+        <details
+          id="revoke"
+          open={failed === "1"}
+          className="mt-8 border-t pt-5 text-sm"
+        >
+          <summary className="cursor-pointer">Take down this project</summary>
+          <p>
+            Anyone with the revoke code can remove this unclaimed project from
+            the directory.
+          </p>
+          <form
+            action={revoke}
+            className="mt-3 flex flex-wrap items-center gap-3"
+          >
+            <label>
+              Revoke code{" "}
+              <input
+                className="rounded-md border p-2"
+                type="password"
+                name="code"
+                required
+                maxLength={256}
+                autoComplete="off"
+              />
+            </label>
+            <Button type="submit" variant="destructive">
+              Take down project
+            </Button>
+          </form>
+          {failed === "1" && (
+            <p role="alert">
+              Couldn’t take down this project. Check the code and try again.
+            </p>
+          )}
+        </details>
+      )}
     </div>
   );
 }

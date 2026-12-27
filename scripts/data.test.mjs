@@ -1,16 +1,28 @@
-import "./import.mjs";
+import { afterAll } from "bun:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "bun:test";
 import assert from "node:assert/strict";
 import { Database } from "bun:sqlite";
 import { readFileSync } from "node:fs";
 import { parse } from "csv-parse/sync";
-import {
-  listProjects,
-  getProject,
-  getBuilder,
-  listBuilders,
-} from "../lib/services/projects";
-const db = new Database("data/projects.sqlite", { readonly: true });
+const dir = mkdtempSync(join(tmpdir(), "directory-"));
+process.env.DIRECTORY_DB = join(dir, "test.sqlite");
+function refresh() {
+  const result = Bun.spawnSync([process.execPath, "scripts/import.mjs"], {
+    env: { ...process.env },
+  });
+  assert.equal(result.exitCode, 0, result.stderr.toString());
+}
+refresh();
+const { listProjects, getProject, getBuilder, listBuilders } =
+  await import("../lib/services/projects");
+afterAll(() => {
+  db.close();
+  rmSync(dir, { recursive: true });
+});
+const db = new Database(process.env.DIRECTORY_DB);
 const data = listProjects().map(({ id }) => getProject(id));
 const rows = parse(readFileSync("data/projects.csv"), {
   bom: true,
@@ -71,3 +83,45 @@ test("builder and project lookups preserve the directory relationships", () => {
     );
   }
 });
+
+test("only unclaimed projects accept their current code, and imports preserve state", async () => {
+  const { setRevokeCode, revokeProject } = await import("../lib/db/revoke");
+  const [a, b, c] = data;
+  assert.equal(await revokeProject(a.id, ""), false);
+  assert.equal(await setRevokeCode(a.id, "first"), true);
+  assert.equal(await setRevokeCode(a.id, "replacement"), true);
+  assert.equal(await setRevokeCode(b.id, "second"), true);
+  db.exec(`PRAGMA foreign_keys = ON;
+    INSERT INTO users VALUES ('user_1');
+    INSERT INTO teams VALUES ('one','Team One'),('two','Team Two');
+    INSERT INTO team_members VALUES ('one','user_1'),('two','user_1');`);
+  const link = db.prepare("INSERT INTO project_teams VALUES (?,?)");
+  link.run(b.id, "one");
+  link.run(b.id, "two");
+  link.run(c.id, "one");
+  assert.throws(() => link.run(b.id, "one"));
+  assert.throws(() => link.run(a.id, "missing"));
+  refresh();
+  assert.equal(getProject(a.id).canRevoke, true);
+  assert.equal("revoke_code_hash" in getProject(a.id), false);
+  assert.equal(getProject(b.id).canRevoke, false);
+  assert.equal(await revokeProject(b.id, "second"), false);
+  assert.equal(await setRevokeCode(c.id, "third"), false);
+  assert.equal(await revokeProject(a.id, "first"), false);
+  assert.equal(await revokeProject(a.id, "replacement"), true);
+  assert.equal(await revokeProject(a.id, "replacement"), false);
+  refresh();
+  assert.equal(getProject(a.id), undefined);
+  assert.equal(listProjects().length, rows.length - 1);
+  for (const person of a.people) {
+    assert.ok(!getBuilder(person.id)?.projects.some((p) => p.id === a.id));
+  }
+  assert.deepEqual(
+    db
+      .query("SELECT revoked, revoke_code_hash FROM projects WHERE id=?")
+      .get(a.id),
+    { revoked: 1, revoke_code_hash: null },
+  );
+  assert.equal(db.query("SELECT COUNT(*) AS n FROM team_members").get().n, 2);
+  assert.equal(db.query("SELECT COUNT(*) AS n FROM project_teams").get().n, 3);
+}, 30000);

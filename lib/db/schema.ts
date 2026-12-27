@@ -22,6 +22,9 @@ export const projects = sqliteTable("projects", {
   traction: text().notNull(),
   confidence: text().notNull(),
   score: integer().notNull(),
+  source_order: integer(),
+  revoked: integer({ mode: "boolean" }).notNull().default(false),
+  revoke_code_hash: text(),
 });
 
 export const people = sqliteTable("people", {
@@ -73,4 +76,38 @@ export const links = sqliteTable(
     url: text().notNull(),
   },
   (t) => [primaryKey({ columns: [t.project_id, t.kind, t.url] })],
+);
+
+export const users = sqliteTable("users", {
+  id: text().primaryKey(), // Clerk user ID
+});
+
+export const teams = sqliteTable("teams", {
+  id: text().primaryKey(),
+  name: text().notNull(),
+});
+
+const teamId = () =>
+  text()
+    .notNull()
+    .references(() => teams.id);
+
+export const teamMembers = sqliteTable(
+  "team_members",
+  {
+    team_id: teamId(),
+    user_id: text()
+      .notNull()
+      .references(() => users.id),
+  },
+  (t) => [primaryKey({ columns: [t.team_id, t.user_id] })],
+);
+
+export const projectTeams = sqliteTable(
+  "project_teams",
+  {
+    project_id: projectId(),
+    team_id: teamId(),
+  },
+  (t) => [primaryKey({ columns: [t.project_id, t.team_id] })],
 );

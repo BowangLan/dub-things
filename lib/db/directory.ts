@@ -1,7 +1,15 @@
-import { eq, sql } from "drizzle-orm";
+import {
+  and,
+  eq,
+  getTableColumns,
+  isNotNull,
+  notExists,
+  sql,
+} from "drizzle-orm";
 import { drizzle } from "drizzle-orm/bun-sqlite";
 import {
   projects,
+  projectTeams,
   people,
   projectPeople,
   repositories,
@@ -9,7 +17,14 @@ import {
   links,
 } from "./schema";
 
-export const databasePath = "data/projects.sqlite";
+export const databasePath = process.env.DIRECTORY_DB ?? "data/projects.sqlite";
+
+export const unclaimed = notExists(
+  sql`(SELECT 1 FROM ${projectTeams} WHERE ${projectTeams.project_id} = ${projects.id})`,
+);
+
+const { revoke_code_hash, revoked, source_order, ...publicFields } =
+  getTableColumns(projects);
 
 function groupByProject<T>(rows: { projectId: string; item: T }[]) {
   const groups = new Map<string, T[]>();
@@ -58,9 +73,16 @@ export function readDirectory() {
         .all(),
     );
     return db
-      .select()
+      .select({
+        ...publicFields,
+        canRevoke:
+          sql<boolean>`${revoke_code_hash} IS NOT NULL AND ${unclaimed}`.mapWith(
+            Boolean,
+          ),
+      })
       .from(projects)
-      .orderBy(sql`rowid`)
+      .where(and(eq(revoked, false), isNotNull(source_order)))
+      .orderBy(source_order)
       .all()
       .map((p) => ({
         ...p,

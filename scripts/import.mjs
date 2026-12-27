@@ -1,5 +1,5 @@
 import { databasePath as path } from "../lib/db/directory";
-import { readFileSync, renameSync, rmSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { drizzle } from "drizzle-orm/bun-sqlite";
 import {
   projects,
@@ -58,34 +58,61 @@ function builders(credit) {
         ),
     );
 }
-rmSync(path + ".tmp", { force: true });
-const db = drizzle(path + ".tmp");
+const db = drizzle(path);
 try {
   db.$client.exec(readFileSync("data/schema.sql", "utf8"));
   db.transaction((tx) => {
+    // Upgrade databases created by the original snapshot importer.
+    if (
+      !db.$client
+        .query("PRAGMA table_info(projects)")
+        .all()
+        .some((c) => c.name === "revoked")
+    ) {
+      db.$client.exec(`
+        ALTER TABLE projects ADD COLUMN source_order INTEGER;
+        ALTER TABLE projects ADD COLUMN revoked INTEGER NOT NULL DEFAULT 0 CHECK(revoked IN (0,1));
+        ALTER TABLE projects ADD COLUMN revoke_code_hash TEXT;
+      `);
+    }
+    for (const table of [
+      projectPeople,
+      projectRepositories,
+      links,
+      people,
+      repositories,
+    ])
+      tx.delete(table).run();
+    // Retain ownership and takedowns even if a row temporarily leaves the CSV.
+    tx.update(projects).set({ source_order: null }).run();
+    const ids = new Set();
     const identities = new Map();
-    for (const r of rows) {
+    for (const [index, r] of rows.entries()) {
       const id = slug(r.Project);
+      if (ids.has(id)) throw Error("Duplicate project: " + id);
+      ids.add(id);
       const profiles = urls(r.Profiles);
+      const fields = {
+        source_order: index,
+        name: r.Project,
+        category: r.Category,
+        campus: r.Campus,
+        format: r.Format,
+        description: r["What it does"],
+        credits: r.Builders,
+        url: urls(r["Project URL"])[0] ?? null,
+        date_shown: r["Date shown"],
+        date_basis: r["Date basis"],
+        scope: r.Scope,
+        evidence_group: r["Evidence group"],
+        evidence_type: r["Evidence type"],
+        traction: r["Traction evidence"],
+        confidence: r.Confidence,
+        score: r["Score out of 10"],
+      };
       tx.insert(projects)
-        .values({
-          id,
-          name: r.Project,
-          category: r.Category,
-          campus: r.Campus,
-          format: r.Format,
-          description: r["What it does"],
-          credits: r.Builders,
-          url: urls(r["Project URL"])[0] ?? null,
-          date_shown: r["Date shown"],
-          date_basis: r["Date basis"],
-          scope: r.Scope,
-          evidence_group: r["Evidence group"],
-          evidence_type: r["Evidence type"],
-          traction: r["Traction evidence"],
-          confidence: r.Confidence,
-          score: r["Score out of 10"],
-        })
+        .values({ id, ...fields })
+        .onConflictDoUpdate({ target: projects.id, set: fields })
         .run();
       for (const name of builders(r.Builders)) {
         const matches = identities.get(name) ?? [];
@@ -137,5 +164,5 @@ try {
 } finally {
   db.$client.close();
 }
-renameSync(path + ".tmp", path);
+
 console.log(rows.length, "projects imported");

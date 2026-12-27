@@ -28,7 +28,21 @@ For production, configure a Clerk production instance with email codes for verif
 
 The 2026 snapshot is in [data/projects.csv](data/projects.csv). It includes the main collection and related entries marked Extra. Featured order follows the file. Scores, confidence, traction and repository activity are source observations, not live metrics. Dates retain their original precision and basis.
 
-Edit the CSV, then run `bun run data` to regenerate the local SQLite database. Dev and build also run the import. Drizzle maps the SQL schema in `lib/db/schema.ts`. The project service loads the snapshot once per server process. Restart dev or rebuild production after changing the CSV. Keep persistent user data outside this replaceable database.
+Edit the CSV, then run `bun run data` to refresh SQLite. Dev and build also run the import. Set `DIRECTORY_DB` to a persistent, writable SQLite path (default `data/projects.sqlite`) shared by the importer and server. Back up this file. Imports preserve users, teams, memberships, project associations and takedowns by project ID. IDs come from project names, so migrate the ID when renaming a project. Rows missing from the CSV stay hidden.
+
+### Teams and takedowns
+
+Use Clerk user IDs in `users.id`. Public builder credits in `people` are independent of accounts. Link users to teams through `team_members` and projects to teams through `project_teams`. Any team link makes a project claimed.
+
+To set or rotate an unclaimed project's code, copy the ID from its URL and pipe the code to the script. For example, in Bash or Zsh run
+
+```sh
+read -rs code
+printf '%s' "$code" | bun scripts/set-revoke-code.ts cona-uw-floor-plans
+unset code
+```
+
+Use a long, random code unique to the project. Only its Argon2id hash is stored. Anyone with the code can open **Take down this project** on the project page without signing in. A successful submission sets `projects.revoked` to true and clears the code. This hides the listing from the site. The source CSV and Git history remain unchanged.
 
 [The schema](data/schema.sql) supports many-to-many relationships between projects and people through project_people and between projects and GitHub repositories through project_repositories. Separate links retain source, profile and unavailable-code URLs. Use a space, vertical bar and space to separate links in the CSV. Only HTTPS links are accepted.
 
