@@ -15,10 +15,9 @@ test("search, inspect credits, navigate back and clear", async ({ page }) => {
   await expect(page.locator("article")).toHaveCount(18);
   await page.getByText("Show more projects").click();
   await expect(page.locator("article")).toHaveCount(36);
-  await expect(page.getByText("Submit project")).toHaveAttribute(
-    "href",
-    /issues\/new\?template=project.yml$/,
-  );
+  await expect(
+    page.getByRole("link", { name: "Submit project" }),
+  ).toHaveAttribute("href", /issues\/new\?template=project.yml$/);
 });
 test("filter, sort and switch layouts", async ({ page }) => {
   await page.goto("/");

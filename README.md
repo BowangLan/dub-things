@@ -8,10 +8,21 @@ Use Bun 1.4.5 and Node.js 22.13 or newer for tooling. No database service is nee
 
 ```sh
 bun install --frozen-lockfile
+clerk auth login
+clerk link --app app_3O4mSskk3g0bkOxkVgXUc4Of6Pw
+clerk env pull
 bun run dev
 ```
 
 Open http://localhost:3000. For production, run `bun run build` and then `bun run start`.
+
+## Authentication
+
+The [Clerk CLI](https://clerk.com/docs/guides/development/clerk-cli) commands above require access to the dub-things development app. Run them once to populate the ignored `.env.local` with `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY`. For a fork, link your own app instead.
+
+Browsing stays public. Select **Sign in** to use Google or an email verification code. New users can sign up in the same dialog. Clerk stores accounts and sessions independently of the directory import. Use the avatar menu to manage your account or sign out.
+
+For production, configure a Clerk production instance with email codes for verification and sign-in, passwords disabled, and [Google OAuth credentials](https://clerk.com/docs/guides/configure/auth-strategies/social-connections/google). Set the production keys before building and keep the secret key server-side.
 
 ## Data
 
@@ -36,6 +47,8 @@ bun run e2e
 ```
 
 The browser tests run against the production build on port 3181 or reuse a server already listening there. Set CHROMIUM_PATH to use an existing Chromium executable.
+
+The login tests use the Clerk development instance and require network access. To also exercise email verification, session persistence and sign-out, set `CLERK_SMOKE_EMAIL` to an existing [Clerk test address](https://clerk.com/docs/guides/development/testing/test-emails-and-phones) with the `+clerk_test` suffix.
 
 ## Submissions
 

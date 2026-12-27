@@ -385,7 +385,7 @@ footer a {
     font-size: 22px;
     gap: 4px;
   }
-  header img {
+  header .logo img {
     width: 33px;
   }
   header .ml-auto {

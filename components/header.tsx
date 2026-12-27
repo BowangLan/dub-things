@@ -1,4 +1,5 @@
 "use client";
+import { SignInButton, UserButton, useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -7,15 +8,16 @@ import { Button } from "@/components/ui/button";
 import { Github } from "./github";
 
 export function Header({ source }: { source: string }) {
+  const { isLoaded, isSignedIn } = useAuth();
   const path = usePathname();
   return (
     <header className="border-b bg-white">
-      <div className="wrap flex h-[72px] items-center gap-10">
+      <div className="wrap flex h-[72px] items-center gap-5 lg:gap-10">
         <Link href="/" className="logo flex items-center gap-2">
           <Image src="/icon.svg" width={40} height={36} alt="" />
           dub-things
         </Link>
-        <nav className="flex h-full items-stretch gap-7">
+        <nav className="flex h-full items-stretch gap-4 lg:gap-7">
           {[
             ["Projects", "/"],
             ["Builders", "/builders"],
@@ -42,16 +44,28 @@ export function Header({ source }: { source: string }) {
           <a
             href={source}
             aria-label="GitHub repository"
-            className="hover:text-primary"
+            className="hidden min-[900px]:block hover:text-primary"
           >
             <Github size={22} />
           </a>
           <Button asChild className="rounded-lg px-4 font-semibold">
-            <a href={source + "/issues/new?template=project.yml"}>
+            <a
+              aria-label="Submit project"
+              href={source + "/issues/new?template=project.yml"}
+            >
               <Plus strokeWidth={2.5} />
-              Submit project
+              <span className="max-[510px]:sr-only">Submit project</span>
             </a>
           </Button>
+          {isSignedIn ? (
+            <UserButton />
+          ) : (
+            <SignInButton mode="modal">
+              <Button variant="outline" disabled={!isLoaded}>
+                Sign in
+              </Button>
+            </SignInButton>
+          )}
         </div>
       </div>
     </header>
