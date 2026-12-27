@@ -1,7 +1,7 @@
 {
-  "name": "uw-student-projects",
+  "name": "dub-things",
   "version": "1.0.0",
-  "description": "DubIndex — A directory of University of Washington student projects",
+  "description": "dub-things — A directory of University of Washington student projects",
   "scripts": {
     "test": "npm run data && node --test scripts/*.test.mjs",
     "dev": "npm run data && next dev",

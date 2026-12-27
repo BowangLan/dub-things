@@ -1,4 +1,4 @@
-# DubIndex
+# dub-things
 
 A searchable directory of University of Washington student software. Built with Next.js App Router, TypeScript, Tailwind CSS v4 and shadcn/ui.
 
@@ -39,6 +39,6 @@ The browser tests run against the production build on port 3181 or reuse a serve
 
 ## Submissions
 
-[Submit a project](https://github.com/BowangLan/uw-student-projects/issues/new?template=project.yml) or open an issue to correct an entry. Issues are public. Share only public information you have permission to include.
+[Submit a project](https://github.com/BowangLan/dub-things/issues/new?template=project.yml) or open an issue to correct an entry. Issues are public. Share only public information you have permission to include.
 
-DubIndex is independent of the University of Washington. Listings do not imply endorsement or verified enrollment.
+dub-things is independent of the University of Washington. Listings do not imply endorsement or verified enrollment.

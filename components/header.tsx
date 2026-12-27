@@ -13,7 +13,7 @@ export function Header({ source }: { source: string }) {
       <div className="wrap flex h-[72px] items-center gap-10">
         <Link href="/" className="logo flex items-center gap-2">
           <Image src="/icon.svg" width={40} height={36} alt="" />
-          DubIndex
+          dub-things
         </Link>
         <nav className="flex h-full items-stretch gap-7">
           {[

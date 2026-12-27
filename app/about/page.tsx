@@ -3,9 +3,9 @@ export const metadata = { title: "About" };
 export default function Page() {
   return (
     <div className="content">
-      <h1>About DubIndex</h1>
+      <h1>About dub-things</h1>
       <p>
-        DubIndex is an independent directory of software built by and for
+        dub-things is an independent directory of software built by and for
         University of Washington students. It covers Seattle, Bothell, Tacoma,
         and projects shared across campuses.
       </p>

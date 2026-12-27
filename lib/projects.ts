@@ -28,4 +28,4 @@ export function summarize(p: Project) {
     stars: p.repos[0]?.stars ?? -1,
   };
 }
-export const source = "https://github.com/BowangLan/uw-student-projects";
+export const source = "https://github.com/BowangLan/dub-things";
