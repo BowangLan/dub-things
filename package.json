@@ -2,12 +2,13 @@
   "name": "dub-things",
   "version": "1.0.0",
   "description": "dub-things — A directory of University of Washington student projects",
+  "packageManager": "bun@1.4.5",
   "scripts": {
-    "test": "npm run data && node --test scripts/*.test.mjs",
-    "dev": "npm run data && next dev",
-    "data": "node scripts/import.mjs",
-    "build": "npm run data && next build",
-    "start": "next start",
+    "test": "bun test",
+    "dev": "bun run data && bun --bun next dev",
+    "data": "bun scripts/import.mjs",
+    "build": "bun run data && bun --bun next build",
+    "start": "bun --bun next start",
     "lint": "eslint .",
     "e2e": "playwright test"
   },

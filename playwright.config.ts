@@ -6,7 +6,7 @@ export default defineConfig({
     launchOptions: { executablePath: process.env.CHROMIUM_PATH },
   },
   webServer: {
-    command: "npm run start -- --port 3181",
+    command: "bun run start --port 3181",
     url: "http://localhost:3181",
     reuseExistingServer: true,
   },

@@ -1,9 +1,10 @@
-import { test } from "node:test";
+import "./import.mjs";
+import { test } from "bun:test";
 import assert from "node:assert/strict";
-import { DatabaseSync } from "node:sqlite";
+import { Database } from "bun:sqlite";
 import { readFileSync } from "node:fs";
 import { parse } from "csv-parse/sync";
-const db = new DatabaseSync("data/projects.sqlite", { readOnly: true });
+const db = new Database("data/projects.sqlite", { readonly: true });
 const data = JSON.parse(readFileSync("data/directory.json", "utf8"));
 const rows = parse(readFileSync("data/projects.csv"), {
   bom: true,

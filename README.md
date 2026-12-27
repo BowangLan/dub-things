@@ -4,20 +4,20 @@ A searchable directory of University of Washington student software. Built with 
 
 ## Run locally
 
-Use Node.js 22.13 or newer with npm. No API keys or database service are needed.
+Use Bun 1.4.5 and Node.js 22.13 or newer for tooling. No API keys or database service are needed.
 
 ```sh
-npm ci
-npm run dev
+bun install --frozen-lockfile
+bun run dev
 ```
 
-Open http://localhost:3000. For production, run `npm run build` and then `npm start`.
+Open http://localhost:3000. For production, run `bun run build` and then `bun run start`.
 
 ## Data
 
 The 2026 snapshot is in [data/projects.csv](data/projects.csv). It includes the main collection and related entries marked Extra. Featured order follows the file. Scores, confidence, traction and repository activity are source observations, not live metrics. Dates retain their original precision and basis.
 
-Edit the CSV, then run `npm run data` to regenerate the local SQLite database and the JSON used by Next.js. Dev and build also run the import. Both generated files are ignored by Git and replaced on import.
+Edit the CSV, then run `bun run data` to regenerate the local SQLite database and the JSON used by Next.js. Dev and build also run the import. Both generated files are ignored by Git and replaced on import.
 
 [The schema](data/schema.sql) supports many-to-many relationships between projects and people through project_people and between projects and GitHub repositories through project_repositories. Separate links retain source, profile and unavailable-code URLs. Use a space, vertical bar and space to separate links in the CSV. Only HTTPS links are accepted.
 
@@ -28,11 +28,11 @@ To add a new category, include its icon and colors in [components/marks.tsx](com
 ## Checks
 
 ```sh
-npm test
-npm run lint
-npm run build
-npx playwright install chromium
-npm run e2e
+bun test
+bun run lint
+bun run build
+bunx playwright install chromium
+bun run e2e
 ```
 
 The browser tests run against the production build on port 3181 or reuse a server already listening there. Set CHROMIUM_PATH to use an existing Chromium executable.

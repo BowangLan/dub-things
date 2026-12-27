@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync, renameSync, rmSync } from "node:fs";
-import { DatabaseSync } from "node:sqlite";
+import { Database } from "bun:sqlite";
 import { parse } from "csv-parse/sync";
 
 const rows = parse(readFileSync("data/projects.csv"), {
@@ -51,7 +51,7 @@ function builders(credit) {
 }
 const path = "data/projects.sqlite";
 rmSync(path + ".tmp", { force: true });
-const db = new DatabaseSync(path + ".tmp");
+const db = new Database(path + ".tmp");
 db.exec(readFileSync("data/schema.sql", "utf8"));
 db.exec("BEGIN");
 const insert = (table) => {
