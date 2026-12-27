@@ -1,5 +1,14 @@
-import { readFileSync, writeFileSync, renameSync, rmSync } from "node:fs";
-import { Database } from "bun:sqlite";
+import { databasePath as path } from "../lib/db/directory";
+import { readFileSync, renameSync, rmSync } from "node:fs";
+import { drizzle } from "drizzle-orm/bun-sqlite";
+import {
+  projects,
+  people,
+  projectPeople,
+  repositories,
+  projectRepositories,
+  links,
+} from "../lib/db/schema";
 import { parse } from "csv-parse/sync";
 
 const rows = parse(readFileSync("data/projects.csv"), {
@@ -49,114 +58,84 @@ function builders(credit) {
         ),
     );
 }
-const path = "data/projects.sqlite";
 rmSync(path + ".tmp", { force: true });
-const db = new Database(path + ".tmp");
-db.exec(readFileSync("data/schema.sql", "utf8"));
-db.exec("BEGIN");
-const insert = (table) => {
-  const fields = db.prepare("PRAGMA table_info(" + table + ")").all();
-  return db.prepare(
-    "INSERT INTO " +
-      table +
-      " VALUES (" +
-      fields.map(() => "?").join(",") +
-      ")",
-  );
-};
-const project = insert("projects"),
-  person = insert("people"),
-  repo = insert("repositories"),
-  credit = insert("project_people"),
-  code = insert("project_repositories"),
-  link = insert("links");
-const identities = new Map();
-for (const r of rows) {
-  const id = slug(r.Project);
-  const profiles = urls(r.Profiles);
-  project.run(
-    id,
-    r.Project,
-    r.Category,
-    r.Campus,
-    r.Format,
-    r["What it does"],
-    r.Builders,
-    urls(r["Project URL"])[0] ?? null,
-    r["Date shown"],
-    r["Date basis"],
-    r.Scope,
-    r["Evidence group"],
-    r["Evidence type"],
-    r["Traction evidence"],
-    r.Confidence,
-    r["Score out of 10"],
-  );
-  for (const name of builders(r.Builders)) {
-    const matches = identities.get(name) ?? [];
-    let identity = matches.find((m) =>
-      profiles.some((p) => m.profiles.includes(p)),
-    );
-    if (!identity) {
-      identity = {
-        id: slug(name) + (matches.length ? "-" + id : ""),
-        profiles,
-      };
-      matches.push(identity);
-      identities.set(name, matches);
-      person.run(identity.id, name);
+const db = drizzle(path + ".tmp");
+try {
+  db.$client.exec(readFileSync("data/schema.sql", "utf8"));
+  db.transaction((tx) => {
+    const identities = new Map();
+    for (const r of rows) {
+      const id = slug(r.Project);
+      const profiles = urls(r.Profiles);
+      tx.insert(projects)
+        .values({
+          id,
+          name: r.Project,
+          category: r.Category,
+          campus: r.Campus,
+          format: r.Format,
+          description: r["What it does"],
+          credits: r.Builders,
+          url: urls(r["Project URL"])[0] ?? null,
+          date_shown: r["Date shown"],
+          date_basis: r["Date basis"],
+          scope: r.Scope,
+          evidence_group: r["Evidence group"],
+          evidence_type: r["Evidence type"],
+          traction: r["Traction evidence"],
+          confidence: r.Confidence,
+          score: r["Score out of 10"],
+        })
+        .run();
+      for (const name of builders(r.Builders)) {
+        const matches = identities.get(name) ?? [];
+        let identity = matches.find((m) =>
+          profiles.some((p) => m.profiles.includes(p)),
+        );
+        if (!identity) {
+          identity = {
+            id: slug(name) + (matches.length ? "-" + id : ""),
+            profiles,
+          };
+          matches.push(identity);
+          identities.set(name, matches);
+          tx.insert(people).values({ id: identity.id, name }).run();
+        }
+        tx.insert(projectPeople)
+          .values({ project_id: id, person_id: identity.id })
+          .run();
+      }
+      for (const url of urls(r["Public GitHub"])) {
+        const key = new URL(url).pathname.slice(1);
+        if (!/^https:\/\/github\.com\/[^/]+\/[^/]+$/.test(url))
+          throw Error(url);
+        tx.insert(repositories)
+          .values({
+            id: key,
+            url,
+            license: r["License identifier"] || null,
+            stars: r.Stars || null,
+            forks: r.Forks || null,
+            created: r["Repository created"] || null,
+          })
+          .onConflictDoNothing({ target: repositories.id })
+          .run();
+        tx.insert(projectRepositories)
+          .values({ project_id: id, repository_id: key })
+          .run();
+      }
+      for (const [kind, values] of Object.entries({
+        profile: profiles,
+        source: urls(r["Discovery and evidence URLs"]),
+        unavailable: urls(r["Unavailable code link"]),
+      })) {
+        for (const url of new Set(values))
+          tx.insert(links).values({ project_id: id, kind, url }).run();
+      }
     }
-    credit.run(id, identity.id);
-  }
-  for (const url of urls(r["Public GitHub"])) {
-    const key = new URL(url).pathname.slice(1);
-    if (!/^https:\/\/github\.com\/[^/]+\/[^/]+$/.test(url)) throw Error(url);
-    if (!db.prepare("SELECT 1 FROM repositories WHERE id=?").get(key))
-      repo.run(
-        key,
-        url,
-        r["License identifier"] || null,
-        r.Stars || null,
-        r.Forks || null,
-        r["Repository created"] || null,
-      );
-    code.run(id, key);
-  }
-  for (const [kind, values] of Object.entries({
-    profile: profiles,
-    source: urls(r["Discovery and evidence URLs"]),
-    unavailable: urls(r["Unavailable code link"]),
-  })) {
-    for (const url of new Set(values)) link.run(id, kind, url);
-  }
+  });
+} finally {
+  db.$client.close();
 }
-db.exec("COMMIT");
-const people = db.prepare(
-  "SELECT id,name FROM people JOIN project_people ON id=person_id WHERE project_id=? ORDER BY project_people.rowid",
-);
-const repos = db.prepare(
-  "SELECT * FROM repositories JOIN project_repositories ON id=repository_id WHERE project_id=?",
-);
-const links = db.prepare(
-  "SELECT kind,url FROM links WHERE project_id=? ORDER BY rowid",
-);
-const directory = db
-  .prepare("SELECT * FROM projects ORDER BY rowid")
-  .all()
-  .map((p) => ({
-    ...p,
-    people: people.all(p.id),
-    repos: repos.all(p.id),
-    links: links.all(p.id),
-  }));
-console.log(
-  directory.length,
-  "projects,",
-  db.prepare("SELECT count(*) n FROM people").get().n,
-  "builders,",
-  db.prepare("SELECT count(*) n FROM repositories").get().n,
-  "repositories",
-);
-db.close();
 renameSync(path + ".tmp", path);
-writeFileSync("data/directory.json", JSON.stringify(directory));
+console.log(rows.length, "projects imported");

@@ -1,0 +1,64 @@
+import { readDirectory } from "../db/directory";
+const projects = readDirectory();
+export type Project = (typeof projects)[number];
+export type Summary = ReturnType<typeof summarize>;
+export function summarize(p: Project) {
+  const {
+    id,
+    name,
+    category,
+    campus,
+    format,
+    description,
+    credits,
+    people,
+    date_shown,
+  } = p;
+  return {
+    id,
+    name,
+    category,
+    campus,
+    format,
+    description,
+    credits,
+    people,
+    date_shown,
+    repo: p.repos[0]?.url,
+    stars: p.repos[0]?.stars ?? -1,
+  };
+}
+
+const byId = new Map(projects.map((p) => [p.id, p]));
+const summaries = projects.map(summarize);
+const builders = [
+  ...new Map(
+    projects.flatMap((p) =>
+      p.people.map((person) => [person.id, person] as const),
+    ),
+  ).values(),
+].sort((a, b) => a.name.localeCompare(b.name, "en"));
+
+export function listProjects() {
+  return summaries;
+}
+export function getProject(id: string) {
+  return byId.get(id);
+}
+export function listBuilders() {
+  return builders;
+}
+export function getBuilder(id: string) {
+  const builder = builders.find((b) => b.id === id);
+  if (!builder) return undefined;
+  return {
+    ...builder,
+    projects: summaries.filter((p) => p.people.some((b) => b.id === id)),
+  };
+}
+export function projectCounts() {
+  return {
+    total: projects.length,
+    extra: projects.filter((p) => p.scope === "Extra").length,
+  };
+}

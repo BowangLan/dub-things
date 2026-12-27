@@ -21,7 +21,7 @@ import {
 import { Button } from "./ui/button";
 import { categories } from "./marks";
 import { Card } from "./card";
-import type { Summary } from "@/lib/projects";
+import type { Summary } from "@/lib/services/projects";
 
 function Choice({
   label,

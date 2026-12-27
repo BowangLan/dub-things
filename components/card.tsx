@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowUpRight, Globe, Smartphone, Puzzle, Monitor } from "lucide-react";
-import type { Summary } from "@/lib/projects";
+import type { Summary } from "@/lib/services/projects";
 import { Mark, Tag } from "./marks";
 import { Github } from "./github";
 

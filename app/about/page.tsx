@@ -1,6 +1,8 @@
-import { projects, source } from "@/lib/projects";
+import { source } from "@/lib/site";
+import { projectCounts } from "@/lib/services/projects";
 export const metadata = { title: "About" };
 export default function Page() {
+  const { total, extra } = projectCounts();
   return (
     <div className="content">
       <h1>About dub-things</h1>
@@ -11,12 +13,10 @@ export default function Page() {
       </p>
       <h2>What’s included?</h2>
       <p>
-        The 2026 collection includes {projects.length} projects, from course
-        prototypes to published apps.{" "}
-        {projects.filter((p) => p.scope === "Extra").length} are related
-        projects, earlier work, or entries with uncertain dates. Project pages
-        show the source of each date. A repository creation date may be
-        different from a launch date.
+        The 2026 collection includes {total} projects, from course prototypes to
+        published apps. {extra} are related projects, earlier work, or entries
+        with uncertain dates. Project pages show the source of each date. A
+        repository creation date may be different from a launch date.
       </p>
       <p>
         Featured follows the original collection order. Stars, activity, and

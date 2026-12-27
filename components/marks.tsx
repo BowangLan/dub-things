@@ -12,7 +12,7 @@ import {
   LibraryBig,
   LayoutGrid,
 } from "lucide-react";
-import type { Summary } from "@/lib/projects";
+import type { Summary } from "@/lib/services/projects";
 
 export const categories = [
   ["All projects", LayoutGrid, "#6741c3", "#efe9ff"],

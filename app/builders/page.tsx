@@ -1,26 +1,19 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { projects, summarize } from "@/lib/projects";
+import { listBuilders, getBuilder } from "@/lib/services/projects";
 import { Card } from "@/components/card";
 import { Builders } from "./builders";
 export const metadata = { title: "Builders" };
-const people = [
-  ...new Map(
-    projects.flatMap((p) =>
-      p.people.map((person) => [person.id, person] as const),
-    ),
-  ).values(),
-].sort((a, b) => a.name.localeCompare(b.name, "en"));
 export default async function Page({
   searchParams,
 }: {
   searchParams: Promise<{ person?: string }>;
 }) {
   const { person } = await searchParams;
-  if (!person) return <Builders people={people} />;
-  const builder = people.find((b) => b.id === person) ?? notFound();
-  const matches = projects.filter((p) => p.people.some((b) => b.id === person));
+  if (!person) return <Builders people={listBuilders()} />;
+  const builder = getBuilder(person) ?? notFound();
+  const matches = builder.projects;
   return (
     <div className="content">
       <Link
@@ -33,7 +26,7 @@ export default async function Page({
       <h2>Projects ({matches.length})</h2>
       <div className="grid gap-4 sm:grid-cols-2">
         {matches.map((p) => (
-          <Card p={summarize(p)} key={p.id} />
+          <Card p={p} key={p.id} />
         ))}
       </div>
     </div>

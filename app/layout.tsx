@@ -1,6 +1,6 @@
 import "./globals.css";
 import { Header } from "@/components/header";
-import { source } from "@/lib/projects";
+import { source } from "@/lib/site";
 export const metadata = {
   title: {
     default: "dub-things — UW Student Projects",

@@ -4,8 +4,14 @@ import assert from "node:assert/strict";
 import { Database } from "bun:sqlite";
 import { readFileSync } from "node:fs";
 import { parse } from "csv-parse/sync";
+import {
+  listProjects,
+  getProject,
+  getBuilder,
+  listBuilders,
+} from "../lib/services/projects";
 const db = new Database("data/projects.sqlite", { readonly: true });
-const data = JSON.parse(readFileSync("data/directory.json", "utf8"));
+const data = listProjects().map(({ id }) => getProject(id));
 const rows = parse(readFileSync("data/projects.csv"), {
   bom: true,
   columns: true,
@@ -51,4 +57,17 @@ test("unavailable source links never appear as public repos", () => {
   assert.ok(unavailable.length > 0);
   for (const link of unavailable)
     assert.ok(!data.some((p) => p.repos.some((r) => r.url === link.url)));
+});
+
+test("builder and project lookups preserve the directory relationships", () => {
+  assert.equal(getProject("missing"), undefined);
+  assert.equal(getBuilder("missing"), undefined);
+  for (const person of listBuilders()) {
+    assert.deepEqual(
+      getBuilder(person.id).projects.map((p) => p.id),
+      data
+        .filter((p) => p.people.some((b) => b.id === person.id))
+        .map((p) => p.id),
+    );
+  }
 });

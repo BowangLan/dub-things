@@ -4,7 +4,7 @@ A searchable directory of University of Washington student software. Built with 
 
 ## Run locally
 
-Use Bun 1.4.5 and Node.js 22.13 or newer for tooling. No API keys or database service are needed.
+Use Bun 1.4.5 and Node.js 22.13 or newer for tooling. No database service is needed.
 
 ```sh
 bun install --frozen-lockfile
@@ -17,7 +17,7 @@ Open http://localhost:3000. For production, run `bun run build` and then `bun ru
 
 The 2026 snapshot is in [data/projects.csv](data/projects.csv). It includes the main collection and related entries marked Extra. Featured order follows the file. Scores, confidence, traction and repository activity are source observations, not live metrics. Dates retain their original precision and basis.
 
-Edit the CSV, then run `bun run data` to regenerate the local SQLite database and the JSON used by Next.js. Dev and build also run the import. Both generated files are ignored by Git and replaced on import.
+Edit the CSV, then run `bun run data` to regenerate the local SQLite database. Dev and build also run the import. Drizzle maps the SQL schema in `lib/db/schema.ts`. The project service loads the snapshot once per server process. Restart dev or rebuild production after changing the CSV. Keep persistent user data outside this replaceable database.
 
 [The schema](data/schema.sql) supports many-to-many relationships between projects and people through project_people and between projects and GitHub repositories through project_repositories. Separate links retain source, profile and unavailable-code URLs. Use a space, vertical bar and space to separate links in the CSV. Only HTTPS links are accepted.
 

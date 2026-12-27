@@ -1,8 +1,8 @@
 import { Directory } from "@/components/directory";
-import { projects, summarize } from "@/lib/projects";
+import { listProjects } from "@/lib/services/projects";
 import { connection } from "next/server";
 
 export default async function Home() {
   await connection();
-  return <Directory projects={projects.map(summarize)} />;
+  return <Directory projects={listProjects()} />;
 }

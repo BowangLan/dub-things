@@ -1,16 +1,16 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, Star, GitFork } from "lucide-react";
-import { projects, summarize } from "@/lib/projects";
+import { listProjects, getProject, summarize } from "@/lib/services/projects";
 import { Mark, Tag } from "@/components/marks";
 import { Button } from "@/components/ui/button";
 import { Github } from "@/components/github";
 
 type Props = { params: Promise<{ id: string }> };
-export const generateStaticParams = () => projects.map(({ id }) => ({ id }));
+export const generateStaticParams = () => listProjects().map(({ id }) => ({ id }));
 async function projectFor({ params }: Props) {
   const { id } = await params;
-  return projects.find((p) => p.id === id) ?? notFound();
+  return getProject(id) ?? notFound();
 }
 export async function generateMetadata(props: Props) {
   const p = await projectFor(props);
