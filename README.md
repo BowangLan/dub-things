@@ -24,6 +24,20 @@ Browsing stays public. Select **Sign in** to use Google or an email verification
 
 For production, configure a Clerk production instance with email codes for verification and sign-in, passwords disabled, and [Google OAuth credentials](https://clerk.com/docs/guides/configure/auth-strategies/social-connections/google). Set the production keys before building and keep the secret key server-side.
 
+## Directory admin
+
+Open [/admin](http://localhost:3000/admin) after signing in. Set `ADMIN_EMAILS` in the server environment to a comma-separated list of verified primary Clerk emails. The list defaults to empty. Restart the server after changing it. For local development, add this line to `.env.local`
+
+```dotenv
+ADMIN_EMAILS=blan22020@gmail.com,admin+clerk_test@example.com
+```
+
+Use only real admin addresses in production. The development test account uses Clerk’s test verification code `424242` and requires a test instance. Set `CLERK_ADMIN_TEST_EMAIL` to the test address to run the authenticated dashboard browser test.
+
+Admins can create and edit listings, assign teams, manage local users and memberships, change revoke codes, hide or restore projects, and permanently delete listings. Team members use Clerk IDs. Adding an ID here does not grant admin access or provision a Clerk login.
+
+Saving a listing makes SQLite authoritative for that project ID. Reimports skip edited and deleted IDs. Hiding and restoring alone leave CSV updates enabled. Builder IDs and GitHub repositories are shared, so editing their details affects all linked listings. Back up the database before deploying or replacing storage.
+
 ## Data
 
 The 2026 snapshot is in [data/projects.csv](data/projects.csv). It includes the main collection and related entries marked Extra. Featured order follows the file. Scores, confidence, traction and repository activity are source observations, not live metrics. Dates retain their original precision and basis.

@@ -2,6 +2,7 @@ import { databasePath as path } from "../lib/db/directory";
 import { readFileSync } from "node:fs";
 import { drizzle } from "drizzle-orm/bun-sqlite";
 import {
+  managedProjects,
   projects,
   people,
   projectPeople,
@@ -75,16 +76,21 @@ try {
         ALTER TABLE projects ADD COLUMN revoke_code_hash TEXT;
       `);
     }
-    for (const table of [
-      projectPeople,
-      projectRepositories,
-      links,
-      people,
-      repositories,
-    ])
-      tx.delete(table).run();
-    // Retain ownership and takedowns even if a row temporarily leaves the CSV.
-    tx.update(projects).set({ source_order: null }).run();
+    const managed = new Set(
+      tx
+        .select()
+        .from(managedProjects)
+        .all()
+        .map((row) => row.id),
+    );
+    db.$client.exec(`
+      DELETE FROM project_people WHERE project_id NOT IN (SELECT id FROM managed_projects);
+      DELETE FROM project_repositories WHERE project_id NOT IN (SELECT id FROM managed_projects);
+      DELETE FROM links WHERE project_id NOT IN (SELECT id FROM managed_projects);
+      DELETE FROM people WHERE id NOT IN (SELECT person_id FROM project_people);
+      DELETE FROM repositories WHERE id NOT IN (SELECT repository_id FROM project_repositories);
+      UPDATE projects SET source_order = NULL WHERE id NOT IN (SELECT id FROM managed_projects);
+    `);
     const ids = new Set();
     const identities = new Map();
     for (const [index, r] of rows.entries()) {
@@ -110,10 +116,12 @@ try {
         confidence: r.Confidence,
         score: r["Score out of 10"],
       };
-      tx.insert(projects)
-        .values({ id, ...fields })
-        .onConflictDoUpdate({ target: projects.id, set: fields })
-        .run();
+      const edited = managed.has(id);
+      if (!edited)
+        tx.insert(projects)
+          .values({ id, ...fields })
+          .onConflictDoUpdate({ target: projects.id, set: fields })
+          .run();
       for (const name of builders(r.Builders)) {
         const matches = identities.get(name) ?? [];
         let identity = matches.find((m) =>
@@ -126,12 +134,17 @@ try {
           };
           matches.push(identity);
           identities.set(name, matches);
-          tx.insert(people).values({ id: identity.id, name }).run();
+          tx.insert(people)
+            .values({ id: identity.id, name })
+            .onConflictDoNothing()
+            .run();
         }
-        tx.insert(projectPeople)
-          .values({ project_id: id, person_id: identity.id })
-          .run();
+        if (!edited)
+          tx.insert(projectPeople)
+            .values({ project_id: id, person_id: identity.id })
+            .run();
       }
+      if (edited) continue;
       for (const url of urls(r["Public GitHub"])) {
         const key = new URL(url).pathname.slice(1);
         if (!/^https:\/\/github\.com\/[^/]+\/[^/]+$/.test(url))

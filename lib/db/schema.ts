@@ -111,3 +111,8 @@ export const projectTeams = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.project_id, t.team_id] })],
 );
+
+// Keep the ID after deletion so an import cannot recreate the listing.
+export const managedProjects = sqliteTable("managed_projects", {
+  id: text().primaryKey(),
+});

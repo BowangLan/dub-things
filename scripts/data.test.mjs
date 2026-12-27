@@ -125,3 +125,64 @@ test("only unclaimed projects accept their current code, and imports preserve st
   assert.equal(db.query("SELECT COUNT(*) AS n FROM team_members").get().n, 2);
   assert.equal(db.query("SELECT COUNT(*) AS n FROM project_teams").get().n, 3);
 }, 30000);
+
+test("admin access requires an exact verified email and limits test accounts to Clerk development", async () => {
+  const { isAdmin } = await import("../lib/admin");
+  const list =
+    " , First@example.org , second@example.com,admin+clerk_test@example.com";
+  assert.ok(isAdmin("first@EXAMPLE.org", true, list));
+  assert.ok(isAdmin("second@example.com", true, list));
+  assert.ok(!isAdmin("second@example.com", false, list));
+  assert.ok(!isAdmin("othersecond@example.com", true, list));
+  assert.ok(!isAdmin("", true, list));
+  assert.ok(!isAdmin("admin+clerk_test@example.com", true, list, false));
+  assert.ok(isAdmin("admin+clerk_test@example.com", true, list, true));
+});
+
+test("admin edits, memberships, visibility and deletions survive imports", async () => {
+  const { manage, adminData } = await import("../lib/db/admin");
+  const save = (fields) => {
+    const form = new FormData();
+    for (const [key, value] of Object.entries(fields)) form.set(key, value);
+    return manage(form);
+  };
+  const id = data[4].id;
+  const fields = {
+    id,
+    name: "Test listing",
+    category: "Housing",
+    description: "New description",
+    builders: "builder | Test Person",
+    repos: "https://github.com/owner/test | MIT | 42 | 3",
+    source: "https://example.org/",
+    team: "club",
+  };
+  await save({
+    action: "team",
+    id: "club",
+    name: "Club",
+    members: "user_2,user_3",
+  });
+  await save({ ...fields, action: "save" });
+  await assert.rejects(
+    save({ ...fields, action: "save", source: "javascript:alert(1)" }),
+  );
+  await save({ ...fields, id: "brand-new", action: "create", team: "club" });
+  refresh();
+  assert.equal(getProject(id).name, fields.name);
+  assert.equal(getProject(id).repos[0].stars, 42);
+  assert.equal(getProject(id).people[0].name, "Test Person");
+  assert.equal(getProject(id).links[0].url, fields.source);
+  assert.equal(adminData(id).project.team_names, "Club");
+  assert.ok(getProject("brand-new"));
+  await save({ id, action: "hide" });
+  assert.equal(getProject(id), undefined);
+  await save({ id, action: "restore" });
+  assert.ok(getProject(id));
+  await save({ action: "remove-team", id: "club" });
+  assert.deepEqual(adminData(id).assigned, []);
+  await save({ id, action: "delete", confirm: id });
+  refresh();
+  assert.equal(adminData(id).project, undefined);
+  assert.deepEqual(db.query("PRAGMA foreign_key_check").all(), []);
+}, 30000);

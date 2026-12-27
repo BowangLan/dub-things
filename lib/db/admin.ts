@@ -1,0 +1,267 @@
+import { Database } from "bun:sqlite";
+import { databasePath } from "./directory";
+import type { projects, repositories, people, links } from "./schema";
+
+type RecordRow = Omit<typeof projects.$inferSelect, "revoke_code_hash"> & {
+  has_code: number;
+  team_names: string | null;
+};
+export function adminData(id?: string) {
+  using db = new Database(databasePath, { readonly: true });
+  const rows = db
+    .query<RecordRow, []>(
+      `SELECT p.*, revoke_code_hash IS NOT NULL AS has_code,
+ (SELECT group_concat(name, ', ') FROM teams JOIN project_teams ON team_id=teams.id WHERE project_id=p.id) AS team_names
+ FROM projects p WHERE source_order IS NOT NULL ORDER BY source_order`,
+    )
+    .all()
+    .map((row) => {
+      Reflect.deleteProperty(row, "revoke_code_hash");
+      return row;
+    });
+  const teams = db
+    .query<{ id: string; name: string; members: string | null }, []>(
+      `SELECT teams.*,group_concat(user_id, ', ') members FROM teams LEFT JOIN team_members ON teams.id=team_id GROUP BY teams.id ORDER BY name`,
+    )
+    .all();
+  const users = db
+    .query<{ id: string }, []>("SELECT id FROM users ORDER BY id")
+    .all();
+  const project = rows.find((row) => row.id === id);
+  const builders = db
+    .query<typeof people.$inferSelect, [string]>(
+      "SELECT id,name FROM people JOIN project_people ON person_id=id WHERE project_id=? ORDER BY project_people.rowid",
+    )
+    .all(id ?? "");
+  const repos = db
+    .query<typeof repositories.$inferSelect, [string]>(
+      "SELECT repositories.* FROM repositories JOIN project_repositories ON repository_id=id WHERE project_id=? ORDER BY project_repositories.rowid",
+    )
+    .all(id ?? "");
+  const resources = db
+    .query<typeof links.$inferSelect, [string]>(
+      "SELECT * FROM links WHERE project_id=? ORDER BY rowid",
+    )
+    .all(id ?? "");
+  const assigned = db
+    .query<{ team_id: string }, [string]>(
+      "SELECT team_id FROM project_teams WHERE project_id=?",
+    )
+    .all(id ?? "")
+    .map((r) => r.team_id);
+  return { rows, project, teams, users, builders, repos, resources, assigned };
+}
+
+export class Invalid extends Error {}
+function check(ok: unknown, message: string): asserts ok {
+  if (!ok) throw new Invalid(message);
+}
+function url(value: string) {
+  check(
+    /^https:\/\//i.test(value) &&
+      URL.canParse(value) &&
+      !new URL(value).username &&
+      !new URL(value).password &&
+      !/\s/.test(value),
+    "Use valid HTTPS links without credentials.",
+  );
+  return value;
+}
+function count(value: string) {
+  if (!value) return null;
+  check(
+    /^\d+$/.test(value) && Number.isSafeInteger(Number(value)),
+    "Enter a nonnegative whole number.",
+  );
+  return Number(value);
+}
+export async function manage(form: FormData) {
+  const get = (key: string) => String(form.get(key) ?? "").trim();
+  const lines = (key: string) =>
+    get(key)
+      .split(/\n/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+  const id = get("id"),
+    action = get("action");
+  check(
+    /^[a-zA-Z0-9_-]+$/.test(id),
+    "Use letters, numbers, hyphens or underscores for the ID.",
+  );
+  const code = String(form.get("code") ?? "");
+  check(
+    !code || (code.trim() && code.length <= 256),
+    "Enter a code of 1–256 characters.",
+  );
+  const hash = code
+    ? await Bun.password.hash(code, {
+        algorithm: "argon2id",
+        memoryCost: 32768,
+        timeCost: 3,
+      })
+    : null;
+  using db = new Database(databasePath);
+  db.exec("PRAGMA foreign_keys=ON");
+  return db
+    .transaction(() => {
+      const run = (sql: string, ...args: (string | number | null)[]) =>
+        db.run(sql, args);
+      if (action === "user" || action === "remove-user") {
+        if (action === "user") run("INSERT INTO users VALUES (?)", id);
+        else {
+          run("DELETE FROM team_members WHERE user_id=?", id);
+          run("DELETE FROM users WHERE id=?", id);
+        }
+        return "/admin?tab=teams";
+      }
+      if (
+        action === "team" ||
+        action === "create-team" ||
+        action === "remove-team"
+      ) {
+        if (action === "create-team")
+          check(
+            !db.query("SELECT 1 FROM teams WHERE id=?").get(id),
+            "That team ID is already in use.",
+          );
+        run("DELETE FROM team_members WHERE team_id=?", id);
+        if (action === "remove-team") {
+          run("DELETE FROM project_teams WHERE team_id=?", id);
+          run("DELETE FROM teams WHERE id=?", id);
+        } else {
+          check(get("name"), "Enter a team name.");
+          run(
+            "INSERT INTO teams VALUES (?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name",
+            id,
+            get("name"),
+          );
+          for (const member of new Set(
+            get("members")
+              .split(/[,\s]+/)
+              .filter(Boolean),
+          )) {
+            run("INSERT OR IGNORE INTO users VALUES (?)", member);
+            run("INSERT INTO team_members VALUES (?,?)", id, member);
+          }
+        }
+        return "/admin?tab=teams";
+      }
+      const existing = db
+        .query<{ revoked: number }, [string]>(
+          "SELECT revoked FROM projects WHERE id=?",
+        )
+        .get(id);
+      if (action === "create")
+        check(!existing, "This project ID already exists.");
+      else check(existing, "Project no longer exists.");
+      if (action === "hide" || action === "restore") {
+        run(
+          "UPDATE projects SET revoked=?,revoke_code_hash=NULL WHERE id=?",
+          Number(action === "hide"),
+          id,
+        );
+        return "/admin?edit=" + id;
+      }
+      check(
+        ["delete", "create", "save"].includes(action),
+        "Unknown operation.",
+      );
+      run("INSERT OR IGNORE INTO managed_projects VALUES (?)", id);
+      for (const table of [
+        "project_people",
+        "project_repositories",
+        "links",
+        "project_teams",
+      ])
+        run("DELETE FROM " + table + " WHERE project_id=?", id);
+      if (action === "delete") {
+        check(
+          get("confirm") === id,
+          "Type the project ID to confirm deletion.",
+        );
+        run("DELETE FROM projects WHERE id=?", id);
+        return "/admin";
+      }
+      const fields = [
+        "name",
+        "category",
+        "campus",
+        "format",
+        "description",
+        "credits",
+        "date_shown",
+        "date_basis",
+        "scope",
+        "evidence_group",
+        "evidence_type",
+        "traction",
+        "confidence",
+      ];
+      check(
+        get("name") && get("category") && get("description"),
+        "Enter a name, category and description.",
+      );
+      const score = count(get("score")) ?? 0;
+      check(score <= 10, "Score must be between 0 and 10.");
+      const columns = [...fields, "score", "url", "source_order"];
+      const order =
+        count(get("source_order")) ??
+        (
+          db
+            .query("SELECT coalesce(max(source_order),-1)+1 AS n FROM projects")
+            .get() as { n: number }
+        ).n;
+      run(
+        `INSERT INTO projects(id,${columns.join(",")}) VALUES (?,${columns.map(() => "?").join(",")}) ON CONFLICT(id) DO UPDATE SET ${columns.map((k) => k + "=excluded." + k).join(",")}`,
+        id,
+        ...fields.map(get),
+        score,
+        get("url") ? url(get("url")) : null,
+        order,
+      );
+      const teams = form.getAll("team");
+      check(
+        !hash || (!teams.length && !existing?.revoked),
+        "Only visible, unclaimed projects accept a code.",
+      );
+      for (const team of teams)
+        run("INSERT INTO project_teams VALUES (?,?)", id, String(team));
+      if (hash || teams.length || form.has("clear"))
+        run("UPDATE projects SET revoke_code_hash=? WHERE id=?", hash, id);
+      for (const line of lines("builders")) {
+        const [key, name] = line.split("|").map((s) => s.trim());
+        check(key && name, "Use builder ID | name.");
+        run(
+          "INSERT INTO people VALUES (?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name",
+          key,
+          name,
+        );
+        run("INSERT INTO project_people VALUES (?,?)", id, key);
+      }
+      for (const line of lines("repos")) {
+        const [link, license, stars, forks, created] = line
+          .split("|")
+          .map((s) => s.trim());
+        check(
+          /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/.test(link),
+          "Use https://github.com/owner/repository.",
+        );
+        const key = link.slice(19);
+        run(
+          "INSERT INTO repositories VALUES (?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET url=excluded.url,license=excluded.license,stars=excluded.stars,forks=excluded.forks,created=excluded.created",
+          key,
+          link,
+          license || null,
+          count(stars),
+          count(forks),
+          created || null,
+        );
+        run("INSERT INTO project_repositories VALUES (?,?)", id, key);
+      }
+      for (const kind of ["profile", "source", "unavailable"])
+        for (const link of new Set(lines(kind)))
+          run("INSERT INTO links VALUES (?,?,?)", id, kind, url(link));
+      return "/admin?edit=" + id;
+    })
+    .immediate();
+}

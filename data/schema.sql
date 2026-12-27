@@ -35,3 +35,4 @@ CREATE TABLE IF NOT EXISTS project_teams (
  project_id TEXT REFERENCES projects, team_id TEXT REFERENCES teams,
  PRIMARY KEY(project_id, team_id)
 ) STRICT;
+CREATE TABLE IF NOT EXISTS managed_projects (id TEXT PRIMARY KEY) STRICT;
