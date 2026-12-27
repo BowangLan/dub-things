@@ -18,7 +18,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## Git workflow
 
-Unless the user specifies otherwise, work directly on `main` and commit your changes there as soon as you finish each task.
+Unless the user specifies otherwise, work directly on `main`, then commit your changes and push to `origin/main` as soon as you finish each task.
 
 ## Agent skills
 
