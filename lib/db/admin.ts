@@ -75,7 +75,11 @@ function count(value: string) {
   );
   return Number(value);
 }
-export async function manage(form: FormData) {
+export async function manage(
+  form: FormData,
+  access: "admin" | "unclaimed" = "admin",
+) {
+  const restricted = access === "unclaimed";
   const get = (key: string) => String(form.get(key) ?? "").trim();
   const lines = (key: string) =>
     get(key)
@@ -88,6 +92,14 @@ export async function manage(form: FormData) {
     /^[a-zA-Z0-9_-]+$/.test(id),
     "Use letters, numbers, hyphens or underscores for the ID.",
   );
+  if (restricted)
+    check(
+      ["create", "save", "hide", "restore", "delete"].includes(action) &&
+        !form.has("team") &&
+        !form.has("code") &&
+        !form.has("clear"),
+      "Only unclaimed project changes are allowed.",
+    );
   const code = String(form.get("code") ?? "");
   check(
     !code || (code.trim() && code.length <= 256),
@@ -146,11 +158,40 @@ export async function manage(form: FormData) {
         }
         return "/admin?tab=teams";
       }
+      const fields = [
+        "name",
+        "category",
+        "campus",
+        "format",
+        "description",
+        "credits",
+        "date_shown",
+        "date_basis",
+        "scope",
+        "evidence_group",
+        "evidence_type",
+        "traction",
+        "confidence",
+      ];
+      const columns = [...fields, "score", "url", "source_order"];
       const existing = db
-        .query<{ revoked: number }, [string]>(
-          "SELECT revoked FROM projects WHERE id=?",
+        .query<Record<string, string | number | null>, [string]>(
+          `SELECT ${columns.join(",")}, revoked,
+            EXISTS (SELECT 1 FROM project_teams WHERE project_id=projects.id) AS claimed
+           FROM projects WHERE id=?`,
         )
         .get(id);
+      if (restricted && existing) {
+        check(
+          !existing.claimed && existing.source_order !== null,
+          "Unclaimed project not found.",
+        );
+        if (action === "save") {
+          for (const field of columns)
+            if (!form.has(field))
+              form.set(field, String(existing[field] ?? ""));
+        }
+      }
       if (action === "create")
         check(!existing, "This project ID already exists.");
       else check(existing, "Project no longer exists.");
@@ -167,13 +208,14 @@ export async function manage(form: FormData) {
         "Unknown operation.",
       );
       run("INSERT OR IGNORE INTO managed_projects VALUES (?)", id);
-      for (const table of [
-        "project_people",
-        "project_repositories",
-        "links",
-        "project_teams",
-      ])
-        run("DELETE FROM " + table + " WHERE project_id=?", id);
+      const replaceAll = !restricted || action === "delete";
+      if (replaceAll || form.has("builders"))
+        run("DELETE FROM project_people WHERE project_id=?", id);
+      if (replaceAll || form.has("repos"))
+        run("DELETE FROM project_repositories WHERE project_id=?", id);
+      if (replaceAll || form.has("links"))
+        run("DELETE FROM links WHERE project_id=?", id);
+      if (!restricted) run("DELETE FROM project_teams WHERE project_id=?", id);
       if (action === "delete") {
         check(
           get("confirm") === id,
@@ -182,28 +224,12 @@ export async function manage(form: FormData) {
         run("DELETE FROM projects WHERE id=?", id);
         return "/admin";
       }
-      const fields = [
-        "name",
-        "category",
-        "campus",
-        "format",
-        "description",
-        "credits",
-        "date_shown",
-        "date_basis",
-        "scope",
-        "evidence_group",
-        "evidence_type",
-        "traction",
-        "confidence",
-      ];
       check(
         get("name") && get("category") && get("description"),
         "Enter a name, category and description.",
       );
       const score = count(get("score")) ?? 0;
       check(score <= 10, "Score must be between 0 and 10.");
-      const columns = [...fields, "score", "url", "source_order"];
       const order =
         count(get("source_order")) ??
         (
@@ -231,6 +257,16 @@ export async function manage(form: FormData) {
       for (const line of lines("builders")) {
         const [key, name] = line.split("|").map((s) => s.trim());
         check(key && name, "Use builder ID | name.");
+        if (restricted)
+          check(
+            !db
+              .query(
+                `SELECT 1 FROM people p JOIN project_people pp ON p.id=pp.person_id
+          JOIN project_teams t ON t.project_id=pp.project_id WHERE p.id=? AND p.name<>?`,
+              )
+              .get(key, name),
+            "Cannot rename a builder on a claimed project.",
+          );
         run(
           "INSERT INTO people VALUES (?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name",
           key,
@@ -247,6 +283,24 @@ export async function manage(form: FormData) {
           "Use https://github.com/owner/repository.",
         );
         const key = link.slice(19);
+        if (restricted)
+          check(
+            !db
+              .query(
+                `SELECT 1 FROM repositories r JOIN project_repositories pr ON r.id=pr.repository_id
+          JOIN project_teams t ON t.project_id=pr.project_id WHERE r.id=? AND
+          (r.url,r.license,r.stars,r.forks,r.created) IS NOT (?,?,?,?,?)`,
+              )
+              .get(
+                key,
+                link,
+                license || null,
+                count(stars),
+                count(forks),
+                created || null,
+              ),
+            "Cannot edit a repository on a claimed project.",
+          );
         run(
           "INSERT INTO repositories VALUES (?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET url=excluded.url,license=excluded.license,stars=excluded.stars,forks=excluded.forks,created=excluded.created",
           key,

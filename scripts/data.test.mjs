@@ -197,7 +197,23 @@ test("admin edits, memberships, visibility and deletions survive imports", async
 }, 30000);
 
 let primary = null;
+let oauth = null;
 mock.module("@clerk/nextjs/server", () => ({
+  clerkClient: async () => ({
+    authenticateRequest: async (_, options) => {
+      assert.deepEqual(options, {
+        acceptsToken: "oauth_token",
+        audience: "https://directory.example/mcp",
+      });
+      return { toAuth: () => oauth };
+    },
+    users: {
+      getUser: async (id) => {
+        assert.equal(id, "user_admin");
+        return { primaryEmailAddress: primary };
+      },
+    },
+  }),
   currentUser: async () => (primary ? { primaryEmailAddress: primary } : null),
 }));
 test("admin views and actions deny guests, unverified admins and verified non-admins before database access", async () => {
@@ -259,5 +275,159 @@ test("admin views and actions deny guests, unverified admins and verified non-ad
     write.mockRestore();
     if (previous === undefined) delete process.env.ADMIN_EMAILS;
     else process.env.ADMIN_EMAILS = previous;
+  }
+});
+
+test("MCP requires audience-bound OAuth and a verified primary admin email", async () => {
+  const { POST } = await import("../app/mcp/route");
+  const { GET } =
+    await import("../app/.well-known/oauth-protected-resource/mcp/route");
+  const settings = {
+    MCP_RESOURCE_URL: "https://directory.example/mcp",
+    ADMIN_EMAILS: "owner@example.org",
+    NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:
+      "pk_test_" + btoa("example.clerk.accounts.dev$"),
+  };
+  const previous = { ...process.env };
+  Object.assign(process.env, settings);
+  const request = (headers = {}) =>
+    POST(
+      new Request(settings.MCP_RESOURCE_URL, {
+        method: "POST",
+        headers: {
+          accept: "application/json, text/event-stream",
+          "content-type": "application/json",
+          ...headers,
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "tools/list",
+          params: {},
+        }),
+      }),
+    );
+  try {
+    const challenge = await request();
+    assert.equal(challenge.status, 401);
+    assert.match(
+      challenge.headers.get("www-authenticate"),
+      /oauth-protected-resource\/mcp/,
+    );
+    assert.equal((await GET().json()).resource, settings.MCP_RESOURCE_URL);
+    const bearer = { authorization: "Bearer example" };
+    assert.equal((await request(bearer)).status, 401);
+    oauth = {
+      tokenType: "oauth_token",
+      isAuthenticated: true,
+      userId: "user_admin",
+      scopes: ["profile"],
+    };
+    primary = {
+      emailAddress: "owner@example.org",
+      verification: { status: "unverified" },
+    };
+    assert.equal((await request(bearer)).status, 403);
+    primary = {
+      emailAddress: "other@example.org",
+      verification: { status: "verified" },
+    };
+    assert.equal((await request(bearer)).status, 403);
+    primary.emailAddress = "OWNER@example.org";
+    assert.equal(
+      (await request({ ...bearer, origin: "https://other.example" })).status,
+      403,
+    );
+    const response = await request(bearer);
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).result.tools.length, 6);
+    delete process.env.ADMIN_EMAILS;
+    assert.equal((await request(bearer)).status, 403);
+    delete process.env.MCP_RESOURCE_URL;
+    assert.equal((await request(bearer)).status, 503);
+  } finally {
+    for (const key of Object.keys(settings)) {
+      if (previous[key] === undefined) delete process.env[key];
+      else process.env[key] = previous[key];
+    }
+    primary = oauth = null;
+  }
+});
+
+test("MCP edits unclaimed projects atomically and protects claimed shared entities", async () => {
+  const { directoryServer } = await import("../lib/mcp");
+  const { Client } = await import("@modelcontextprotocol/sdk/client/index.js");
+  const { InMemoryTransport } =
+    await import("@modelcontextprotocol/sdk/inMemory.js");
+  const [left, right] = InMemoryTransport.createLinkedPair();
+  const server = directoryServer(() => {});
+  const client = new Client({ name: "test", version: "1" });
+  await server.connect(left);
+  await client.connect(right);
+  const call = async (name, args, denied = false) => {
+    const response = await client.callTool({ name, arguments: args });
+    assert.equal(!!response.isError, denied, response.content[0].text);
+    if (!denied) return JSON.parse(response.content[0].text);
+  };
+  const id = "mcp-example",
+    other = "mcp-other";
+  const project = {
+    name: "MCP Example",
+    category: "Housing",
+    description: "Original",
+    people: [{ id: "mcp-builder", name: "MCP Builder" }],
+    repositories: [{ url: "https://github.com/Org/Example", stars: 7 }],
+    links: [{ kind: "profile", url: "https://example.org" }],
+  };
+  try {
+    for (const key of [id, other])
+      await call("create_project", { id: key, project });
+    await call("update_project", { id, changes: { description: "Edited" } });
+    const listing = await call("get_project", { id });
+    assert.equal(listing.description, "Edited");
+    assert.deepEqual(listing.people, project.people);
+    assert.deepEqual(listing.links, project.links);
+    assert.equal(listing.repositories[0].stars, 7);
+    assert.ok(!("revoke_code_hash" in listing));
+    db.exec("INSERT INTO teams VALUES ('mcp-team','MCP Team')");
+    db.run("INSERT INTO project_teams VALUES (?, 'mcp-team')", [id]);
+    assert.deepEqual(
+      (await call("list_projects", { search: "MCP Builder" })).map((p) => p.id),
+      [other],
+    );
+    await call("get_project", { id }, true);
+    await call("update_project", { id, changes: { name: "Denied" } }, true);
+    await call("set_project_visibility", { id, visible: false }, true);
+    await call("delete_project", { id, confirm: id }, true);
+    for (const changes of [
+      { people: [{ id: "mcp-builder", name: "Changed" }] },
+      { repositories: [{ url: "https://github.com/org/example", stars: 8 }] },
+      { links: [{ kind: "source", url: "http://example.org" }] },
+      { team: "mcp-team" },
+    ])
+      await call(
+        "update_project",
+        { id: other, changes: { name: "Rollback", ...changes } },
+        true,
+      );
+    const unchanged = await call("get_project", { id: other });
+    assert.equal(unchanged.name, project.name);
+    assert.equal(unchanged.repositories[0].stars, 7);
+    assert.deepEqual(unchanged.people, project.people);
+    await call("update_project", {
+      id: other,
+      changes: { people: [], links: [], repositories: [] },
+    });
+    assert.deepEqual((await call("get_project", { id: other })).people, []);
+    assert.deepEqual(getProject(id).people, project.people);
+    await call("set_project_visibility", { id: other, visible: false });
+    assert.equal(getProject(other), undefined);
+    await call("set_project_visibility", { id: other, visible: true });
+    await call("delete_project", { id: other, confirm: id }, true);
+    await call("delete_project", { id: other, confirm: other });
+    await call("get_project", { id: other }, true);
+  } finally {
+    await client.close();
+    await server.close();
   }
 });

@@ -38,6 +38,28 @@ Admins can create and edit listings, assign teams, manage local users and member
 
 Saving a listing makes SQLite authoritative for that project ID. Reimports skip edited and deleted IDs. Hiding and restoring alone leave CSV updates enabled. Builder IDs and GitHub repositories are shared, so editing their details affects all linked listings. Back up the database before deploying or replacing storage.
 
+## MCP server
+
+Connect a Streamable HTTP client to `/mcp` on the same deployment as the directory. Use a stable public HTTPS URL (an HTTPS tunnel works for development). Set these server variables alongside the Clerk keys, then restart the server.
+
+```dotenv
+MCP_RESOURCE_URL=https://directory.example.org/mcp
+ADMIN_EMAILS=owner@example.org
+```
+
+Replace the examples with your exact endpoint (no trailing slash) and verified primary email. Register that endpoint on the matching Clerk instance using the [Clerk MCP setup guide](https://clerk.com/docs/guides/ai/mcp/build-mcp-server) or run the following in the linked checkout. Use `--instance prod` for production.
+
+```sh
+clerk agents mcp configure https://directory.example.org/mcp
+clerk agents mcp check https://directory.example.org/mcp
+```
+
+Add the URL to your MCP client, select OAuth, and sign in as an admin. The public discovery document at `/.well-known/oauth-protected-resource/mcp` advertises Clerk and the `profile` scope. Each request requires a Clerk OAuth bearer token issued for this exact resource and a verified primary email in `ADMIN_EMAILS`. Browser sessions alone give no MCP access. Missing resource configuration disables the endpoint.
+
+Use `list_projects` to search by ID, name or builder, then `get_project` to inspect a listing. Both include hidden unclaimed listings. Use `create_project`, `update_project`, `set_project_visibility` and `delete_project` to manage them. Deletion requires the ID twice. Visibility changes clear takedown codes.
+
+Updates preserve omitted fields. Each supplied array (`people`, `repositories`, `links`) replaces that entire collection. Send an empty array to unlink all entries. Builder credits are separate text. People and repositories are shared by ID and GitHub path respectively. Changing them affects other unclaimed listings. The server rejects edits to records shared with claimed listings, but allows unlinking them from an unclaimed project. Teams, accounts and takedown codes have no management tools.
+
 ## Data
 
 The 2026 snapshot is in [data/projects.csv](data/projects.csv). It includes the main collection and related entries marked Extra. Featured order follows the file. Scores, confidence, traction and repository activity are source observations, not live metrics. Dates retain their original precision and basis.
