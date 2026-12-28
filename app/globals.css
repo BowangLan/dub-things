@@ -702,7 +702,7 @@ aside button,
     background: var(--muted);
   }
   aside button[aria-pressed="false"]:hover {
-    @apply frosted-glass ring-1 ring-foreground/10;
+    @apply frosted-glass;
   }
   .project-card:hover {
     @apply ring-primary/60;
