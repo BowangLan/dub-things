@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
+import { categorySprites } from "../components/projects/cards/category-sprites";
 import { ProjectMark } from "../components/projects/cards/project-mark";
 import {
   projectCategories,
@@ -18,6 +19,14 @@ test("every category has a distinct pixel-art project mark", () => {
     return mark;
   });
   expect(new Set(marks).size).toBe(projectCategories.length);
+});
+
+test("every category sprite is a 16x16 grid of known palette letters", () => {
+  for (const { pattern } of Object.values(categorySprites)) {
+    const rows = pattern.trim().split("\n");
+    expect(rows).toHaveLength(16);
+    for (const row of rows) expect(row).toMatch(/^[.kwsrhdbcyogemp]{16}$/);
+  }
 });
 
 test("project-specific artwork takes precedence over the category mark", () => {
