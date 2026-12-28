@@ -626,10 +626,8 @@ body:has(.catalog) .public-backdrop::before {
   pointer-events: auto;
 }
 body:has(.catalog) .seattle-sky {
-  --scale: 0.5;
-  --sky-top: calc(var(--nav-height) - 52px);
   mask-image: linear-gradient(
-    black var(--horizon),
+    black var(--controls-top),
     transparent var(--controls-bottom)
   );
 }
@@ -891,11 +889,6 @@ footer a {
   }
   :root {
     --control-height: 2.5rem;
-  }
-  body:has(.catalog) .seattle-sky {
-    --center: 62%;
-    --scale: 0.25;
-    --sky-top: calc(var(--nav-height) - 9px);
   }
   body:has(.catalog) .seattle-sky::before {
     background: linear-gradient(
