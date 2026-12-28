@@ -63,12 +63,16 @@ Updates preserve omitted fields. Each supplied array (`people`, `repositories`, 
 
 ## Data
 
-The directory reads live data from Turso. Create an empty database and run [the schema](data/schema.sql) once in its SQL shell. Set the following server-side variables in the ignored `.env.local` file and in the deployment environment. Use separate credentials for forks and test deployments.
+The directory reads live data from Turso. Set the following server-side variables in the ignored `.env.local` file and in the deployment environment. Use separate credentials for forks and test deployments.
 
 ```dotenv
 TURSO_DATABASE_URL=libsql://your-database.turso.io
 TURSO_AUTH_TOKEN=your-database-token
 ```
+
+Run `bun run db:migrate` against the intended database before starting the app or deploying a schema change. The first migration creates the directory tables on an empty database. On a database already using the original directory schema, it leaves those tables and their data in place and records the baseline in `__drizzle_migrations`. Subsequent runs apply only pending migrations.
+
+To change the schema, edit [lib/db/schema.ts](lib/db/schema.ts) and run `bun run db:generate --name=describe_change`. Review the generated SQL before applying it. Drizzle Kit omits SQLite's `STRICT` option, so add `STRICT` to any new or rebuilt directory tables. Run `bun test` and commit the SQL and metadata in [drizzle](drizzle/) alongside the schema change.
 
 Use the admin dashboard or the MCP tools to add listings. Development and production builds never seed or overwrite the database. Do not commit database exports or credentials. Featured order follows `source_order`. Scores, confidence, traction and repository activity are source observations.
 
@@ -86,7 +90,7 @@ unset code
 
 Use a long, random code unique to the project. Only its Argon2id hash is stored. Anyone with the code can open **Take down this project** on the project page without signing in. A successful submission sets `projects.revoked` to true and clears the code. This hides the listing from the site.
 
-[The schema](data/schema.sql) supports many-to-many relationships between projects and people through project_people and between projects and GitHub repositories through project_repositories. Separate links retain source, profile and unavailable-code URLs. Only HTTPS links are accepted.
+The directory supports many-to-many relationships between projects and people through project_people and between projects and GitHub repositories through project_repositories. Separate links retain source, profile and unavailable-code URLs. Only HTTPS links are accepted.
 
 Keep the original credit text when linking individual builders. Use distinct IDs for people who share a name. Profiles are associated with projects because credits and links have no reliable one-to-one ordering.
 

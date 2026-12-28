@@ -1,7 +1,7 @@
-import { readFileSync } from "node:fs";
+import { migrateDirectory } from "./migrate.ts";
 
 export async function seedDirectory(db) {
-  await db.executeMultiple(readFileSync("data/schema.sql", "utf8"));
+  await migrateDirectory(db);
   await db.executeMultiple(`
     WITH RECURSIVE sample(n) AS (VALUES(1) UNION ALL SELECT n+1 FROM sample WHERE n<40)
     INSERT INTO projects

@@ -1,39 +1,53 @@
+import { sql } from "drizzle-orm";
 import {
+  check,
+  customType,
   integer,
   primaryKey,
   sqliteTable,
   text,
 } from "drizzle-orm/sqlite-core";
 
-export const projects = sqliteTable("projects", {
-  id: text().primaryKey(),
-  name: text().notNull(),
-  category: text().notNull(),
-  campus: text().notNull(),
-  format: text().notNull(),
-  description: text().notNull(),
-  credits: text().notNull(),
-  url: text(),
-  date_shown: text().notNull(),
-  date_basis: text().notNull(),
-  scope: text().notNull(),
-  evidence_group: text().notNull(),
-  evidence_type: text().notNull(),
-  traction: text().notNull(),
-  confidence: text().notNull(),
-  score: integer().notNull(),
-  source_order: integer(),
-  revoked: integer({ mode: "boolean" }).notNull().default(false),
-  revoke_code_hash: text(),
-});
+export const projects = sqliteTable(
+  "projects",
+  {
+    id: text().primaryKey(),
+    name: text().notNull(),
+    category: text().notNull(),
+    campus: text().notNull(),
+    format: text().notNull(),
+    description: text().notNull(),
+    credits: text().notNull(),
+    url: text(),
+    date_shown: text().notNull(),
+    date_basis: text().notNull(),
+    scope: text().notNull(),
+    evidence_group: text().notNull(),
+    evidence_type: text().notNull(),
+    traction: text().notNull(),
+    confidence: text().notNull(),
+    score: integer().notNull(),
+    source_order: integer(),
+    revoked: integer({ mode: "boolean" }).notNull().default(false),
+    revoke_code_hash: text(),
+  },
+  (t) => [
+    check("projects_score_range", sql`${t.score} BETWEEN 0 AND 10`),
+    check("projects_revoked_boolean", sql`${t.revoked} IN (0, 1)`),
+  ],
+);
 
 export const people = sqliteTable("people", {
   id: text().primaryKey(),
   name: text().notNull(),
 });
 
+const repositoryId = customType<{ data: string }>({
+  dataType: () => "text COLLATE NOCASE",
+});
+
 export const repositories = sqliteTable("repositories", {
-  id: text().primaryKey(),
+  id: repositoryId().primaryKey(),
   url: text().notNull(),
   license: text(),
   stars: integer(),
@@ -75,7 +89,10 @@ export const links = sqliteTable(
     kind: text({ enum: ["profile", "source", "unavailable"] }).notNull(),
     url: text().notNull(),
   },
-  (t) => [primaryKey({ columns: [t.project_id, t.kind, t.url] })],
+  (t) => [
+    primaryKey({ columns: [t.project_id, t.kind, t.url] }),
+    check("links_kind", sql`${t.kind} IN ('profile', 'source', 'unavailable')`),
+  ],
 );
 
 export const users = sqliteTable("users", {
