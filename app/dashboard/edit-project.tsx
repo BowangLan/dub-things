@@ -17,9 +17,9 @@ export function EditProject({
 }:
   | { project: Project; groups?: never }
   | { project?: never; groups: DashboardData["groups"] }) {
-  const required = !p && (
+  const optional = !p && (
     <span className="text-xs font-normal text-muted-foreground">
-      (*Required)
+      (Optional)
     </span>
   );
 
@@ -36,7 +36,7 @@ export function EditProject({
         </p>
       )}
       <label className="block font-medium">
-        Project Name {required}
+        Project Name
         <Input
           name="name"
           required
@@ -46,7 +46,7 @@ export function EditProject({
         />
       </label>
       <label className="block font-medium">
-        Description {required}
+        Description
         <Textarea
           name="description"
           required
@@ -57,7 +57,7 @@ export function EditProject({
       </label>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="min-w-0 font-medium">
-          Category {required}
+          Category
           <select
             name="category"
             required
@@ -77,7 +77,7 @@ export function EditProject({
           </select>
         </label>
         <label className="min-w-0 font-medium">
-          Campus
+          Campus {optional}
           <select
             name="campus"
             className={field}
@@ -91,7 +91,7 @@ export function EditProject({
         </label>
       </div>
       <label className="block font-medium">
-        Platform {required}
+        Platform
         <Input
           name="format"
           placeholder="Web, iOS, Android…"
@@ -104,9 +104,7 @@ export function EditProject({
       <fieldset className="min-w-0 space-y-4">
         {!p && (
           <>
-            <legend className="font-medium">
-              Project Links {required}
-            </legend>
+            <legend className="font-medium">Project Links</legend>
             <p className="text-muted-foreground">
               Add a project or demo URL, a public GitHub repository, or both.
             </p>
@@ -133,7 +131,7 @@ export function EditProject({
         </label>
       </fieldset>
       <label className="block font-medium">
-        Credits
+        Credits {optional}
         <Textarea
           name="credits"
           maxLength={2000}
@@ -151,7 +149,7 @@ export function EditProject({
           <h2>For Directory Review</h2>
           {groups.length > 0 && (
             <label className="block font-medium">
-              Submitting For
+              Submitting For {optional}
               <select name="team" className={field}>
                 <option value="">Just Me</option>
                 {groups.map((t) => (
@@ -167,7 +165,7 @@ export function EditProject({
             submissions get a new team named after the project.
           </p>
           <label className="block font-medium">
-            UW Connection {required}
+            UW Connection
             <Textarea
               className={area}
               name="uw_connection"
