@@ -44,7 +44,7 @@ export default async function Home() {
       <JsonLd
         data={{
           "@type": "WebSite",
-          name: "dub-things",
+          name: "Dub Things",
           url: homeUrl,
           description: directoryDescription,
           hasPart: {

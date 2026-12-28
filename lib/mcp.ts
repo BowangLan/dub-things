@@ -107,7 +107,7 @@ async function result(run: () => unknown) {
 }
 
 export function directoryServer(changed: () => void) {
-  const server = new McpServer({ name: "dub-things", version: "1.0.0" });
+  const server = new McpServer({ name: "Dub Things", version: "1.0.0" });
   server.registerTool(
     "list_projects",
     {

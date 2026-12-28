@@ -26,7 +26,7 @@ test("cold project links respond before data arrives and can be interrupted", as
       .getByRole("link", { name: "About" })
       .click();
     await expect(
-      page.getByRole("heading", { name: "About dub-things" }),
+      page.getByRole("heading", { name: "About Dub Things" }),
     ).toBeVisible();
   } finally {
     release();

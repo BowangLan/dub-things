@@ -83,7 +83,7 @@ export function Header({ source }: { source: string }) {
       <div className="page-width flex h-(--nav-height) items-center gap-5 compact:grid compact:grid-cols-[1fr_auto_1fr] compact:gap-0 lg:grid lg:grid-cols-[var(--sidebar-width)_1fr_auto] lg:gap-(--catalog-gap)">
         <Link
           href="/"
-          aria-label="dub-things Home"
+          aria-label="Dub Things Home"
           className="flex shrink-0 items-center gap-2 text-[21px] font-bold tracking-[-0.055em] compact:-ml-2 compact:size-11 compact:justify-center lg:justify-self-start"
         >
           <Image
@@ -93,7 +93,7 @@ export function Header({ source }: { source: string }) {
             height={31}
             alt=""
           />
-          <span className="compact:sr-only">dub-things</span>
+          <span className="compact:sr-only">Dub Things</span>
         </Link>
         <motion.nav
           layout

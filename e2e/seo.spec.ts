@@ -7,19 +7,19 @@ for (const entry of [
   {
     path: "",
     canonical: home,
-    title: "University of Washington Student Projects · dub-things",
+    title: "University of Washington Student Projects · Dub Things",
     type: "WebSite",
   },
   {
     path: "projects?q=sample&view=list&page=2",
     canonical: home + "projects",
-    title: "Project Directory · dub-things",
+    title: "Project Directory · Dub Things",
     type: "CollectionPage",
   },
   {
     path: "projects/sample-1?failed=1",
     canonical: home + "projects/sample-1",
-    title: "Sample 01 · UW Seattle · dub-things",
+    title: "Sample 01 · UW Seattle · Dub Things",
     type: "WebPage",
   },
 ]) {

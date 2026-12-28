@@ -10,9 +10,9 @@ export default async function Page() {
   const { total, extra } = await projectCounts();
   return (
     <div className="m-auto min-h-[80vh] w-[min(90%,820px)] py-13">
-      <h1 className="text-[clamp(30px,4vw,40px)]">About dub-things</h1>
+      <h1 className="text-[clamp(30px,4vw,40px)]">About Dub Things</h1>
       <p className={paragraph}>
-        dub-things is an independent directory of software built by and for
+        Dub Things is an independent directory of software built by and for
         University of Washington students. It covers Seattle, Bothell, Tacoma,
         and projects shared across campuses.
       </p>

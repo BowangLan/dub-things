@@ -1,5 +1,5 @@
 name: Submit a project
-description: Suggest a UW student project for dub-things.
+description: Suggest a UW student project for Dub Things.
 title: "Project submission — "
 body:
   - type: markdown

@@ -72,7 +72,7 @@ export default async function ProjectPage(props: Props) {
           "@type": "WebPage",
           name: p.name,
           url: projectUrl(id),
-          isPartOf: { "@type": "WebSite", name: "dub-things", url: homeUrl },
+          isPartOf: { "@type": "WebSite", name: "Dub Things", url: homeUrl },
           mainEntity: {
             "@type": "CreativeWork",
             name: p.name,

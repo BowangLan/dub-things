@@ -27,7 +27,7 @@ export async function queryGitHub(
     headers: {
       Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
-      "User-Agent": "dub-things",
+      "User-Agent": "Dub Things",
     },
     body: JSON.stringify({ query }),
     signal: AbortSignal.timeout(30000),

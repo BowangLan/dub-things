@@ -23,7 +23,7 @@ export default async function Projects() {
           name: title,
           url: directoryUrl,
           description: directoryDescription,
-          isPartOf: { "@type": "WebSite", name: "dub-things", url: homeUrl },
+          isPartOf: { "@type": "WebSite", name: "Dub Things", url: homeUrl },
         }}
       />
       <Directory projects={await listProjects()} />

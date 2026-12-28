@@ -1,7 +1,7 @@
 {
   "name": "dub-things",
   "version": "1.0.0",
-  "description": "dub-things — A directory of University of Washington student projects",
+  "description": "Dub Things — A directory of University of Washington student projects",
   "packageManager": "bun@1.4.5",
   "scripts": {
     "db:generate": "drizzle-kit generate",

@@ -1,4 +1,4 @@
-# dub-things
+# Dub Things
 
 A searchable directory of University of Washington student software. Built with Next.js App Router, TypeScript, Tailwind CSS v4 and shadcn/ui.
 
@@ -19,7 +19,7 @@ Open http://localhost:3000 for the overview or [/projects](http://localhost:3000
 
 ## Authentication
 
-The [Clerk CLI](https://clerk.com/docs/guides/development/clerk-cli) commands above require access to the dub-things development app. Run them once to populate the ignored `.env.local` with `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY`. For a fork, link your own app instead.
+The [Clerk CLI](https://clerk.com/docs/guides/development/clerk-cli) commands above require access to the Dub Things development app. Run them once to populate the ignored `.env.local` with `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY`. For a fork, link your own app instead.
 
 Browsing stays public. Select **Sign in** to use Google or an email verification code. New users can sign up in the same dialog. Clerk stores accounts and sessions independently of the directory. Use the avatar menu to manage your account or sign out.
 
@@ -179,4 +179,4 @@ The login tests use the Clerk development instance and require network access. T
 
 [Submit A Project](https://dubthings.fyi/dashboard?submit=1) or open an issue to correct an entry. Issues are public. Share only public information you have permission to include.
 
-dub-things is independent of the University of Washington. Listings do not imply endorsement or verified enrollment.
+Dub Things is independent of the University of Washington. Listings do not imply endorsement or verified enrollment.

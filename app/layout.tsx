@@ -10,8 +10,8 @@ import { source } from "@/lib/site";
 export const metadata = {
   metadataBase: new URL(homeUrl),
   title: {
-    default: "dub-things — UW Student Projects",
-    template: "%s · dub-things",
+    default: "Dub Things — UW Student Projects",
+    template: "%s · Dub Things",
   },
   description:
     "Explore software built by University of Washington students across Seattle, Bothell and Tacoma.",
@@ -47,7 +47,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             {children}
             <footer className="page-width flex flex-wrap justify-between gap-2 border-t py-6 text-xs text-muted-foreground">
               <span>
-                dub-things · An independent University of Washington project
+                Dub Things · An independent University of Washington project
                 directory
               </span>
               <ExternalLink

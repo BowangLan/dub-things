@@ -34,7 +34,7 @@ test("the overview links to the public directory and community", async ({
   await page.getByRole("link", { name: "All Projects" }).click();
   await expect(page).toHaveURL("/projects");
   await expect(page.getByRole("article").first()).toBeVisible();
-  await page.getByRole("link", { name: "dub-things Home" }).click();
+  await page.getByRole("link", { name: "Dub Things Home" }).click();
   await expect(page).toHaveURL("/");
   await page.getByRole("link", { name: /Courses & Registration 32/ }).click();
   await expect(
@@ -132,6 +132,6 @@ test("mobile overview keeps search and navigation reachable", async ({
     .click();
   await expect(page).toHaveURL("/projects");
   await expect(page.getByRole("article").first()).toBeVisible();
-  await page.getByRole("link", { name: "dub-things Home" }).click();
+  await page.getByRole("link", { name: "Dub Things Home" }).click();
   await expect(page).toHaveURL("/");
 });

@@ -15,12 +15,12 @@ export function pageMetadata(
   title: string,
   description: string,
 ): Metadata {
-  const social = { title: title + " · dub-things", description };
+  const social = { title: title + " · Dub Things", description };
   return {
     title: { absolute: social.title },
     description,
     alternates: { canonical: url },
-    openGraph: { ...social, url, type: "website", siteName: "dub-things" },
+    openGraph: { ...social, url, type: "website", siteName: "Dub Things" },
     twitter: { ...social, card: "summary_large_image" },
   };
 }
