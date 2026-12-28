@@ -4,7 +4,6 @@ const units = [
   ["year", 365 * day],
   ["month", 30 * day],
   ["week", 7 * day],
-  ["day", day],
   ["hour", 3_600_000],
   ["minute", 60_000],
 ] as const;
@@ -26,7 +25,10 @@ export function relativeDate(value: string, now = new Date()) {
   // Compare listing dates to UTC midnight and commits to the current instant.
   const today = Math.floor(now.getTime() / day) * day;
   const delta = date.getTime() - (value.length === 10 ? today : now.getTime());
-  if (value.length === 10 && delta === 0) return "today";
+  const days = Math.trunc(delta / day);
+  if (Math.abs(days) <= 14 && (days !== 0 || value.length === 10)) {
+    return relative.format(days, "day");
+  }
   for (const [unit, size] of units) {
     if (Math.abs(delta) >= size) {
       return relative.format(Math.trunc(delta / size), unit);

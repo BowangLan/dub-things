@@ -26,7 +26,7 @@ export function RecentProjects({ projects }: { projects: Summary[] }) {
                 </h3>
                 <RelativeDate value={p.date_shown} />
               </div>
-              <p className="text-sm/5 wrap-anywhere text-description">
+              <p className="text-xs/5 wrap-anywhere text-description">
                 {p.description}
               </p>
             </div>
