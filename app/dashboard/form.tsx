@@ -1,4 +1,5 @@
 "use client";
+import { LoaderCircle } from "lucide-react";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/controls/button";
 import { submit } from "./actions";
@@ -48,6 +49,9 @@ export function DashboardForm({
         variant={confirm ? "destructive" : secondary ? "outline" : "default"}
         disabled={pending}
       >
+        {pending && (
+          <LoaderCircle aria-hidden className="motion-safe:animate-spin" />
+        )}
         {pending ? "Saving…" : label}
       </Button>
     </form>

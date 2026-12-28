@@ -1,24 +1,15 @@
-import { readDirectory } from "../db/directory";
+import { readDirectory, readSummaries, readGroups } from "../db/directory";
 import { cache } from "react";
 export type Project = Awaited<
   ReturnType<typeof readDirectory>
 >["projects"][number];
 export type Summary = ReturnType<typeof summarize>;
-export function summarize(p: Project) {
-  const {
-    id,
-    name,
-    category,
-    campus,
-    format,
-    description,
-    credits,
-    people,
-    date_shown,
-    url,
-  } = p;
+function summarize({
+  repos,
+  ...project
+}: Awaited<ReturnType<typeof readSummaries>>[number]) {
   let latestCommit: { repo: string; timestamp: number } | undefined;
-  for (const repo of p.repos) {
+  for (const repo of repos) {
     if (!repo.latest_commit_at) continue;
     const timestamp = Date.parse(repo.latest_commit_at);
     if (
@@ -30,64 +21,38 @@ export function summarize(p: Project) {
   }
   return {
     latestCommit,
-    id,
-    name,
-    category,
-    campus,
-    format,
-    description,
-    credits,
-    people,
-    date_shown,
-    url,
-    repo: p.repos[0]?.url,
-    stars: p.repos[0]?.stars ?? -1,
+    ...project,
+    repo: repos[0]?.url,
+    stars: repos[0]?.stars ?? -1,
   };
 }
 
-const directory = cache(async () => {
-  const { projects, clubsByPerson, eventsByPerson } = await readDirectory();
-  const byId = new Map(projects.map((p) => [p.id, p]));
-  const summaries = projects.map(summarize);
-  const builders = [
-    ...new Map(
-      projects.flatMap((p) =>
-        p.people.map((person) => [person.id, person] as const),
-      ),
-    ).values(),
-  ].sort((a, b) => a.name.localeCompare(b.name, "en"));
-
-  return { byId, summaries, builders, clubsByPerson, eventsByPerson };
-});
 export async function listProjects() {
-  return (await directory()).summaries;
+  return (await readSummaries()).map(summarize);
 }
-export async function getProject(id: string) {
-  return (await directory()).byId.get(id);
-}
-export async function listBuilders() {
-  return (await directory()).builders;
-}
-export async function getBuilder(id: string) {
-  const { builders, byId, clubsByPerson, eventsByPerson } = await directory();
-  const builder = builders.find((b) => b.id === id);
+
+export { listBuilders, projectCounts, communityCounts } from "../db/directory";
+
+export const getProject = cache(
+  async (id: string): Promise<Project | undefined> => {
+    const { projects } = await readDirectory({ projectId: id });
+    return projects[0];
+  },
+);
+
+export const getBuilder = cache(async (id: string) => {
+  const { projects, clubsByPerson, eventsByPerson } = await readDirectory({
+    personId: id,
+  });
+  const builder = projects[0]?.people.find((b) => b.id === id);
   if (!builder) return undefined;
   return {
     ...builder,
     clubs: clubsByPerson.get(id) ?? [],
     events: eventsByPerson.get(id) ?? [],
-    projects: [...byId.values()].filter((p) =>
-      p.people.some((b) => b.id === id),
-    ),
+    projects,
   };
-}
-export async function projectCounts() {
-  const projects = [...(await directory()).byId.values()];
-  return {
-    total: projects.length,
-    extra: projects.filter((p) => p.scope === "Extra").length,
-  };
-}
+});
 
 export type Connection = Project["events"][number] & {
   husky_search_url?: string | null;
@@ -99,9 +64,14 @@ export type CommunityGroup = Omit<Connection, "source"> & {
 };
 
 export async function listGroups(kind: "clubs" | "events") {
-  const { builders, byId, clubsByPerson, eventsByPerson } = await directory();
+  const { memberships, appearances } = await readGroups(kind);
   const groups = new Map<string, CommunityGroup>();
-  function group({ id, name, url, husky_search_url }: Connection) {
+  function group({
+    id,
+    name,
+    url,
+    husky_search_url,
+  }: Omit<Connection, "source">) {
     let entry = groups.get(id);
     if (!entry) {
       entry = { id, name, url, husky_search_url, builders: [], projects: [] };
@@ -110,18 +80,12 @@ export async function listGroups(kind: "clubs" | "events") {
     return entry;
   }
 
-  // Only surface relationships reachable from public listings.
-  const connections = kind === "clubs" ? clubsByPerson : eventsByPerson;
-  for (const builder of builders) {
-    for (const item of connections.get(builder.id) ?? []) {
-      group(item).builders.push(builder);
-    }
-  }
-  if (kind === "events") {
-    for (const { id, name, events } of byId.values()) {
-      for (const event of events) group(event).projects.push({ id, name });
-    }
-  }
+  for (const { builder, group: item } of memberships)
+    group(item).builders.push(builder);
+  for (const { project, group: item } of appearances)
+    group(item).projects.push(project);
+  for (const item of groups.values())
+    item.builders.sort((a, b) => a.name.localeCompare(b.name, "en"));
   return [...groups.values()].sort((a, b) =>
     a.name.localeCompare(b.name, "en"),
   );

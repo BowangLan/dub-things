@@ -5,7 +5,7 @@ import { ExternalLink } from "@/components/shared/navigation/external-link";
 import { Card } from "@/components/ui/card/card";
 import { CardContent } from "@/components/ui/card/card-content";
 import { CardFooter } from "@/components/ui/card/card-footer";
-import Link from "next/link";
+import { Link } from "@/components/shared/navigation/link";
 import { ProjectPlatform } from "@/components/projects/project-platform";
 import type { Summary } from "@/lib/services/projects";
 import { ProjectMark } from "@/components/projects/cards/project-mark";
@@ -37,7 +37,7 @@ export const ProjectCard = memo(function ProjectCard({
             <Link
               className="stretched-link after:absolute after:inset-0"
               href={"/projects/" + p.id}
-              prefetch={false}
+              prefetch="intent"
             >
               {p.name}
             </Link>

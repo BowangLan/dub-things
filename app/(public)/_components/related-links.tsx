@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/shared/navigation/link";
 import type { CommunityGroup } from "@/lib/services/projects";
 
 export function RelatedLinks({
@@ -17,6 +17,7 @@ export function RelatedLinks({
         {items.map(({ id, name }) => (
           <li key={id}>
             <Link
+              prefetch="intent"
               className="text-primary hover:underline"
               href={prefix + encodeURIComponent(id)}
             >

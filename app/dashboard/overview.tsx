@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/shared/navigation/link";
 import { ChevronRight, Plus, Users } from "lucide-react";
 import { ProjectMark } from "@/components/projects/cards/project-mark";
 import { Button } from "@/components/ui/controls/button";

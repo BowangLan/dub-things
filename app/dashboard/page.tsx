@@ -1,6 +1,6 @@
 import { SignInButton, Show } from "@clerk/nextjs";
 import { ArrowLeft, Check } from "lucide-react";
-import Link from "next/link";
+import { Link } from "@/components/shared/navigation/link";
 import { notFound } from "next/navigation";
 import { Button } from "@/components/ui/controls/button";
 import { submitProjectUrl } from "@/lib/site";
@@ -66,7 +66,11 @@ export default async function Page({
         </Show>
       </main>
     );
-  const data = await dashboardData(user);
+  const projectId = !submitting && !team && (edit || claim);
+  const [data, project] = await Promise.all([
+    dashboardData(user),
+    projectId ? getProject(projectId) : undefined,
+  ]);
   let title = "My Dashboard";
   let content = <Overview data={data} />;
   const detail = Boolean(submitting || team || edit || claim || params.new);
@@ -80,12 +84,10 @@ export default async function Page({
   } else if (edit) {
     if (!data.listings.some((p) => p.id === edit && !p.hidden)) notFound();
     title = "Edit Project";
-    content = <EditProject project={(await getProject(edit)) ?? notFound()} />;
+    content = <EditProject project={project ?? notFound()} />;
   } else if (claim) {
     title = "Claim Project";
-    content = (
-      <Claim project={(await getProject(claim)) ?? notFound()} data={data} />
-    );
+    content = <Claim project={project ?? notFound()} data={data} />;
   } else if (params.new) {
     title = "Create Team";
     content = <NewTeam />;

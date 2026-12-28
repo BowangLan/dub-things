@@ -1,7 +1,7 @@
 "use client";
 
 import { SignInButton, useAuth, useClerk } from "@clerk/nextjs";
-import Link from "next/link";
+import { Link } from "@/components/shared/navigation/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
@@ -45,7 +45,7 @@ export function Header({ source }: { source: string }) {
       <Link
         aria-label="Submit Project"
         href={submitProjectUrl}
-        prefetch={false}
+        prefetch={isSignedIn ? null : false}
         onNavigate={(event) => {
           if (isLoaded && !isSignedIn) {
             event.preventDefault();

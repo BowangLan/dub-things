@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/shared/navigation/link";
 import { ArrowUpRight, GitCommitHorizontal, Star } from "lucide-react";
 import { ProjectMark } from "@/components/projects/cards/project-mark";
 import { ExternalLink } from "@/components/shared/navigation/external-link";
@@ -32,7 +32,7 @@ export function GitHubActivity({ projects }: { projects: Summary[] }) {
                 <h3 className="text-[15px]/5 font-semibold tracking-tight wrap-anywhere">
                   <Link
                     href={"/projects/" + p.id}
-                    prefetch={false}
+                    prefetch="intent"
                     className="stretched-link after:absolute after:inset-0 hover:text-primary"
                   >
                     {p.name}
@@ -80,7 +80,7 @@ export function GitHubActivity({ projects }: { projects: Summary[] }) {
             <li key={p.id}>
               <Link
                 href={"/projects/" + p.id}
-                prefetch={false}
+                prefetch="intent"
                 className="flex items-center gap-3 py-3 text-[15px] hover:text-primary"
               >
                 <span className="w-4 text-center text-sm text-muted-foreground tabular-nums">

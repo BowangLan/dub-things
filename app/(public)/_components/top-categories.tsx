@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/shared/navigation/link";
 import { categoryStyles } from "@/components/projects/categories/categories";
 import type { Summary } from "@/lib/services/projects";
 import { displayLabel } from "@/lib/utils";

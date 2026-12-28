@@ -1,5 +1,6 @@
+import { SearchForm } from "@/components/shared/navigation/search-form";
 import { displayLabel } from "@/lib/utils";
-import Link from "next/link";
+import { Link } from "@/components/shared/navigation/link";
 import { notFound } from "next/navigation";
 import { SearchBox } from "@/components/shared/search-box";
 import { ChevronRight, Plus } from "lucide-react";
@@ -104,7 +105,11 @@ export default async function Page({
         <Submissions submissions={data.submissions} />
       ) : (
         <>
-          <form className="flex flex-wrap items-center gap-3">
+          <SearchForm
+            key={JSON.stringify([q, status])}
+            action="/admin"
+            className="flex flex-wrap items-center gap-3"
+          >
             <SearchBox
               variant="admin"
               className="w-full"
@@ -127,7 +132,7 @@ export default async function Page({
             </select>
             <Button>Filter</Button>
             <Link href="/admin">Reset</Link>
-          </form>
+          </SearchForm>
           <p className="text-muted-foreground">
             {rows.length} of {data.rows.length} projects
           </p>
@@ -135,6 +140,7 @@ export default async function Page({
             {rows.map((r) => (
               <Link
                 key={r.id}
+                prefetch="intent"
                 href={"/admin?edit=" + r.id}
                 className="grid grid-cols-[1fr_auto] items-center gap-4 p-4 hover:bg-accent md:grid-cols-[2fr_1fr_1fr_110px_auto]"
               >

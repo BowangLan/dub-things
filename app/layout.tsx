@@ -3,8 +3,6 @@ import { homeUrl } from "@/lib/seo";
 import { ExternalLink } from "@/components/shared/navigation/external-link";
 import { ClerkProvider } from "@clerk/nextjs";
 import Script from "next/script";
-import { Suspense } from "react";
-import { PageEntrance } from "@/components/shared/motion/page-entrance";
 import { ThemeProvider } from "next-themes";
 import "./styles.css";
 import { Header } from "@/components/shared/navigation/header";
@@ -47,9 +45,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <TouchFeedback />
             <Header source={source} />
             {children}
-            <Suspense fallback={null}>
-              <PageEntrance />
-            </Suspense>
             <footer className="page-width flex flex-wrap justify-between gap-2 border-t py-6 text-xs text-muted-foreground">
               <span>
                 dub-things · An independent University of Washington project

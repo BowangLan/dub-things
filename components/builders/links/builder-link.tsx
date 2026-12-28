@@ -1,5 +1,5 @@
 import { memo } from "react";
-import Link from "next/link";
+import { Link } from "@/components/shared/navigation/link";
 import { ArrowUpRight } from "lucide-react";
 
 export const BuilderLink = memo(function BuilderLink({
@@ -11,6 +11,7 @@ export const BuilderLink = memo(function BuilderLink({
 }) {
   return (
     <Link
+      prefetch="intent"
       className="group frosted-glass transition-link flex items-center justify-between gap-2 border p-4 text-sm font-medium wrap-anywhere hover:border-primary hover:text-primary"
       href={"/builders?person=" + id}
     >

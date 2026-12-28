@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/shared/navigation/link";
 import { ArrowRight } from "lucide-react";
 import { BuilderInitials } from "../builder-initials";
 

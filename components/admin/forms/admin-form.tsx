@@ -1,5 +1,6 @@
 "use client";
-import Link from "next/link";
+import { LoaderCircle } from "lucide-react";
+import { Link } from "@/components/shared/navigation/link";
 import { useState, useTransition } from "react";
 import { submit } from "@/app/admin/actions";
 import { Button } from "@/components/ui/controls/button";
@@ -67,6 +68,9 @@ export function AdminForm({
           variant={danger ? "destructive" : "default"}
           className={sticky ? "h-10 px-5 text-sm" : undefined}
         >
+          {pending && (
+            <LoaderCircle aria-hidden className="motion-safe:animate-spin" />
+          )}
           {pending ? "Saving…" : label}
         </Button>
       </div>

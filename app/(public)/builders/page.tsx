@@ -1,5 +1,5 @@
 import { Connections } from "@/components/shared/details/connections";
-import Link from "next/link";
+import { Link } from "@/components/shared/navigation/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, FolderOpen, Users } from "lucide-react";
 import { listBuilders, getBuilder } from "@/lib/services/projects";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/shared/navigation/link";
 import { ArrowUpRight, ChevronRight } from "lucide-react";
 import { ProjectMark } from "@/components/projects/cards/project-mark";
 import { ProjectMetadata } from "@/components/projects/project-metadata";
@@ -33,7 +33,7 @@ export function FeaturedProjects({ projects }: { projects: Summary[] }) {
                   <Link
                     href={"/projects/" + p.id}
                     className="stretched-link after:absolute after:inset-0 group-hover:text-primary"
-                    prefetch={false}
+                    prefetch="intent"
                   >
                     {p.name}
                   </Link>

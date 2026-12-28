@@ -1,5 +1,9 @@
 import {
   and,
+  count,
+  countDistinct,
+  inArray,
+  type SQLWrapper,
   eq,
   getTableColumns,
   isNotNull,
@@ -57,8 +61,153 @@ function groupByOwner<T>(rows: { ownerId: string; item: T }[]) {
   return groups;
 }
 
-export async function readDirectory() {
+export async function projectCounts() {
+  const [counts] = await orm()
+    .select({
+      total: count(),
+      extra: count(sql`case when ${projects.scope} = 'Extra' then 1 end`),
+    })
+    .from(projects)
+    .where(publicListing);
+  return counts;
+}
+
+function publicBuilders() {
+  return orm()
+    .selectDistinct(getTableColumns(people))
+    .from(people)
+    .innerJoin(projectPeople, eq(people.id, projectPeople.person_id))
+    .innerJoin(projects, eq(projects.id, projectPeople.project_id))
+    .where(publicListing);
+}
+
+export async function listBuilders() {
+  return (await publicBuilders()).sort((a, b) =>
+    a.name.localeCompare(b.name, "en"),
+  );
+}
+
+export async function communityCounts() {
   const db = orm();
+  const builders = publicBuilders().as("builders");
+  const ids = db.select({ id: builders.id }).from(builders);
+  const publicEvents = db
+    .select({ id: personEvents.event_id })
+    .from(personEvents)
+    .where(inArray(personEvents.person_id, ids))
+    .union(
+      db
+        .select({ id: projectEvents.event_id })
+        .from(projectEvents)
+        .where(inArray(projectEvents.project_id, publicProjectIds())),
+    )
+    .as("public_events");
+  const [[builderCount], [clubCount], [eventCount]] = await db.batch([
+    db.select({ value: count() }).from(builders),
+    db
+      .select({ value: countDistinct(personClubs.club_id) })
+      .from(personClubs)
+      .where(inArray(personClubs.person_id, ids)),
+    db.select({ value: count() }).from(publicEvents),
+  ]);
+  return {
+    builders: builderCount.value,
+    clubs: clubCount.value,
+    events: eventCount.value,
+  };
+}
+
+export async function readGroups(kind: "clubs" | "events") {
+  const db = orm();
+  const builder = publicBuilders().as("builder");
+  const entry = { id: builder.id, name: builder.name };
+  if (kind === "clubs") {
+    const memberships = await db
+      .select({ builder: entry, group: clubs })
+      .from(personClubs)
+      .innerJoin(builder, eq(builder.id, personClubs.person_id))
+      .innerJoin(clubs, eq(clubs.id, personClubs.club_id));
+    return { memberships, appearances: [] };
+  }
+  const [memberships, appearances] = await db.batch([
+    db
+      .select({ builder: entry, group: events })
+      .from(personEvents)
+      .innerJoin(builder, eq(builder.id, personEvents.person_id))
+      .innerJoin(events, eq(events.id, personEvents.event_id)),
+    db
+      .select({
+        project: { id: projects.id, name: projects.name },
+        group: events,
+      })
+      .from(projectEvents)
+      .innerJoin(projects, eq(projects.id, projectEvents.project_id))
+      .innerJoin(events, eq(events.id, projectEvents.event_id))
+      .where(publicListing)
+      .orderBy(source_order),
+  ]);
+  return { memberships, appearances };
+}
+
+export async function readSummaries() {
+  const db = orm();
+  const [listings, repoRows] = await db.batch([
+    db
+      .select({
+        id: projects.id,
+        name: projects.name,
+        category: projects.category,
+        campus: projects.campus,
+        format: projects.format,
+        description: projects.description,
+        credits: projects.credits,
+        date_shown: projects.date_shown,
+        url: projects.url,
+      })
+      .from(projects)
+      .where(publicListing)
+      .orderBy(source_order),
+    db
+      .select({
+        ownerId: projectRepositories.project_id,
+        item: {
+          id: repositories.id,
+          url: repositories.url,
+          stars: repositories.stars,
+          latest_commit_at: repositories.latest_commit_at,
+        },
+      })
+      .from(projectRepositories)
+      .innerJoin(
+        repositories,
+        eq(repositories.id, projectRepositories.repository_id),
+      )
+      .where(inArray(projectRepositories.project_id, publicProjectIds()))
+      .orderBy(sql`${projectRepositories}.rowid`),
+  ]);
+  const repos = groupByOwner(repoRows);
+  return listings.map((p) => ({ ...p, repos: repos.get(p.id) ?? [] }));
+}
+
+type Scope = { projectId: string } | { personId: string };
+
+export async function readDirectory(scope?: Scope) {
+  const db = orm();
+  const matchesProject = (column: SQLWrapper) => {
+    if (!scope) return;
+    if ("projectId" in scope) return eq(column, scope.projectId);
+    return inArray(
+      column,
+      db
+        .select({ id: projectPeople.project_id })
+        .from(projectPeople)
+        .where(eq(projectPeople.person_id, scope.personId)),
+    );
+  };
+  const matchesPerson = (column: SQLWrapper) => {
+    if (!scope) return;
+    return "personId" in scope ? eq(column, scope.personId) : sql`false`;
+  };
   const [
     builderRows,
     repoRows,
@@ -72,6 +221,7 @@ export async function readDirectory() {
       .select({ ownerId: projectPeople.project_id, item: people })
       .from(projectPeople)
       .innerJoin(people, eq(people.id, projectPeople.person_id))
+      .where(matchesProject(projectPeople.project_id))
       .orderBy(sql`${projectPeople}.rowid`),
     db
       .select({
@@ -83,6 +233,7 @@ export async function readDirectory() {
         repositories,
         eq(repositories.id, projectRepositories.repository_id),
       )
+      .where(matchesProject(projectRepositories.project_id))
       .orderBy(sql`${projectRepositories}.rowid`),
     db
       .select({
@@ -90,6 +241,7 @@ export async function readDirectory() {
         item: { kind: links.kind, url: links.url },
       })
       .from(links)
+      .where(matchesProject(links.project_id))
       .orderBy(sql`rowid`),
     db
       .select({
@@ -98,6 +250,7 @@ export async function readDirectory() {
       })
       .from(personClubs)
       .innerJoin(clubs, eq(clubs.id, personClubs.club_id))
+      .where(matchesPerson(personClubs.person_id))
       .orderBy(clubs.name),
     db
       .select({
@@ -106,6 +259,7 @@ export async function readDirectory() {
       })
       .from(personEvents)
       .innerJoin(events, eq(events.id, personEvents.event_id))
+      .where(matchesPerson(personEvents.person_id))
       .orderBy(events.name),
     db
       .select({
@@ -114,6 +268,7 @@ export async function readDirectory() {
       })
       .from(projectEvents)
       .innerJoin(events, eq(events.id, projectEvents.event_id))
+      .where(matchesProject(projectEvents.project_id))
       .orderBy(events.name),
     db
       .select({
@@ -122,7 +277,7 @@ export async function readDirectory() {
         hasCode: sql<boolean>`${revoke_code_hash} IS NOT NULL`.mapWith(Boolean),
       })
       .from(projects)
-      .where(publicListing)
+      .where(and(publicListing, matchesProject(projects.id)))
       .orderBy(source_order),
   ]);
   const builders = groupByOwner(builderRows);

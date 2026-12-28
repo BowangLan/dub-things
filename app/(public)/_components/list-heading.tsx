@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/shared/navigation/link";
 import { ChevronRight } from "lucide-react";
 
 export function ListHeading({ title, sort }: { title: string; sort: string }) {

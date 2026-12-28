@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Check, Copy, KeyRound } from "lucide-react";
+import { Check, Copy, KeyRound, LoaderCircle } from "lucide-react";
 import { updateRevokeCode } from "@/app/admin/actions";
 import { Button } from "@/components/ui/controls/button";
 
@@ -64,7 +64,13 @@ export function RevokeCode({ id, hasCode }: { id: string; hasCode: boolean }) {
       </p>
       <div role="status" className="empty:hidden">
         {pending ? (
-          <p className="text-muted-foreground">Updating revoke code…</p>
+          <p className="text-muted-foreground">
+            <LoaderCircle
+              aria-hidden
+              className="inline motion-safe:animate-spin"
+            />{" "}
+            Updating revoke code…
+          </p>
         ) : code ? (
           <>
             <div className="flex items-center justify-between gap-2 border border-primary/30 bg-accent px-3 py-2">

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/shared/navigation/link";
 import { ProjectMark } from "@/components/projects/cards/project-mark";
 import { Textarea } from "@/components/ui/controls/textarea";
 import type { DashboardData } from "@/lib/db/dashboard";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/shared/navigation/link";
 import { ProjectMark } from "@/components/projects/cards/project-mark";
 import { newestFirst } from "@/components/projects/project-order";
 import type { Summary } from "@/lib/services/projects";
@@ -15,7 +15,7 @@ export function RecentProjects({ projects }: { projects: Summary[] }) {
           <Link
             key={p.id}
             href={"/projects/" + p.id}
-            prefetch={false}
+            prefetch="intent"
             className="group flex items-start gap-3 py-3.5"
           >
             <ProjectMark p={p} />

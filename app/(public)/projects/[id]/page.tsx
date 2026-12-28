@@ -8,7 +8,7 @@ import { connection } from "next/server";
 import { revalidatePath } from "next/cache";
 import { revokeProject } from "@/lib/db/revoke";
 import { notFound, redirect } from "next/navigation";
-import Link from "next/link";
+import { Link } from "@/components/shared/navigation/link";
 import { ArrowLeft, CalendarDays } from "lucide-react";
 import {
   directoryUrl,
@@ -20,7 +20,7 @@ import {
 import { getProject } from "@/lib/services/projects";
 import { AnimatedProjectMark } from "@/components/projects/cards/animated-project-mark";
 import { Input } from "@/components/ui/controls/input";
-import { Button } from "@/components/ui/controls/button";
+import { RevokeButton } from "./revoke-button";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -195,9 +195,7 @@ export default async function ProjectPage(props: Props) {
                     autoComplete="off"
                   />
                 </label>
-                <Button type="submit" variant="destructive">
-                  Take Down Project
-                </Button>
+                <RevokeButton />
               </form>
               {failed === "1" && (
                 <p role="alert" className="text-destructive">

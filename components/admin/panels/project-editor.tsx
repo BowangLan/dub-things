@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/shared/navigation/link";
 import { ArrowLeft, ArrowUpRight, ChevronDown, Users } from "lucide-react";
 import { AdminForm } from "@/components/admin/forms/admin-form";
 import { Field } from "@/components/admin/forms/field";

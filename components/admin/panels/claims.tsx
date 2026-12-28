@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/shared/navigation/link";
 import { AdminForm } from "../forms/admin-form";
 import { panel, type AdminData } from "./shared";
 

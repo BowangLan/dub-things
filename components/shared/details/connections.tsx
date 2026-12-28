@@ -1,5 +1,5 @@
 import { ArrowUpRight, CalendarDays, Users } from "lucide-react";
-import Link from "next/link";
+import { Link } from "@/components/shared/navigation/link";
 import type { Connection } from "@/lib/services/projects";
 import { ExternalLink } from "@/components/shared/navigation/external-link";
 

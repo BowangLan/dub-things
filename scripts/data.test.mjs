@@ -8,8 +8,15 @@ const { database } = await import("../lib/db/client");
 const db = database();
 afterAll(() => db.close());
 await seedDirectory(db);
-const { listProjects, getProject, getBuilder, listBuilders, listGroups } =
-  await import("../lib/services/projects");
+const {
+  listProjects,
+  getProject,
+  getBuilder,
+  listBuilders,
+  listGroups,
+  communityCounts,
+  projectCounts,
+} = await import("../lib/services/projects");
 const { readDirectory, publicProjectIds, projectPreview } =
   await import("../lib/db/directory");
 const { projects: data } = await readDirectory();
@@ -63,6 +70,36 @@ test("clubs and events have independent builder and project lists", async () => 
     "another",
     "example",
   ]);
+});
+
+test("public summaries, counts and connections exclude hidden projects", async () => {
+  assert.deepEqual(await communityCounts(), {
+    builders: 2,
+    clubs: 2,
+    events: 2,
+  });
+  assert.deepEqual(await projectCounts(), { total: 40, extra: 0 });
+  assert.deepEqual(
+    (await listProjects()).map((p) => p.id),
+    data.map((p) => p.id),
+  );
+  assert.deepEqual(await getProject(data[0].id), data[0]);
+  await db.execute("UPDATE projects SET revoked=1 WHERE source_order<=3");
+  try {
+    assert.deepEqual(await communityCounts(), {
+      builders: 0,
+      clubs: 0,
+      events: 0,
+    });
+    assert.deepEqual(await projectCounts(), { total: 37, extra: 0 });
+    assert.deepEqual(await listBuilders(), []);
+    assert.equal(await getBuilder("another"), undefined);
+    assert.deepEqual(await listGroups("events"), []);
+    assert.deepEqual(await listGroups("clubs"), []);
+    assert.equal((await listProjects())[0].id, "sample-4");
+  } finally {
+    await db.execute("UPDATE projects SET revoked=0 WHERE source_order<=3");
+  }
 });
 
 test("only unclaimed projects accept their current code", async () => {

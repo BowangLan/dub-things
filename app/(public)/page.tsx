@@ -1,10 +1,6 @@
-import Link from "next/link";
+import { Link } from "@/components/shared/navigation/link";
 import { connection } from "next/server";
-import {
-  listBuilders,
-  listGroups,
-  listProjects,
-} from "@/lib/services/projects";
+import { communityCounts, listProjects } from "@/lib/services/projects";
 import {
   directoryDescription,
   directoryTitle,
@@ -27,17 +23,15 @@ export const metadata = pageMetadata(
 
 export default async function Home() {
   await connection();
-  const [projects, builders, clubs, events] = await Promise.all([
+  const [projects, { builders, clubs, events }] = await Promise.all([
     listProjects(),
-    listBuilders(),
-    listGroups("clubs"),
-    listGroups("events"),
+    communityCounts(),
   ]);
   const totals = [
     ["Projects", projects.length, "/projects"],
-    ["Builders", builders.length, "/builders"],
-    ["Clubs", clubs.length, "/clubs"],
-    ["Events", events.length, "/events"],
+    ["Builders", builders, "/builders"],
+    ["Clubs", clubs, "/clubs"],
+    ["Events", events, "/events"],
   ] as const;
 
   return (

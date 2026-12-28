@@ -1,14 +1,13 @@
 "use client";
 
 import { ArrowRight, Search } from "lucide-react";
-import Form from "next/form";
+import { SearchForm } from "@/components/shared/navigation/search-form";
 import { useProjectSearch } from "@/components/projects/directory/use-project-search";
 
 export function HomeSearch() {
   const search = useProjectSearch();
   return (
-    <Form
-      role="search"
+    <SearchForm
       action="/projects"
       className="search-box group frosted-glass flex h-11 w-full min-w-0 items-center gap-3 border pl-3.5 text-muted-foreground focus-within:border-primary focus-within:outline focus-within:outline-search-outline max-lg:max-w-[480px]"
     >
@@ -34,6 +33,6 @@ export function HomeSearch() {
       >
         <ArrowRight size={19} />
       </button>
-    </Form>
+    </SearchForm>
   );
 }

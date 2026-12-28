@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import { useProjectSearch } from "./use-project-search";
 import { cn } from "@/lib/utils";
 import { useSearchParams } from "next/navigation";
@@ -35,25 +35,26 @@ export function Directory({ projects }: { projects: Summary[] }) {
     format = selected("format", formats),
     sort = selected("sort", sorts);
   const list = params.get("view") === "list";
-  const searchTerm = query.trim().toLowerCase();
+  const searchTerm = useDeferredValue(query.trim().toLowerCase());
   const matching = useMemo(
     () =>
       projects.filter(
         (p) =>
           (campus === allCampuses || p.campus === campus) &&
           (format === allFormats || p.format === format) &&
-          [
-            p.name,
-            p.description,
-            p.credits,
-            p.category,
-            p.repo,
-            p.format,
-            p.campus,
-          ]
-            .join(" ")
-            .toLowerCase()
-            .includes(searchTerm),
+          (!searchTerm ||
+            [
+              p.name,
+              p.description,
+              p.credits,
+              p.category,
+              p.repo,
+              p.format,
+              p.campus,
+            ]
+              .join(" ")
+              .toLowerCase()
+              .includes(searchTerm)),
       ),
     [projects, campus, format, searchTerm],
   );
