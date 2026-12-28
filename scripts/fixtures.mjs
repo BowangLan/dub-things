@@ -18,6 +18,8 @@ export async function seedDirectory(db) {
     INSERT INTO repositories VALUES ('example/sample','https://github.com/example/sample','MIT',42,3,NULL);
     INSERT INTO project_repositories VALUES ('sample-1','example/sample');
     INSERT INTO links VALUES ('sample-1','source','https://example.org/source'),
-      ('sample-2','unavailable','https://example.org/old');
+      ('sample-2','unavailable','https://example.org/old'),
+      ('sample-2','profile','https://example.org/profile'),
+      ('sample-3','profile','https://example.org/profile');
   `);
 }

@@ -53,12 +53,14 @@ export async function listBuilders() {
   return (await directory()).builders;
 }
 export async function getBuilder(id: string) {
-  const { builders, summaries } = await directory();
+  const { builders, byId } = await directory();
   const builder = builders.find((b) => b.id === id);
   if (!builder) return undefined;
   return {
     ...builder,
-    projects: summaries.filter((p) => p.people.some((b) => b.id === id)),
+    projects: [...byId.values()].filter((p) =>
+      p.people.some((b) => b.id === id),
+    ),
   };
 }
 export async function projectCounts() {

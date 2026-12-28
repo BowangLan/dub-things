@@ -1,28 +1,19 @@
-import { ExternalLink } from "@/components/shared/navigation/external-link";
+import { ProjectActions } from "@/components/projects/project-actions";
 import { ProjectPlatform } from "@/components/projects/project-platform";
 import { ProjectBuilders } from "./project-builders";
-import { ResourceLinks } from "./resource-links";
+import { ResourceLinks } from "@/components/shared/details/resource-links";
 import { cn, displayLabel } from "@/lib/utils";
 import { connection } from "next/server";
 import { revalidatePath } from "next/cache";
 import { revokeProject } from "@/lib/db/revoke";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
-import {
-  ArrowLeft,
-  ArrowUpRight,
-  Star,
-  GitFork,
-  CalendarDays,
-  MapPin,
-  Scale,
-} from "lucide-react";
+import { ArrowLeft, CalendarDays, MapPin } from "lucide-react";
 import { getProject } from "@/lib/services/projects";
 import { ProjectMark } from "@/components/projects/cards/project-mark";
 import { CategoryTag } from "@/components/projects/categories/category-tag";
 import { Input } from "@/components/ui/controls/input";
 import { Button } from "@/components/ui/controls/button";
-import { Github } from "@/components/shared/icons/github";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -101,58 +92,7 @@ export default async function ProjectPage(props: Props) {
           <p className="mt-6 max-w-prose text-lg leading-relaxed text-pretty wrap-anywhere text-foreground/85">
             {p.description}
           </p>
-          <div className="mt-6 flex flex-wrap items-center gap-3 empty:hidden">
-            {p.url && (
-              <Button className="h-10 gap-2 px-4 text-sm" asChild>
-                <ExternalLink href={p.url}>
-                  Visit Project <ArrowUpRight />
-                </ExternalLink>
-              </Button>
-            )}
-            {p.repos.map((repo) => (
-              <div
-                key={repo.id}
-                className={cn(
-                  "contents",
-                  p.repos.length > 1 &&
-                    "flex basis-full flex-wrap items-center gap-4",
-                )}
-              >
-                <Button
-                  className="min-h-10 h-auto max-w-full shrink gap-2 px-4 text-sm whitespace-normal wrap-anywhere"
-                  variant={p.url ? "outline" : "default"}
-                  asChild
-                >
-                  <ExternalLink href={repo.url}>
-                    <Github /> {p.repos.length > 1 ? repo.id : "GitHub"}{" "}
-                    <ArrowUpRight />
-                  </ExternalLink>
-                </Button>
-                <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground empty:hidden [&>span]:flex [&>span]:items-center [&>span]:gap-1.5">
-                  {repo.stars != null && (
-                    <span>
-                      <Star size={15} />
-                      {repo.stars}
-                      <span className="sr-only"> Stars</span>
-                    </span>
-                  )}
-                  {repo.forks != null && (
-                    <span>
-                      <GitFork size={15} />
-                      {repo.forks}
-                      <span className="sr-only"> Forks</span>
-                    </span>
-                  )}
-                  {repo.license && (
-                    <span className="wrap-anywhere">
-                      <Scale size={15} />
-                      {repo.license}
-                    </span>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
+          <ProjectActions p={p} />
         </div>
         {hasBuilders && <ProjectBuilders project={p} profiles={profiles} />}
         <div className="min-w-0 space-y-7 border-t pt-7 lg:col-start-1">

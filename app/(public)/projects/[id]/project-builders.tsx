@@ -1,7 +1,6 @@
-import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { BuilderRow } from "@/components/builders/links/builder-row";
 import type { Project } from "@/lib/services/projects";
-import { ResourceLinks } from "./resource-links";
+import { ResourceLinks } from "@/components/shared/details/resource-links";
 
 export function ProjectBuilders({
   project,
@@ -27,25 +26,7 @@ export function ProjectBuilders({
         <section>
           <h2>Builders</h2>
           {people.map(({ id, name }) => (
-            <Link
-              key={id}
-              href={"/builders?person=" + id}
-              className="mt-4 flex items-center gap-3 text-sm font-medium wrap-anywhere hover:text-primary"
-            >
-              <span
-                aria-hidden
-                className="grid size-9 shrink-0 place-items-center bg-accent text-xs font-semibold text-accent-foreground"
-              >
-                {name
-                  .split(/\s+/)
-                  .slice(0, 2)
-                  .map((part) => part[0])
-                  .join("")
-                  .toUpperCase()}
-              </span>
-              {name}
-              <ArrowRight size={16} className="ml-auto shrink-0 text-primary" />
-            </Link>
+            <BuilderRow key={id} id={id} name={name} />
           ))}
           {extraCredits && (
             <p className="mt-3 text-sm leading-relaxed wrap-anywhere text-muted-foreground">
