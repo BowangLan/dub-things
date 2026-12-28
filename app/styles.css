@@ -58,6 +58,29 @@
   }
 }
 
+@media (any-pointer: coarse) {
+  body {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* Tint the visible surface without replacing its background color or focus ring. */
+[data-touch-pressed]:not(:where(.stretched-link, .search-box > input)),
+.stretched-link[data-touch-pressed]::after,
+.search-box:has(> input[data-touch-pressed]),
+[data-touch-pressed] > .selection-fill {
+  --press-tint: color-mix(in srgb, var(--foreground) 9%, transparent);
+  background-image: linear-gradient(var(--press-tint), var(--press-tint));
+}
+
+[data-touch-pressed][data-variant="default"] {
+  --press-tint: color-mix(in srgb, var(--primary-foreground) 12%, transparent);
+}
+
+[data-touch-pressed][data-slot="drawer-overlay"] {
+  --press-tint: rgb(0 0 0 / 5%);
+}
+
 @utility page-width {
   width: min(92%, 1280px);
   margin: auto;

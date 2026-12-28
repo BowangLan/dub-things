@@ -1,3 +1,4 @@
+import { TouchFeedback } from "@/components/shared/touch-feedback";
 import { homeUrl } from "@/lib/seo";
 import { ExternalLink } from "@/components/shared/navigation/external-link";
 import { ClerkProvider } from "@clerk/nextjs";
@@ -42,6 +43,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             defaultTheme="dark"
             enableSystem={false}
           >
+            <TouchFeedback />
             <Header source={source} />
             {children}
             <Suspense fallback={null}>

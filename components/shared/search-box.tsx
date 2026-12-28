@@ -12,7 +12,7 @@ export function SearchBox({
   return (
     <Wrapper
       className={cn(
-        "flex items-center border text-muted-foreground focus-within:border-primary focus-within:outline focus-within:outline-search-outline",
+        "search-box flex items-center border text-muted-foreground focus-within:border-primary focus-within:outline focus-within:outline-search-outline",
         variant === "projects"
           ? "frosted-glass relative h-(--control-height) min-w-0 flex-1 gap-2 px-2.5"
           : "w-[min(480px,46%)] gap-2.5 px-3 max-lg:w-1/2 compact:w-full",

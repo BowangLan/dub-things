@@ -32,7 +32,7 @@ export const ProjectCard = memo(function ProjectCard({
         <div className="min-w-0 flex-1">
           <h3 className="transition-link text-[15px]/[1.3] font-semibold tracking-tight pointer-fine:group-hover/card:text-primary">
             <Link
-              className="after:absolute after:inset-0"
+              className="stretched-link after:absolute after:inset-0"
               href={"/projects/" + p.id}
               prefetch={false}
             >
