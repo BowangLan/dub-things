@@ -17,6 +17,17 @@ export function EditProject({
 }:
   | { project: Project; groups?: never }
   | { project?: never; groups: DashboardData["groups"] }) {
+  const required = !p && (
+    <span className="text-xs font-normal text-muted-foreground">
+      (Required)
+    </span>
+  );
+  const optional = !p && (
+    <span className="text-xs font-normal text-muted-foreground">
+      (Optional)
+    </span>
+  );
+
   return (
     <DashboardForm
       action={p ? "save-project" : "submit-project"}
@@ -30,7 +41,7 @@ export function EditProject({
         </p>
       )}
       <label className="block font-medium">
-        Project Name
+        Project Name {required}
         <Input
           name="name"
           required
@@ -40,7 +51,7 @@ export function EditProject({
         />
       </label>
       <label className="block font-medium">
-        Description
+        Description {required}
         <Textarea
           name="description"
           required
@@ -51,7 +62,7 @@ export function EditProject({
       </label>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="min-w-0 font-medium">
-          Category
+          Category {required}
           <select
             name="category"
             required
@@ -71,7 +82,7 @@ export function EditProject({
           </select>
         </label>
         <label className="min-w-0 font-medium">
-          Campus
+          Campus {optional}
           <select
             name="campus"
             className={field}
@@ -85,7 +96,7 @@ export function EditProject({
         </label>
       </div>
       <label className="block font-medium">
-        Platform
+        Platform {required}
         <Input
           name="format"
           placeholder="Web, iOS, Android…"
@@ -95,32 +106,39 @@ export function EditProject({
           defaultValue={p?.format}
         />
       </label>
-      {!p && (
-        <p className="text-muted-foreground">
-          Add a project or demo URL, a public GitHub repository, or both.
-        </p>
-      )}
+      <fieldset className="min-w-0 space-y-4">
+        {!p && (
+          <>
+            <legend className="font-medium">
+              Project Links (At Least One Required)
+            </legend>
+            <p className="text-muted-foreground">
+              Add a project or demo URL, a public GitHub repository, or both.
+            </p>
+          </>
+        )}
+        <label className="block font-medium">
+          Project URL
+          <Input
+            name="url"
+            type="url"
+            placeholder="https://"
+            className={field}
+            defaultValue={p?.url ?? ""}
+          />
+        </label>
+        <label className="block font-medium">
+          GitHub Repositories
+          <Textarea
+            name="repos"
+            className={area}
+            defaultValue={p?.repos.map((r) => r.url).join("\n")}
+            placeholder="One https://github.com/owner/repository URL per line"
+          />
+        </label>
+      </fieldset>
       <label className="block font-medium">
-        Project URL
-        <Input
-          name="url"
-          type="url"
-          placeholder="https://"
-          className={field}
-          defaultValue={p?.url ?? ""}
-        />
-      </label>
-      <label className="block font-medium">
-        GitHub Repositories
-        <Textarea
-          name="repos"
-          className={area}
-          defaultValue={p?.repos.map((r) => r.url).join("\n")}
-          placeholder="One https://github.com/owner/repository URL per line"
-        />
-      </label>
-      <label className="block font-medium">
-        Credits
+        Credits {optional}
         <Textarea
           name="credits"
           maxLength={2000}
@@ -138,7 +156,7 @@ export function EditProject({
           <h2>For Directory Review</h2>
           {groups.length > 0 && (
             <label className="block font-medium">
-              Submitting For
+              Submitting For {optional}
               <select name="team" className={field}>
                 <option value="">Just Me</option>
                 {groups.map((t) => (
@@ -154,7 +172,7 @@ export function EditProject({
             submissions get a new team named after the project.
           </p>
           <label className="block font-medium">
-            UW Connection
+            UW Connection {required}
             <Textarea
               className={area}
               name="uw_connection"
