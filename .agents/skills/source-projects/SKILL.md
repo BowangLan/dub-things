@@ -1,11 +1,13 @@
 ---
 name: source-projects
-description: Find, verify, and deduplicate new University of Washington student software for Dub Things. Use when asked to source projects, scout GitHub or UW showcases, vet leads, prepare evidence-backed listings, or ingest and reconcile people, clubs, events, and their relationships.
+description: Find, verify, and deduplicate new University of Washington student software for Dub Things, or ingest a user-provided list of projects (such as a CSV or shortlist) and reconcile people, clubs, events, and their relationships.
 ---
 
 # Source Projects For Dub Things
 
 Default to a research report. Write to the directory only when the user authorizes the corresponding publication or import. Keep working files outside the checkout and never commit credentials, exports, or lead lists.
+
+When the user supplies a list of projects to verify or ingest (such as a CSV, JSON, table, or shortlist), skip Steps 1 and 2, follow [the batch import procedure](references/batch-import.md), and still run Steps 3 through 6 for schema mapping, deduplication, entity reconciliation, and read-back verification.
 
 ## 1. Set The Search Scope
 
@@ -68,4 +70,4 @@ For each recommended project give its name, primary link, one-sentence use case,
 
 Use exact stored values from [categories](../../../lib/project-categories.ts), [platforms](../../../lib/project-platforms.ts), and [campuses](../../../lib/project-campuses.ts). Choose platforms where people use the product. A landing page alone does not establish Web. Leave campus null unless the project's origin is supported.
 
-For requested listing drafts or publication, follow [create_project](../../../lib/mcp.ts) and the [admin guidance](../../../README.md). Supply a unique ID, name, description, category, and nonempty platforms. Keep evidence URLs in source links and canonical GitHub roots in repositories. Omit source_order and unsupported scores. Check shared people and repository records before reuse because creating a listing can overwrite their data. For authorized publication, recheck duplicates, use the admin UI or MCP, then read back each created listing. If a write times out, look up the ID before retrying. Report any unconfirmed writes.
+For requested listing drafts or publication, follow [create_project](../../../lib/mcp.ts), [the batch import procedure](references/batch-import.md), and the [admin guidance](../../../README.md). Supply a unique ID, name, description, category, and nonempty platforms. Keep evidence URLs in source links and canonical GitHub roots in repositories. Omit source_order and unsupported scores. Check shared people and repository records before reuse because creating a listing can overwrite their data. For authorized publication, recheck duplicates, use the admin UI, MCP, or `manage(..., "unclaimed")`, sync GitHub metadata (`bun run github:sync`), then read back each created or updated listing. If a write times out, look up the ID before retrying. Report any unconfirmed writes.

@@ -53,7 +53,7 @@ scripts=.agents/skills/source-projects/scripts
 bun "$scripts/match.ts" < "$work/community.json"
 ```
 
-Review directory and within-batch hits by ID, normalized name, website, and club Husky Search URL. Public project IDs help disambiguate builders. Search alternate spellings and former names separately. Keep internal results private, especially records without a public project. If database access is unavailable, compare the public builder, club and event directories and report unresolved IDs.
+Review directory and within-batch hits by ID, normalized name, website, and club Husky Search URL. Public project IDs help disambiguate builders. Search alternate spellings and former names separately, and cross-check repository contributors and supplied profile URLs against existing `links` (`kind = 'profile'`) to catch returning builders stored under a handle or partial name. Keep internal results private, especially records without a public project. If database access is unavailable, compare the public builder, club and event directories and report unresolved IDs.
 
 - **Same entity** — Use `"decision":"reuse"` with the exact stored ID and name. Rewrite all references to this ID and combine duplicate declarations and links. Preserve original credit text separately.
 - **Different entity despite a match** — Use a fresh ID and `"decision":"distinct"` only after corroborating the difference. Document why. Never bypass an unresolved collision.

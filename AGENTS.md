@@ -36,4 +36,4 @@ The directory uses a single glossary at `GLOSSARY.md` and architecture decision 
 
 ### Project sourcing
 
-Use [source-projects](.agents/skills/source-projects/SKILL.md) to source UW student software and reconcile builders, clubs, events, and their links in Dub Things.
+Use [source-projects](.agents/skills/source-projects/SKILL.md) to source UW student software, ingest user-provided project lists, and reconcile builders, clubs, events, and their links in Dub Things.
