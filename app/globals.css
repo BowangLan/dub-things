@@ -609,6 +609,10 @@ body:has(.public-backdrop) > header .ml-auto > a:not([data-slot]),
 }
 
 /* Keep the skyline and controls on one fixed plane above the scrolling cards. */
+:root:has(.catalog) {
+  --sky-height: var(--nav-height);
+  scroll-padding-top: var(--controls-bottom);
+}
 body:has(.catalog) .public-backdrop {
   z-index: 1;
 }
@@ -622,10 +626,19 @@ body:has(.catalog) .public-backdrop::before {
   pointer-events: auto;
 }
 body:has(.catalog) .seattle-sky {
+  --scale: 0.5;
+  --sky-top: calc(var(--nav-height) - 52px);
   mask-image: linear-gradient(
     black var(--horizon),
     transparent var(--controls-bottom)
   );
+}
+@media (width >= 1024px) {
+  body:has(.catalog) > header .ml-auto > a:not([data-slot]) svg,
+  body:has(.catalog) > header .theme-icon {
+    filter: drop-shadow(0 1px 2px var(--background))
+      drop-shadow(0 0 1px var(--background));
+  }
 }
 .catalog {
   display: grid;
@@ -743,9 +756,6 @@ aside button[aria-pressed="true"] span {
 }
 .catalog .cards {
   isolation: isolate;
-}
-:root:has(.catalog) {
-  scroll-padding-top: var(--controls-bottom);
 }
 .project-card:focus-within {
   @apply border-primary/60;
@@ -881,9 +891,6 @@ footer a {
   }
   :root {
     --control-height: 2.5rem;
-  }
-  :root:has(.catalog) {
-    --sky-height: var(--nav-height);
   }
   body:has(.catalog) .seattle-sky {
     --center: 62%;

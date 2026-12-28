@@ -340,8 +340,7 @@ for (const width of [390, 1440]) {
     const initial = await toolbar.boundingBox();
     const initialSearch = await search.boundingBox();
     const gap = initial!.y - (await header.boundingBox())!.height;
-    expect(gap).toBeGreaterThanOrEqual(0);
-    if (width < 1024) expect(gap).toBeLessThanOrEqual(24);
+    expect(gap).toBe(24);
 
     for (const y of [1, 50, 125, 250, 500, 20, 0]) {
       await page.evaluate((top) => window.scrollTo(0, top), y);
