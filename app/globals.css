@@ -198,7 +198,7 @@ nav .selection {
   transition: none;
 }
 
-.glass-surface {
+@utility frosted-glass {
   background-color: var(--card);
 
   @supports (backdrop-filter: blur(1px)) {
@@ -208,6 +208,10 @@ nav .selection {
       backdrop-filter: blur(18px) saturate(145%);
     }
   }
+}
+
+.glass-surface {
+  @apply frosted-glass;
 }
 
 .searchbox {
@@ -694,9 +698,11 @@ aside button,
     border-color 150ms ease;
 }
 @media (hover: hover) and (pointer: fine) {
-  .views button[aria-pressed="false"]:hover,
-  aside button[aria-pressed="false"]:hover {
+  .views button[aria-pressed="false"]:hover {
     background: var(--muted);
+  }
+  aside button[aria-pressed="false"]:hover {
+    @apply frosted-glass;
   }
   .project-card:hover {
     @apply ring-primary/60;
