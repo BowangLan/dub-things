@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Grid2X2, List, Search, X } from "lucide-react";
 import {
@@ -15,6 +15,43 @@ import { Selection } from "./selection";
 import { Card } from "./card";
 import { displayLabel } from "@/lib/utils";
 import type { Summary } from "@/lib/services/projects";
+
+const pageSize = 18;
+
+function MoreProjects({ page }: { page: number }) {
+  const button = useRef<HTMLButtonElement>(null);
+  const params = useSearchParams();
+  const showMore = useCallback(() => {
+    const next = new URLSearchParams(window.location.search);
+    // Ignore queued intersections after a filter or page change.
+    if (next.toString() !== params.toString()) return;
+    next.set("page", String(page + 1));
+    window.history.replaceState(null, "", "?" + next);
+  }, [page, params]);
+
+  useEffect(() => {
+    if (!button.current || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) showMore();
+      },
+      { rootMargin: "0px 0px 240px" },
+    );
+    observer.observe(button.current);
+    return () => observer.disconnect();
+  }, [showMore]);
+
+  return (
+    <Button
+      ref={button}
+      variant="outline"
+      className="mx-auto mt-7 flex"
+      onClick={showMore}
+    >
+      Show More Projects
+    </Button>
+  );
+}
 
 function Choice({
   label,
@@ -84,7 +121,7 @@ export function Directory({ projects }: { projects: Summary[] }) {
     const next = new URLSearchParams(window.location.search);
     if (value) next.set(key, value);
     else next.delete(key);
-    next.delete("page");
+    if (key !== "view") next.delete("page");
     window.history.replaceState(null, "", next.size ? "?" + next : "/");
   }
   const matching = projects.filter(
@@ -103,7 +140,8 @@ export function Directory({ projects }: { projects: Summary[] }) {
     results.sort((a, b) => b.date_shown.localeCompare(a.date_shown));
   if (sort === sorts[2]) results.sort((a, b) => a.name.localeCompare(b.name));
   if (sort === sorts[3]) results.sort((a, b) => b.stars - a.stars);
-  const limit = 18 * Math.max(1, Number(params.get("page")) || 1);
+  const page = Math.max(1, Math.floor(Number(params.get("page"))) || 1);
+  const limit = pageSize * page;
   function clear() {
     setQuery("");
     window.history.replaceState(null, "", "/");
@@ -216,19 +254,12 @@ export function Directory({ projects }: { projects: Summary[] }) {
               <Card key={p.id} p={p} />
             ))}
           </div>
-          {limit < results.length && (
-            <Button
-              variant="outline"
-              className="mx-auto mt-7 flex"
-              onClick={() => {
-                const next = new URLSearchParams(window.location.search);
-                next.set("page", String(limit / 18 + 1));
-                window.history.replaceState(null, "", "?" + next);
-              }}
-            >
-              Show More Projects
-            </Button>
-          )}
+          <div className="sr-only" role="status">
+            {page > 1 &&
+              results.length > pageSize &&
+              `Showing ${Math.min(limit, results.length)} of ${results.length} projects`}
+          </div>
+          {limit < results.length && <MoreProjects page={page} />}
           {!results.length && (
             <div className="py-20 text-center">
               <h2 className="mb-4">No Matching Projects</h2>

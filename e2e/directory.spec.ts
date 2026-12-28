@@ -15,12 +15,71 @@ test("search, inspect credits, navigate back and clear", async ({ page }) => {
   await search.fill("zzzzzzzzzzzzzzz");
   await page.getByText("Clear Filters").click();
   await expect(page.locator("article")).toHaveCount(18);
-  await page.getByText("Show More Projects").click();
-  await expect(page.locator("article")).toHaveCount(36);
   await expect(
     page.getByRole("link", { name: "Submit Project" }),
   ).toHaveAttribute("href", /issues\/new\?template=project.yml$/);
 });
+
+for (const view of ["grid", "list", "mobile grid"]) {
+  test(`scrolling through the ${view} appends projects until the last batch`, async ({
+    page,
+  }) => {
+    if (view === "mobile grid") {
+      await page.setViewportSize({ width: 360, height: 760 });
+    }
+    await page.goto(view === "list" ? "/?view=list" : "/");
+    const cards = page.getByRole("article");
+    await expect(cards).toHaveCount(18);
+    await cards.last().scrollIntoViewIfNeeded();
+    await expect(cards).toHaveCount(36);
+    await expect(page.getByRole("status")).toHaveText(
+      "Showing 36 of 40 projects",
+    );
+    await expect(page).toHaveURL(/page=2/);
+    await cards.last().scrollIntoViewIfNeeded();
+    await expect(cards).toHaveCount(40);
+    await expect(cards.last()).toContainText("Sample 40");
+    await expect(page.getByText("Show More Projects")).toHaveCount(0);
+
+    await page.getByRole("link", { name: "Sample 40", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Sample 40",
+    );
+    await page.goBack();
+    await expect(cards).toHaveCount(40);
+    await expect(cards.last()).toBeInViewport();
+  });
+}
+
+test("switching views keeps loaded projects and filtering resets the batch", async ({
+  page,
+}) => {
+  await page.goto("/?page=2");
+  const cards = page.getByRole("article");
+  await page.getByLabel("List View").click();
+  await expect(page.getByLabel("List View")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(cards).toHaveCount(36);
+  await page.getByRole("button", { name: /Courses & Registration/ }).click();
+  await expect(cards).toHaveCount(18);
+  await cards.last().scrollIntoViewIfNeeded();
+  await expect(cards).toHaveCount(32);
+  await expect(cards.first()).toContainText("Sample 09");
+});
+
+test("more projects can be shown manually without IntersectionObserver", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Reflect.deleteProperty(window, "IntersectionObserver");
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Show More Projects" }).click();
+  await expect(page.getByRole("article")).toHaveCount(36);
+});
+
 test("filter, sort and switch layouts", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /Housing/ }).click();
