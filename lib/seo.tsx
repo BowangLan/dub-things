@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 
 export const homeUrl = "https://dubthings.fyi/";
+export const directoryUrl = homeUrl + "projects";
 export const directoryTitle = "University of Washington Student Projects";
 export const directoryDescription =
   "Explore apps and tools built by University of Washington students in Seattle, Bothell, and Tacoma. Find projects by campus, category, or builder.";
 
 export function projectUrl(id: string) {
-  return homeUrl + "projects/" + encodeURIComponent(id);
+  return directoryUrl + "/" + encodeURIComponent(id);
 }
 
 export function pageMetadata(

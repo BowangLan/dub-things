@@ -1,0 +1,115 @@
+import { test, expect } from "@playwright/test";
+
+test("the overview links to the public directory and community", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const nav = page.getByRole("banner").getByRole("navigation");
+  await expect(nav.getByRole("link", { name: "Home" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  const main = page.getByRole("main");
+  for (const [name, href] of [
+    ["40 Projects", "/projects"],
+    ["2 Builders", "/builders"],
+    ["2 Clubs", "/clubs"],
+    ["2 Events", "/events"],
+  ]) {
+    await expect(main.getByRole("link", { name, exact: true })).toHaveAttribute(
+      "href",
+      href,
+    );
+  }
+  const featured = page.getByRole("region", { name: "Featured Projects" });
+  await expect(featured.locator("h3")).toHaveText([
+    "Sample 01",
+    "Sample 02",
+    "Sample 03",
+  ]);
+  await expect(
+    featured.getByRole("link", { name: "Visit Sample 01" }),
+  ).toHaveAttribute("href", "https://example.org/1");
+  await featured.getByRole("link", { name: "Sample 01", exact: true }).click();
+  await expect(nav.getByRole("link", { name: "Projects" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await page.getByRole("link", { name: "All Projects" }).click();
+  await expect(page).toHaveURL("/projects");
+  await expect(page.getByRole("article").first()).toBeVisible();
+  await page.getByRole("link", { name: "dub-things Home" }).click();
+  await expect(page).toHaveURL("/");
+  await page.getByRole("link", { name: /Courses & Registration 32/ }).click();
+  await expect(
+    page.getByRole("button", { name: /Courses & Registration/ }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("article").first()).toContainText("Sample 09");
+});
+
+test("commit activity uses the latest dated repo per project independently of listing dates and stars", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const recent = page.getByRole("region", { name: "Recent Projects" });
+  const updated = page.getByRole("region", { name: "Recently Updated" });
+  const starred = page.getByRole("region", { name: "Most Starred On GitHub" });
+  await expect(recent.locator("h3").first()).toHaveText("Sample 04");
+  await expect(starred.locator("h3")).toHaveText(["Sample 01", "Sample 03"]);
+  await expect(updated.locator("h3")).toHaveText(["Sample 03", "Sample 01"]);
+  await expect(updated.locator("time").first()).toHaveAttribute(
+    "datetime",
+    "2026-02-12T16:00:00.000Z",
+  );
+  await expect(updated).toContainText("example/api");
+  await updated.getByRole("link", { name: "Recently Updated" }).click();
+  await expect(page.getByRole("article").first()).toContainText("example/api");
+  await expect(page.locator("article h3").first()).toHaveText("Sample 03");
+});
+
+test("search goes to Projects and clearing the last query stays there", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const search = page.getByRole("textbox", { name: "Search Projects" });
+  await page.keyboard.press("/");
+  await expect(search).toBeFocused();
+  await search.fill("Sample 08");
+  await search.press("Enter");
+  await expect(page).toHaveURL(/\/projects\?q=Sample(\+|%20)08$/);
+  await expect(page.getByRole("article")).toHaveCount(1);
+  await page.getByRole("button", { name: "Clear Search" }).click();
+  await expect(page).toHaveURL("/projects");
+  await expect(page.getByRole("article")).toHaveCount(18);
+});
+
+test("bookmarked directory URLs retain their filters", async ({ page }) => {
+  await page.goto("/?campus=Bothell&view=list");
+  await expect(page).toHaveURL("/projects?campus=Bothell&view=list");
+  await expect(page.getByRole("article")).toHaveCount(1);
+  await expect(page.getByLabel("List View")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+});
+
+test("mobile overview keeps search and navigation reachable", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 660 });
+  await page.goto("/");
+  await expect(
+    page.getByRole("textbox", { name: "Search Projects" }),
+  ).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await page
+    .getByRole("banner")
+    .getByRole("link", { name: "Projects" })
+    .click();
+  await expect(page).toHaveURL("/projects");
+  await expect(page.getByRole("article").first()).toBeVisible();
+  await page.getByRole("link", { name: "dub-things Home" }).click();
+  await expect(page).toHaveURL("/");
+});

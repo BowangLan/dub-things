@@ -7,7 +7,7 @@ test("external links open in a new tab and keep the project page open", async ({
   await context.route("https://example.org/1", (route) =>
     route.fulfill({ body: "Sample project" }),
   );
-  await page.goto("/");
+  await page.goto("/projects");
   await page.getByRole("link", { name: "Sample 01", exact: true }).click();
   await expect(page).toHaveURL(/\/projects\/sample-1$/);
 
@@ -18,7 +18,7 @@ test("external links open in a new tab and keep the project page open", async ({
 });
 
 test("search, inspect credits, navigate back and clear", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/projects");
   const search = page.getByRole("textbox", { name: "Search Projects" });
   await page.keyboard.press("/");
   await expect(search).toBeFocused();
@@ -45,7 +45,7 @@ for (const view of ["grid", "list", "mobile grid"]) {
     if (view === "mobile grid") {
       await page.setViewportSize({ width: 360, height: 760 });
     }
-    await page.goto(view === "list" ? "/?view=list" : "/");
+    await page.goto(view === "list" ? "/projects?view=list" : "/projects");
     const cards = page.getByRole("article");
     await expect(cards).toHaveCount(18);
     await cards.last().scrollIntoViewIfNeeded();
@@ -72,7 +72,7 @@ for (const view of ["grid", "list", "mobile grid"]) {
 test("switching views keeps loaded projects and filtering resets the batch", async ({
   page,
 }) => {
-  await page.goto("/?page=2");
+  await page.goto("/projects?page=2");
   const cards = page.getByRole("article");
   await page.getByLabel("List View").click();
   await expect(page.getByLabel("List View")).toHaveAttribute(
@@ -93,7 +93,7 @@ test("more projects can be shown manually without IntersectionObserver", async (
   await page.addInitScript(() => {
     Reflect.deleteProperty(window, "IntersectionObserver");
   });
-  await page.goto("/");
+  await page.goto("/projects");
   await page.getByRole("button", { name: "Show More Projects" }).click();
   await expect(page.getByRole("article")).toHaveCount(36);
 });
@@ -101,7 +101,7 @@ test("more projects can be shown manually without IntersectionObserver", async (
 test("grid columns and list descriptions adapt to the viewport", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/projects");
   const cards = page.getByRole("article");
   await expect(cards.first()).toBeVisible();
   for (const [width, columns] of [
@@ -128,7 +128,7 @@ test("grid columns and list descriptions adapt to the viewport", async ({
 });
 
 test("filter, sort and switch layouts", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/projects");
   await page.getByRole("button", { name: /Housing/ }).click();
   await expect(page.locator("article")).toHaveCount(8);
   await page.getByRole("combobox", { name: "Campus" }).click();
@@ -147,7 +147,7 @@ test("filter, sort and switch layouts", async ({ page }) => {
 
 test("mobile filters and sorting share a bottom drawer", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 760 });
-  await page.goto("/");
+  await page.goto("/projects");
   await expect(page.getByRole("article").first()).toBeInViewport({ ratio: 1 });
   const filters = page.getByRole("button", { name: /Filters And Sort/ });
   await filters.click();
@@ -189,7 +189,9 @@ test("resetting the mobile drawer preserves search and layout", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 640, height: 360 });
-  await page.goto("/?q=Sample&campus=Seattle&sort=Newest&view=list&page=2");
+  await page.goto(
+    "/projects?q=Sample&campus=Seattle&sort=Newest&view=list&page=2",
+  );
   const filters = page.getByRole("button", { name: /Filters And Sort/ });
   await filters.click();
   await page.getByRole("combobox", { name: "Campus" }).click();
@@ -199,7 +201,7 @@ test("resetting the mobile drawer preserves search and layout", async ({
   ).toBeInViewport();
   await page.getByRole("button", { name: "Reset" }).click();
   await page.getByRole("button", { name: "Show 40 Projects" }).click();
-  await expect(page).toHaveURL("/?q=Sample&view=list");
+  await expect(page).toHaveURL("/projects?q=Sample&view=list");
   await expect(filters).toHaveAccessibleName("Filters And Sort");
   await expect(page.getByLabel("List View")).toHaveAttribute(
     "aria-pressed",
@@ -211,7 +213,7 @@ test("mobile header keeps navigation visible and actions in the menu", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 640 });
-  await page.goto("/");
+  await page.goto("/projects");
   const header = page.getByRole("banner");
   const nav = header.getByRole("navigation");
   await expect(nav.getByRole("link")).toHaveText([
@@ -244,13 +246,13 @@ test("mobile header keeps navigation visible and actions in the menu", async ({
     "page",
   );
   await nav.getByRole("link", { name: "Projects" }).click();
-  await expect(page).toHaveURL("/");
+  await expect(page).toHaveURL("/projects");
 });
 
 test("navbar and toolbar each stay on a single row at mobile widths", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/projects");
   await page.evaluate(() => document.fonts.ready);
   for (const width of [320, 390, 640, 768, 1023]) {
     await page.setViewportSize({ width, height: 760 });
@@ -285,7 +287,7 @@ test("starts dark and remembers a visitor's theme across page loads", async ({
   page,
 }) => {
   await page.emulateMedia({ colorScheme: "light" });
-  await page.goto("/");
+  await page.goto("/projects");
   const root = page.locator("html");
   await expect(root).toHaveCSS("color-scheme", "dark");
   await page.getByRole("button", { name: "Switch To Light Mode" }).click();
@@ -300,7 +302,7 @@ test("keyboard filters open immediately and restore focus under reduced motion",
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await page.goto("/projects");
   const campus = page.getByRole("combobox", { name: "Campus" });
   const menu = page.getByRole("listbox");
   await campus.click();
@@ -331,15 +333,17 @@ test("public navigation preserves the sky and accumulated petals", async ({
 }) => {
   await page.goto("/");
   const backdrop = page.locator(".public-backdrop");
-  await expect(backdrop.locator("svg")).toBeVisible();
+  await expect(backdrop.locator(".sky-orbit circle")).toBeVisible();
   await expect(backdrop.locator("canvas")).toHaveCount(2);
+  await expect(backdrop.locator("canvas").first()).toBeVisible();
   const original = await backdrop.locator("svg, canvas").elementHandles();
   for (const [name, url] of [
+    ["Projects", "/projects"],
     ["Sample 01", "/projects/sample-1"],
     ["Example Builder", "/builders?person=example"],
     ["All Builders", "/builders"],
     ["About", "/about"],
-    ["Projects", "/"],
+    ["Home", "/"],
   ]) {
     await page
       .getByRole("link", { name, exact: name !== "Example Builder" })
@@ -356,7 +360,7 @@ test("petals resume after the hidden backdrop is resized in print preview", asyn
   page,
 }) => {
   await page.setViewportSize({ width: 900, height: 600 });
-  await page.goto("/");
+  await page.goto("/projects");
   const air = page.locator(".public-backdrop canvas").first();
   await expect(air).toHaveJSProperty("width", 900);
   await page.emulateMedia({ media: "print" });
@@ -382,7 +386,7 @@ for (const width of [390, 1440]) {
     page,
   }) => {
     await page.setViewportSize({ width, height: 480 });
-    await page.goto("/");
+    await page.goto("/projects");
     await expect(page.getByRole("article").first()).toBeVisible();
 
     const header = page.getByRole("banner");
@@ -420,7 +424,7 @@ for (const width of [390, 1440]) {
     page,
   }) => {
     await page.setViewportSize({ width, height: 800 });
-    await page.goto("/");
+    await page.goto("/projects");
     const backdrop = page.locator(".public-backdrop");
     await expect(backdrop.locator("svg")).toBeVisible();
     await expect(backdrop.locator("canvas")).toHaveCount(2);
@@ -465,7 +469,7 @@ test("scroll moves the light and its reflection together unless motion is reduce
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/");
+  await page.goto("/projects");
   const center = (selector: string) =>
     page.locator(selector).evaluate((element) => {
       const rect = element.getBoundingClientRect();
@@ -506,7 +510,7 @@ test.describe("Seattle sky", () => {
     page,
   }) => {
     await page.clock.install({ time: new Date("2026-06-21T11:15:00Z") });
-    await page.goto("/");
+    await page.goto("/projects");
     const sky = page.locator(".seattle-sky");
     const sunY = () =>
       sky

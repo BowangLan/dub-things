@@ -15,8 +15,21 @@ export function summarize(p: Project) {
     credits,
     people,
     date_shown,
+    url,
   } = p;
+  let latestCommit: { repo: string; timestamp: number } | undefined;
+  for (const repo of p.repos) {
+    if (!repo.latest_commit_at) continue;
+    const timestamp = Date.parse(repo.latest_commit_at);
+    if (
+      Number.isFinite(timestamp) &&
+      (!latestCommit || timestamp > latestCommit.timestamp)
+    ) {
+      latestCommit = { repo: repo.id, timestamp };
+    }
+  }
   return {
+    latestCommit,
     id,
     name,
     category,
@@ -26,6 +39,7 @@ export function summarize(p: Project) {
     credits,
     people,
     date_shown,
+    url,
     repo: p.repos[0]?.url,
     stars: p.repos[0]?.stars ?? -1,
   };

@@ -5,10 +5,16 @@ test.use({ javaScriptEnabled: false, userAgent: "Twitterbot/1.0" });
 const home = "https://dubthings.fyi/";
 for (const entry of [
   {
-    path: "?q=sample&view=list&page=2",
+    path: "",
     canonical: home,
     title: "University of Washington Student Projects · dub-things",
     type: "WebSite",
+  },
+  {
+    path: "projects?q=sample&view=list&page=2",
+    canonical: home + "projects",
+    title: "Project Directory · dub-things",
+    type: "CollectionPage",
   },
   {
     path: "projects/sample-1?failed=1",
@@ -17,7 +23,7 @@ for (const entry of [
     type: "WebPage",
   },
 ]) {
-  test(`crawler receives canonical metadata for ${entry.path}`, async ({
+  test(`crawler receives canonical metadata for /${entry.path}`, async ({
     page,
     request,
   }) => {
@@ -36,9 +42,8 @@ for (const entry of [
       .getAttribute("content");
     const imageUrl = new URL(image!);
     expect(imageUrl.origin).toBe(new URL(home).origin);
-    expect(imageUrl.pathname).toMatch(
-      /^\/(projects\/sample-1\/)?opengraph-image/,
-    );
+    const route = new URL(entry.canonical).pathname.replace(/\/$/, "");
+    expect(imageUrl.pathname.startsWith(route + "/opengraph-image")).toBe(true);
     await expect(
       page.locator('head meta[name="twitter:image"]'),
     ).toHaveAttribute("content", image!);
@@ -50,7 +55,10 @@ for (const entry of [
       await page.locator('script[type="application/ld+json"]').innerText(),
     );
     expect(data).toMatchObject({ "@type": entry.type, url: entry.canonical });
+    if (entry.type === "WebSite")
+      expect(data.hasPart.url).toBe(home + "projects");
     if (entry.type === "WebPage") {
+      expect(data.breadcrumb.itemListElement[0].item).toBe(home + "projects");
       const missing = imageUrl.pathname.replace("/sample-1/", "/missing/");
       expect((await request.get(missing)).status()).toBe(404);
       expect(data.mainEntity).toMatchObject({
@@ -70,7 +78,8 @@ test("robots advertises all public listings including later batches", async ({
   const sitemap = await (await request.get("/sitemap.xml")).text();
   expect(sitemap).toContain(`<loc>${home}</loc>`);
   expect(sitemap).toContain(`<loc>${home}projects/sample-40</loc>`);
-  expect(sitemap.match(/<loc>/g)).toHaveLength(41);
+  expect(sitemap).toContain(`<loc>${home}projects</loc>`);
+  expect(sitemap.match(/<loc>/g)).toHaveLength(42);
 });
 
 test("missing projects have no indexable page", async ({ page }) => {

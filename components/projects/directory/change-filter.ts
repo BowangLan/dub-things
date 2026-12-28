@@ -1,5 +1,9 @@
 function replaceParams(next: URLSearchParams) {
-  window.history.replaceState(null, "", next.size ? "?" + next : "/");
+  window.history.replaceState(
+    null,
+    "",
+    next.size ? "?" + next : window.location.pathname,
+  );
 }
 
 export function resetFilters() {

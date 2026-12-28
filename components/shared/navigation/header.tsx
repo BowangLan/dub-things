@@ -24,7 +24,8 @@ import { submitProjectUrl } from "@/lib/site";
 import "./header.css";
 
 const links = [
-  { label: "Projects", href: "/" },
+  { label: "Home", href: "/" },
+  { label: "Projects", href: "/projects" },
   { label: "Builders", href: "/builders" },
   { label: "About", href: "/about" },
 ];
@@ -34,10 +35,7 @@ export function Header({ source }: { source: string }) {
   const clerk = useClerk();
   const { setTheme, theme } = useTheme();
   const path = usePathname();
-  const active = (href: string) =>
-    href === "/"
-      ? path === "/" || path.startsWith("/projects/")
-      : path.startsWith(href);
+  const active = (href: string) => path === href || path.startsWith(href + "/");
   const submitProject = (
     <Button
       asChild
@@ -83,6 +81,7 @@ export function Header({ source }: { source: string }) {
       <div className="page-width flex h-(--nav-height) items-center gap-5 compact:grid compact:grid-cols-[1fr_auto_1fr] compact:gap-0 lg:grid lg:grid-cols-[var(--sidebar-width)_1fr_auto] lg:gap-(--catalog-gap)">
         <Link
           href="/"
+          aria-label="dub-things Home"
           className="flex shrink-0 items-center gap-2 text-[21px] font-bold tracking-[-0.055em] compact:-ml-2 compact:size-11 compact:justify-center lg:justify-self-start"
         >
           <Image
@@ -98,7 +97,7 @@ export function Header({ source }: { source: string }) {
           {links.map(({ label, href }) => (
             <Link
               key={href}
-              className="transition-link relative flex items-center border-y-2 border-transparent text-[13px] font-medium text-muted-foreground hover:text-foreground aria-[current=page]:text-primary public-page:not-aria-[current=page]:text-foreground"
+              className="transition-link relative flex compact:first:hidden items-center border-y-2 border-transparent text-[13px] font-medium text-muted-foreground hover:text-foreground aria-[current=page]:text-primary public-page:not-aria-[current=page]:text-foreground"
               href={href}
               aria-current={active(href) ? "page" : undefined}
             >

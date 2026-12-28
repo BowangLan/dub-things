@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("campus options stay fixed even when a campus has no listings", async ({
   page,
 }) => {
-  await page.goto("/?campus=Tri-campus");
+  await page.goto("/projects?campus=Tri-campus");
   const campus = page.getByRole("combobox", { name: "Campus" });
   await expect(campus).toHaveText("All Campuses");
   await campus.click();
@@ -29,7 +29,7 @@ test("campus options stay fixed even when a campus has no listings", async ({
 test("projects without a campus appear only under All Campuses", async ({
   page,
 }) => {
-  await page.goto("/?q=Sample+07&campus=Seattle");
+  await page.goto("/projects?q=Sample+07&campus=Seattle");
   await expect(page.getByRole("article")).toHaveCount(0);
   await page.getByRole("combobox", { name: "Campus" }).click();
   await page.getByRole("option", { name: "All Campuses" }).click();

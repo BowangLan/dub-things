@@ -10,6 +10,14 @@ try {
   const db = createClient({ url });
   await seedDirectory(db);
   await db.executeMultiple(`
+    UPDATE projects SET date_shown = '2026-04-01' WHERE id = 'sample-4';
+    UPDATE repositories SET latest_commit_at = '2026-02-12T15:00:00Z' WHERE id = 'example/sample';
+    INSERT INTO repositories (id, url, stars, latest_commit_at) VALUES
+      ('example/mobile','https://github.com/example/mobile',5,'2026-02-09T07:00:00Z'),
+      ('example/api','https://github.com/example/api',0,'2026-02-12T16:00:00Z'),
+      ('example/empty','https://github.com/example/empty',NULL,NULL);
+    INSERT INTO project_repositories VALUES
+      ('sample-3','example/mobile'),('sample-3','example/api'),('sample-4','example/empty');
     INSERT INTO teams VALUES ('sample-team', 'Sample Team');
     INSERT INTO project_teams VALUES ('sample-2', 'sample-team');
   `);

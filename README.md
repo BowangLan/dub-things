@@ -15,7 +15,7 @@ clerk env pull
 bun run dev
 ```
 
-Open http://localhost:3000. For production, run `bun run build` and then `bun run start`.
+Open http://localhost:3000 for the overview or [/projects](http://localhost:3000/projects) to search and filter the full directory. For production, run `bun run build` and then `bun run start`.
 
 ## Authentication
 
@@ -90,7 +90,7 @@ Run `bun run db:migrate` against the intended database before starting the app o
 
 To change the schema, edit [lib/db/schema.ts](lib/db/schema.ts) and run `bun run db:generate --name=describe_change`. Review the generated SQL before applying it. Drizzle Kit omits SQLite's `STRICT` option, so add `STRICT` to any new or rebuilt directory tables. Run `bun test` and commit the SQL and metadata in [drizzle](drizzle/) alongside the schema change.
 
-Use the admin dashboard or the MCP tools to add listings. Development and production builds never seed or overwrite the database. Do not commit database exports or credentials. Featured order follows `source_order`. Scores, confidence, traction and repository activity are source observations.
+Use the admin dashboard or the MCP tools to add listings. Development and production builds never seed or overwrite the database. Do not commit database exports or credentials. Featured Projects shows the first three public listings in `source_order`. Recent Projects follows `date_shown`. Recently Updated ranks each project once by the newest `latest_commit_at` across its linked repositories, omitting projects without a known commit from the homepage list. Scores, confidence, traction and repository activity are source observations.
 
 ### Refresh GitHub Repository Stats
 

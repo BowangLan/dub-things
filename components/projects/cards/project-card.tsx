@@ -1,3 +1,4 @@
+import { CommitDate } from "../commit-date";
 import { cn } from "@/lib/utils";
 import { memo } from "react";
 import { ExternalLink } from "@/components/shared/navigation/external-link";
@@ -14,9 +15,11 @@ import { Github } from "@/components/shared/icons/github";
 export const ProjectCard = memo(function ProjectCard({
   p,
   list,
+  showCommit,
 }: {
   p: Summary;
   list: boolean;
+  showCommit?: boolean;
 }) {
   return (
     <Card
@@ -39,12 +42,16 @@ export const ProjectCard = memo(function ProjectCard({
               {p.name}
             </Link>
           </h3>
-          <p
-            className="mt-0.5 truncate text-xs text-muted-foreground"
-            title={p.credits}
-          >
-            {p.credits}
-          </p>
+          {showCommit && p.latestCommit ? (
+            <CommitDate commit={p.latestCommit} />
+          ) : (
+            <p
+              className="mt-0.5 truncate text-xs text-muted-foreground"
+              title={p.credits}
+            >
+              {p.credits}
+            </p>
+          )}
         </div>
       </CardContent>
       <CardContent

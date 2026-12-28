@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
+import { useProjectSearch } from "./use-project-search";
 import { cn } from "@/lib/utils";
 import { useSearchParams } from "next/navigation";
 import { SearchBox } from "@/components/shared/search-box";
@@ -10,6 +11,7 @@ import { categories } from "@/components/projects/categories/categories";
 import { Selection } from "@/components/shared/motion/selection";
 import type { Summary } from "@/lib/services/projects";
 import { ProjectCard } from "@/components/projects/cards/project-card";
+import { newestFirst, mostStarsFirst, lastCommitFirst } from "../project-order";
 import { MoreProjects } from "./more-projects";
 import { allCampuses, allFormats, campuses, sorts } from "./filter-options";
 import { DirectoryFilters } from "./directory-filters";
@@ -21,22 +23,7 @@ const pageSize = 18;
 export function Directory({ projects }: { projects: Summary[] }) {
   const params = useSearchParams();
   const [query, setQuery] = useState(params.get("q") ?? "");
-  const search = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    function focus(e: KeyboardEvent) {
-      if (
-        e.key === "/" &&
-        !e.ctrlKey &&
-        !e.metaKey &&
-        document.activeElement === document.body
-      ) {
-        e.preventDefault();
-        search.current?.focus();
-      }
-    }
-    document.addEventListener("keydown", focus);
-    return () => document.removeEventListener("keydown", focus);
-  }, []);
+  const search = useProjectSearch();
   const formats = useMemo(
     () => [allFormats, ...[...new Set(projects.map((p) => p.format))].sort()],
     [projects],
@@ -74,11 +61,11 @@ export function Directory({ projects }: { projects: Summary[] }) {
     const filtered = matching.filter(
       (p) => category === categories[0] || p.category === category,
     );
-    if (sort === "Newest")
-      filtered.sort((a, b) => b.date_shown.localeCompare(a.date_shown));
+    if (sort === "Newest") filtered.sort(newestFirst);
+    if (sort === "Recently updated") filtered.sort(lastCommitFirst);
     if (sort === "Name A–Z")
       filtered.sort((a, b) => a.name.localeCompare(b.name));
-    if (sort === "Most stars") filtered.sort((a, b) => b.stars - a.stars);
+    if (sort === "Most stars") filtered.sort(mostStarsFirst);
     return filtered;
   }, [matching, category, sort]);
   const resultLabel = `${results.length} ${results.length === 1 ? "Project" : "Projects"}`;
@@ -86,7 +73,7 @@ export function Directory({ projects }: { projects: Summary[] }) {
   const limit = pageSize * page;
   function clear() {
     setQuery("");
-    window.history.replaceState(null, "", "/");
+    window.history.replaceState(null, "", window.location.pathname);
   }
   return (
     <>
@@ -179,7 +166,12 @@ export function Directory({ projects }: { projects: Summary[] }) {
             )}
           >
             {results.slice(0, limit).map((p) => (
-              <ProjectCard key={p.id} p={p} list={list} />
+              <ProjectCard
+                key={p.id}
+                p={p}
+                list={list}
+                showCommit={sort === "Recently updated"}
+              />
             ))}
           </div>
           <div className="sr-only" role="status">

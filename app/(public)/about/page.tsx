@@ -24,9 +24,11 @@ export default async function Page() {
         repository creation date may be different from a launch date.
       </p>
       <p className={paragraph}>
-        Featured follows the original collection order. Stars, activity, and
-        availability reflect the source data at collection time. The directory
-        does not verify enrollment or endorse the projects.
+        We feature projects in the original collection order and sort recent
+        projects by the dates shown on their pages. Recently Updated uses the
+        latest commit on the default branch of any linked GitHub repository.
+        Commit dates and star counts reflect the last successful GitHub sync.
+        The directory does not verify enrollment or endorse the projects.
       </p>
       <h2 className="mt-8 mb-2.5">Credits And Corrections</h2>
       <p className={paragraph}>

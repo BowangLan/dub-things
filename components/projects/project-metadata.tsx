@@ -9,7 +9,8 @@ export function ProjectMetadata({
   className,
   showClaimStatus = false,
 }: {
-  project: Project;
+  project: Pick<Project, "category" | "campus" | "format"> &
+    Partial<Pick<Project, "claimed">>;
   className?: string;
   showClaimStatus?: boolean;
 }) {

@@ -10,7 +10,13 @@ import { revokeProject } from "@/lib/db/revoke";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, CalendarDays } from "lucide-react";
-import { homeUrl, JsonLd, pageMetadata, projectUrl } from "@/lib/seo";
+import {
+  directoryUrl,
+  homeUrl,
+  JsonLd,
+  pageMetadata,
+  projectUrl,
+} from "@/lib/seo";
 import { getProject } from "@/lib/services/projects";
 import { AnimatedProjectMark } from "@/components/projects/cards/animated-project-mark";
 import { Input } from "@/components/ui/controls/input";
@@ -42,7 +48,7 @@ export default async function ProjectPage(props: Props) {
       redirect(`/projects/${id}?failed=1#revoke`);
     }
     revalidatePath("/", "layout");
-    redirect("/");
+    redirect("/projects");
   }
   const destinations = new Set([p.url, ...p.repos.map(({ url }) => url)]);
   const profiles = p.links.filter(
@@ -82,7 +88,7 @@ export default async function ProjectPage(props: Props) {
                 "@type": "ListItem",
                 position: 1,
                 name: "All Projects",
-                item: homeUrl,
+                item: directoryUrl,
               },
               {
                 "@type": "ListItem",
@@ -95,7 +101,7 @@ export default async function ProjectPage(props: Props) {
         }}
       />
       <Link
-        href="/"
+        href="/projects"
         className="mb-3 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary hover:underline sm:mb-7 sm:min-h-0"
       >
         <ArrowLeft size={16} /> All Projects

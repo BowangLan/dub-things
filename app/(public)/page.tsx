@@ -1,13 +1,23 @@
-import { Directory } from "@/components/projects/directory/directory";
-import { listProjects } from "@/lib/services/projects";
+import Link from "next/link";
+import { connection } from "next/server";
+import {
+  listBuilders,
+  listGroups,
+  listProjects,
+} from "@/lib/services/projects";
 import {
   directoryDescription,
   directoryTitle,
+  directoryUrl,
   homeUrl,
   JsonLd,
   pageMetadata,
 } from "@/lib/seo";
-import { connection } from "next/server";
+import { HomeSearch } from "./_components/home-search";
+import { FeaturedProjects } from "./_components/featured-projects";
+import { RecentProjects } from "./_components/recent-projects";
+import { GitHubActivity } from "./_components/github-activity";
+import { TopCategories } from "./_components/top-categories";
 
 export const metadata = pageMetadata(
   homeUrl,
@@ -17,8 +27,21 @@ export const metadata = pageMetadata(
 
 export default async function Home() {
   await connection();
+  const [projects, builders, clubs, events] = await Promise.all([
+    listProjects(),
+    listBuilders(),
+    listGroups("clubs"),
+    listGroups("events"),
+  ]);
+  const totals = [
+    ["Projects", projects.length, "/projects"],
+    ["Builders", builders.length, "/builders"],
+    ["Clubs", clubs.length, "/clubs"],
+    ["Events", events.length, "/events"],
+  ] as const;
+
   return (
-    <>
+    <div className="mx-auto w-[91%] max-w-[1120px] pt-7 pb-16 sm:pt-12">
       <JsonLd
         data={{
           "@type": "WebSite",
@@ -27,12 +50,47 @@ export default async function Home() {
           description: directoryDescription,
           hasPart: {
             "@type": "CollectionPage",
-            name: directoryTitle,
-            url: homeUrl,
+            name: "Project Directory",
+            url: directoryUrl,
           },
         }}
       />
-      <Directory projects={await listProjects()} />
-    </>
+      <section className="mb-8 grid grid-cols-1 items-center gap-5 sm:mb-11 lg:grid-cols-[1.65fr_1fr] lg:gap-12">
+        <div>
+          <h1 className="text-[clamp(1.75rem,4vw,3.25rem)]">
+            UW Student Projects
+          </h1>
+          <div className="mt-3 flex items-center justify-between sm:justify-start sm:gap-6">
+            {totals.map(([label, count, href]) => (
+              <Link
+                key={href}
+                href={href}
+                className="group inline-flex items-baseline gap-1 text-xs text-prose hover:text-primary sm:gap-1.5 sm:text-sm"
+              >
+                <strong className="font-semibold text-foreground group-hover:text-primary">
+                  {count}
+                </strong>
+                {label}
+              </Link>
+            ))}
+          </div>
+        </div>
+        <HomeSearch />
+      </section>
+      {projects.length ? (
+        <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] lg:gap-12">
+          <div className="min-w-0 space-y-10">
+            <FeaturedProjects projects={projects.slice(0, 3)} />
+            <RecentProjects projects={projects} />
+          </div>
+          <div className="grid min-w-0 gap-10 md:grid-cols-2 lg:grid-cols-1">
+            <GitHubActivity projects={projects} />
+            <TopCategories projects={projects} />
+          </div>
+        </div>
+      ) : (
+        <p>No projects have been published yet.</p>
+      )}
+    </div>
   );
 }

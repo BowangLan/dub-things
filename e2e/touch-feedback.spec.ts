@@ -20,7 +20,7 @@ test("touch feedback follows the pressed surface and clears on cancel or release
     await session.send("Input.dispatchTouchEvent", { type, touchPoints: [] });
   }
 
-  await page.goto("/");
+  await page.goto("/projects");
   const card = page.getByRole("article").first();
   const project = card.getByRole("link", { name: "Sample 01", exact: true });
   const repo = card.getByRole("link", { name: /On GitHub/ });
