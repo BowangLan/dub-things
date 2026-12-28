@@ -41,7 +41,7 @@ export default async function Home() {
   ] as const;
 
   return (
-    <div className="mx-auto w-[91%] max-w-[1120px] pt-7 pb-16 sm:pt-12">
+    <div className="page-width pt-7 pb-16 sm:pt-12">
       <JsonLd
         data={{
           "@type": "WebSite",
