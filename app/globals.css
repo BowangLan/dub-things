@@ -703,6 +703,11 @@ aside button,
   }
   aside button[aria-pressed="false"]:hover {
     @apply frosted-glass;
+    color: var(--foreground);
+
+    span {
+      color: inherit;
+    }
   }
   .project-card:hover {
     @apply ring-primary/60;
