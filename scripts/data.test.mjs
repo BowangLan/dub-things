@@ -475,3 +475,59 @@ test("MCP edits unclaimed projects atomically and protects claimed shared entiti
     await server.close();
   }
 });
+
+test("Clerk webhooks verify deliveries and sync IDs without changing teams", async () => {
+  const { POST } = await import("../app/api/webhooks/clerk/route");
+  const { createHmac, randomBytes } = await import("node:crypto");
+  const secret = randomBytes(32);
+  const previous = process.env.CLERK_WEBHOOK_SIGNING_SECRET;
+  const deliver = async (type, id = "user_sync", tamper = false) => {
+    const body = JSON.stringify({ type, data: { id } });
+    const timestamp = Math.floor(Date.now() / 1000).toString();
+    const signature = createHmac("sha256", secret)
+      .update(`msg_test.${timestamp}.${body}`)
+      .digest("base64");
+    const request = new Request("https://example.org/api/webhooks/clerk", {
+      method: "POST",
+      headers: {
+        "svix-id": "msg_test",
+        "svix-timestamp": timestamp,
+        "svix-signature": `v1,${signature}`,
+      },
+      body: tamper ? body + " " : body,
+    });
+    return (await POST(request)).status;
+  };
+  const count = async (sql) => (await db.execute(sql)).rows[0].n;
+  const users = "SELECT count(*) AS n FROM users WHERE id='user_sync'";
+  const members = "SELECT count(*) AS n FROM team_members WHERE team_id='sync'";
+  try {
+    delete process.env.CLERK_WEBHOOK_SIGNING_SECRET;
+    assert.equal(await deliver("user.created"), 503);
+    process.env.CLERK_WEBHOOK_SIGNING_SECRET =
+      "whsec_" + secret.toString("base64");
+    assert.equal(await deliver("user.created", "user_sync", true), 400);
+    assert.equal(await deliver("user.deleted", null), 400);
+    assert.equal(await deliver("session.created"), 204);
+    assert.equal(await count(users), 0);
+
+    assert.equal(await deliver("user.created"), 204);
+    assert.equal(await count(users), 1);
+    await db.executeMultiple(`
+      INSERT INTO teams VALUES ('sync','Sync');
+      INSERT INTO users VALUES ('user_other');
+      INSERT INTO team_members VALUES ('sync','user_sync'),('sync','user_other');
+    `);
+    assert.equal(await deliver("user.created"), 204);
+    assert.equal(await deliver("user.updated"), 204);
+    assert.equal(await deliver("user.deleted", "user_sync", true), 400);
+    assert.equal(await count(members), 2);
+    assert.equal(await deliver("user.deleted"), 204);
+    assert.equal(await deliver("user.deleted"), 204);
+    assert.equal(await count(users), 0);
+    assert.equal(await count(members), 1);
+  } finally {
+    if (previous === undefined) delete process.env.CLERK_WEBHOOK_SIGNING_SECRET;
+    else process.env.CLERK_WEBHOOK_SIGNING_SECRET = previous;
+  }
+});

@@ -25,6 +25,12 @@ Browsing stays public. Select **Sign in** to use Google or an email verification
 
 For production, configure a Clerk production instance with email codes for verification and sign-in, passwords disabled, and [Google OAuth credentials](https://clerk.com/docs/guides/configure/auth-strategies/social-connections/google). Set the production keys before building and keep the secret key server-side.
 
+### Clerk User Sync
+
+In the matching Clerk instance, add a [webhook endpoint](https://clerk.com/docs/guides/development/webhooks/syncing) at `https://<your-host>/api/webhooks/clerk` and subscribe to `user.created`, `user.updated` and `user.deleted`. Set the endpoint's signing secret as `CLERK_WEBHOOK_SIGNING_SECRET` on the server and redeploy. Use a separate development endpoint, secret and database for local testing.
+
+The endpoint verifies each delivery before writing to Turso. Creation and updates add missing Clerk IDs to `users`. Deletion removes the ID and its team memberships together. Public builder credits, teams and projects stay intact. Existing accounts sync on their next update or when you replay their creation event.
+
 ## Directory admin
 
 Open [/admin](http://localhost:3000/admin) after signing in. Set `ADMIN_EMAILS` in the server environment to a comma-separated list of verified primary Clerk emails. The list defaults to empty. Restart the server after changing it. For local development, add this line to `.env.local`
