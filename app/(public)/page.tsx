@@ -56,7 +56,7 @@ export default async function Home() {
       />
       <section className="mb-8 grid grid-cols-1 items-center gap-y-3 sm:mb-11 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] lg:gap-x-12">
         <h1 className="text-[clamp(1.75rem,4vw,3.25rem)]">
-          Cool Stuff Made By Huskies
+          Cool Stuff Huskies Made
         </h1>
         <div className="flex items-center justify-between sm:justify-start sm:gap-4">
           {totals.map(([label, count, href], index) => (
