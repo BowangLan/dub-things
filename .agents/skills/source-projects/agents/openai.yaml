@@ -1,0 +1,4 @@
+interface:
+  display_name: "Source Dub Things Projects"
+  short_description: "Find and verify UW student software for Dub Things"
+  default_prompt: "Use $source-projects to find new UW student projects for Dub Things and return a sourced shortlist."

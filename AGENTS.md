@@ -33,3 +33,7 @@ Track tickets and specs in [GitHub Issues](https://github.com/BowangLan/dub-thin
 ### Domain docs
 
 The directory uses a single glossary at `GLOSSARY.md` and architecture decision records in `docs/adr/`. See [domain docs](docs/agents/domain.md).
+
+### Project sourcing
+
+Use [source-projects](.agents/skills/source-projects/SKILL.md) to find, verify, and deduplicate new UW student software for Dub Things.

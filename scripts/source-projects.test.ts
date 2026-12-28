@@ -1,0 +1,85 @@
+import { createClient } from "@libsql/client";
+import { expect, test } from "bun:test";
+import { check } from "../.agents/skills/source-projects/scripts/check";
+import { search } from "../.agents/skills/source-projects/scripts/search";
+import { seedDirectory } from "./fixtures.mjs";
+
+test("public search results feed the checker without directory access", async () => {
+  const query = '"University of Washington" in:readme';
+  const result = await search(query, 2, async (url, init) => {
+    expect(url.searchParams.get("q")).toBe(query);
+    expect(url.searchParams.get("page")).toBe("2");
+    expect(new Headers(init.headers).has("authorization")).toBe(false);
+    return Response.json({
+      total_count: 26,
+      incomplete_results: true,
+      items: [
+        {
+          name: "Sample",
+          html_url: "https://github.com/example/sample",
+          description: null,
+          homepage: null,
+          created_at: "2026-01-01T00:00:00Z",
+          archived: false,
+          private: false,
+        },
+      ],
+    });
+  });
+  expect(result.incomplete).toBe(true);
+  const report = await check([
+    ...result.leads,
+    { name: "New Name", urls: ["https://github.com/Example/Sample.git"] },
+  ]);
+  expect(report.directorySize).toBeNull();
+  expect(report.results[1].matches).toEqual(["lead:1"]);
+  await expect(
+    search(query, 1, async () => new Response(null, { status: 403 })),
+  ).rejects.toThrow("403");
+});
+
+test("directory checks cover names, linked repos, sources and nonpublic rows", async () => {
+  const db = createClient({ url: "file::memory:" });
+  try {
+    await seedDirectory(db);
+    await db.execute("UPDATE projects SET revoked=1 WHERE id='sample-2'");
+    await db.execute(
+      "UPDATE projects SET source_order=NULL WHERE id='sample-3'",
+    );
+    const report = await check(
+      [
+        {
+          name: "Renamed",
+          urls: ["https://github.com/Example/SAMPLE/tree/main"],
+        },
+        {
+          name: "Other",
+          urls: ["https://www.example.org/source/?utm_source=showcase"],
+        },
+        { name: "Different", urls: ["https://example.org/old"] },
+        { name: "Third", urls: ["https://example.org/3"] },
+        { name: "SAMPLE.04", urls: ["https://example.org/profile"] },
+        { name: "Fresh", urls: ["https://example.org/4?id=2"] },
+      ],
+      db,
+    );
+    expect(report.directorySize).toBe(40);
+    expect(report.results.map((r) => r.matches)).toEqual([
+      ["directory:sample-1"],
+      ["directory:sample-1"],
+      ["nonpublic"],
+      ["nonpublic"],
+      ["directory:sample-4"],
+      [],
+    ]);
+  } finally {
+    db.close();
+  }
+});
+
+test("reject malformed batches and credential-bearing links", async () => {
+  await expect(check({})).rejects.toThrow();
+  await expect(
+    check([{ name: "Demo", urls: ["https://user@example.org"] }]),
+  ).rejects.toThrow();
+});
