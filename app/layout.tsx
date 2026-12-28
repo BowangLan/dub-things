@@ -2,6 +2,7 @@ import { TouchFeedback } from "@/components/shared/touch-feedback";
 import { homeUrl } from "@/lib/seo";
 import { ExternalLink } from "@/components/shared/navigation/external-link";
 import { ClerkProvider } from "@clerk/nextjs";
+import Script from "next/script";
 import { Suspense } from "react";
 import { PageEntrance } from "@/components/shared/motion/page-entrance";
 import { ThemeProvider } from "next-themes";
@@ -62,6 +63,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               </ExternalLink>
             </footer>
           </ThemeProvider>
+          <Script
+            defer
+            src="https://umami-production-252d.up.railway.app/script.js"
+            data-website-id="9062c454-5402-45a1-89f1-663f76a022b6"
+          />
         </body>
       </html>
     </ClerkProvider>
