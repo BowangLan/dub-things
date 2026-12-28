@@ -235,18 +235,20 @@ kbd {
     sans-serif;
 }
 
-.catalog {
+body {
   --campus: url(/campus.png);
+}
+.catalog {
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr);
   gap: 32px;
   padding-block: 24px 60px;
   min-height: 70vh;
 }
-.dark .catalog {
+.dark body {
   --campus: url(/campus-night.webp);
 }
-.catalog::before,
+body:has(.catalog)::before,
 .catalog aside::after {
   content: "";
   pointer-events: none;
@@ -255,7 +257,7 @@ kbd {
   filter: saturate(0.75);
   opacity: 0.34;
 }
-.catalog::before {
+body:has(.catalog)::before {
   position: absolute;
   top: 0;
   right: 0;
@@ -487,7 +489,7 @@ footer a {
   .catalog {
     display: block;
   }
-  .catalog::before {
+  body:has(.catalog)::before {
     opacity: 0.28;
     mask-image: linear-gradient(black, #000a 66%, transparent);
   }

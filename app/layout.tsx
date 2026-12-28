@@ -1,4 +1,6 @@
 import { ClerkProvider } from "@clerk/nextjs";
+import { Suspense } from "react";
+import { PageEntrance } from "@/components/page-entrance";
 import { ThemeProvider } from "next-themes";
 import "./globals.css";
 import { Header } from "@/components/header";
@@ -39,6 +41,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           >
             <Header source={source} />
             <main>{children}</main>
+            <Suspense fallback={null}>
+              <PageEntrance />
+            </Suspense>
             <footer className="wrap flex flex-wrap justify-between gap-2 border-t py-6 text-xs text-muted-foreground">
               <span>
                 dub-things · An independent University of Washington project
