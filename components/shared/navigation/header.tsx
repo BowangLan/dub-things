@@ -1,14 +1,14 @@
 "use client";
-import { ExternalLink } from "@/components/external-link";
+import { ExternalLink } from "@/components/shared/navigation/external-link";
 import { SignInButton, UserButton, useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import { Moon, Plus, Sun } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Selection } from "./selection";
-import { Github } from "./github";
+import { Button } from "@/components/ui/controls/button";
+import { Selection } from "@/components/shared/motion/selection";
+import { Github } from "@/components/shared/icons/github";
 
 export function Header({ source }: { source: string }) {
   const { isLoaded, isSignedIn } = useAuth();

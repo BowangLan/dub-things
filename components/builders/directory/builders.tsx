@@ -1,16 +1,16 @@
 "use client";
-import Link from "next/link";
 import { useState } from "react";
-import { Search, ArrowUpRight } from "lucide-react";
+import { Search } from "lucide-react";
+import { BuilderLink } from "@/components/builders/links/builder-link";
+
 export function Builders({
   people,
 }: {
   people: { id: string; name: string }[];
 }) {
   const [q, setQ] = useState("");
-  const matches = people.filter((b) =>
-    b.name.toLowerCase().includes(q.trim().toLowerCase()),
-  );
+  const query = q.trim().toLowerCase();
+  const matches = people.filter((b) => b.name.toLowerCase().includes(query));
   return (
     <div className="wrap py-12 min-h-screen">
       <h1>Builders</h1>
@@ -28,14 +28,7 @@ export function Builders({
       </p>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {matches.map((b) => (
-          <Link
-            className="builder-link flex items-center justify-between gap-2 border bg-card p-4 text-sm font-medium wrap-anywhere hover:border-primary hover:text-primary"
-            key={b.id}
-            href={"/builders?person=" + b.id}
-          >
-            {b.name}
-            <ArrowUpRight size={16} />
-          </Link>
+          <BuilderLink key={b.id} id={b.id} name={b.name} />
         ))}
       </div>
     </div>

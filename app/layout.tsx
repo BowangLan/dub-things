@@ -1,10 +1,10 @@
-import { ExternalLink } from "@/components/external-link";
+import { ExternalLink } from "@/components/shared/navigation/external-link";
 import { ClerkProvider } from "@clerk/nextjs";
 import { Suspense } from "react";
-import { PageEntrance } from "@/components/page-entrance";
+import { PageEntrance } from "@/components/shared/motion/page-entrance";
 import { ThemeProvider } from "next-themes";
 import "./globals.css";
-import { Header } from "@/components/header";
+import { Header } from "@/components/shared/navigation/header";
 import { source } from "@/lib/site";
 export const metadata = {
   title: {

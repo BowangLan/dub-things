@@ -1,4 +1,4 @@
-import { ExternalLink } from "@/components/external-link";
+import { ExternalLink } from "@/components/shared/navigation/external-link";
 import { connection } from "next/server";
 import { source } from "@/lib/site";
 import { projectCounts } from "@/lib/services/projects";

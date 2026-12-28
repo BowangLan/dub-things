@@ -2,8 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { listBuilders, getBuilder } from "@/lib/services/projects";
-import { Card } from "@/components/card";
-import { Builders } from "./builders";
+import { ProjectCard } from "@/components/projects/cards/project-card";
+import { Builders } from "@/components/builders/directory/builders";
 export const metadata = { title: "Builders" };
 export default async function Page({
   searchParams,
@@ -26,7 +26,7 @@ export default async function Page({
       <h2>Projects ({matches.length})</h2>
       <div className="grid gap-4 sm:grid-cols-2">
         {matches.map((p) => (
-          <Card p={p} key={p.id} />
+          <ProjectCard p={p} key={p.id} />
         ))}
       </div>
     </div>

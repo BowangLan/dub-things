@@ -94,7 +94,7 @@ The directory supports many-to-many relationships between projects and people th
 
 Keep the original credit text when linking individual builders. Use distinct IDs for people who share a name. Profiles are associated with projects because credits and links have no reliable one-to-one ordering.
 
-To add a new category, include its icon and colors in [components/marks.tsx](components/marks.tsx). New campus and format values appear automatically.
+To add a new category, include its icon and colors in [components/projects/categories/categories.ts](components/projects/categories/categories.ts). New campus and format values appear automatically.
 
 ## Checks
 

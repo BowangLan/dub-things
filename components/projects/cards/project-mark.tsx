@@ -1,35 +1,5 @@
-import { displayLabel } from "@/lib/utils";
-import {
-  BookOpen,
-  GraduationCap,
-  Home,
-  Users,
-  Map,
-  BriefcaseBusiness,
-  Utensils,
-  ShoppingBag,
-  Trees,
-  School,
-  LibraryBig,
-  LayoutGrid,
-} from "lucide-react";
-import { Badge } from "./ui/badge";
+import { categories } from "@/components/projects/categories/categories";
 import type { Summary } from "@/lib/services/projects";
-
-export const categories = [
-  ["All projects", LayoutGrid, "#6741c3", "#efe9ff"],
-  ["Campus life", Trees, "#177454", "#dff7ea"],
-  ["Campus services", School, "#16638f", "#ddf2ff"],
-  ["Careers & research", BriefcaseBusiness, "#795417", "#fff2cd"],
-  ["Courses & registration", LibraryBig, "#6942bf", "#f0eaff"],
-  ["Degree planning", GraduationCap, "#315db8", "#e7efff"],
-  ["Food & dining", Utensils, "#b34445", "#ffe7e8"],
-  ["Housing", Home, "#a54a18", "#ffecdb"],
-  ["Maps & transport", Map, "#087879", "#dcf6f4"],
-  ["Marketplaces", ShoppingBag, "#984478", "#fce6f4"],
-  ["Social & clubs", Users, "#ae3b69", "#ffe7f2"],
-  ["Study & coursework", BookOpen, "#775019", "#fff3cc"],
-] as const;
 
 // Each symbol is a single square on a small sprite grid.
 const sprites: Record<string, [string, string, string]> = {
@@ -143,7 +113,7 @@ krwhhhhhwhrk.
 `,
   ],
 };
-export function Mark({ p }: { p: Summary }) {
+export function ProjectMark({ p }: { p: Summary }) {
   const [, Icon, color, bg] =
     categories.find((c) => c[0] === p.category) ?? categories[0];
   const defaults: Record<string, string> = {
@@ -204,19 +174,5 @@ export function Mark({ p }: { p: Summary }) {
         ))}
       </svg>
     </div>
-  );
-}
-export function Tag({ category }: { category: string }) {
-  const [, , color, background] =
-    categories.find((c) => c[0] === category) ?? categories[0];
-  return (
-    <Badge
-      style={{
-        color: `light-dark(${color}, color-mix(in srgb, ${color} 30%, ${background}))`,
-        background: `light-dark(${background}, color-mix(in srgb, ${color} 22%, var(--card)))`,
-      }}
-    >
-      {displayLabel(category)}
-    </Badge>
   );
 }

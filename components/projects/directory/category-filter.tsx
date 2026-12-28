@@ -1,0 +1,36 @@
+import { memo } from "react";
+import { categories } from "@/components/projects/categories/categories";
+import { Selection } from "@/components/shared/motion/selection";
+import { displayLabel } from "@/lib/utils";
+import type { Summary } from "@/lib/services/projects";
+import { changeFilter } from "@/components/projects/directory/change-filter";
+
+export const CategoryFilter = memo(function CategoryFilter({
+  category,
+  matching,
+}: {
+  category: string;
+  matching: Summary[];
+}) {
+  const counts = new Map<string, number>();
+  for (const project of matching) {
+    counts.set(project.category, (counts.get(project.category) ?? 0) + 1);
+  }
+  return (
+    <aside>
+      <h2>Categories</h2>
+      {categories.map(([name, Icon], idx) => (
+        <button
+          key={name}
+          aria-pressed={category === name}
+          onClick={() => changeFilter("category", idx ? name : "")}
+        >
+          {category === name && <Selection group="category" />}
+          <Icon size={15} />
+          {displayLabel(name)}
+          <span>{idx ? (counts.get(name) ?? 0) : matching.length}</span>
+        </button>
+      ))}
+    </aside>
+  );
+});

@@ -1,7 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
-import { submit } from "./actions";
-import { Button } from "@/components/ui/button";
+import { submit } from "@/app/admin/actions";
+import { Button } from "@/components/ui/controls/button";
 
 export function AdminForm({
   action,

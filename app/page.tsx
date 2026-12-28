@@ -1,4 +1,4 @@
-import { Directory } from "@/components/directory";
+import { Directory } from "@/components/projects/directory/directory";
 import { listProjects } from "@/lib/services/projects";
 import { connection } from "next/server";
 

@@ -1,4 +1,4 @@
-import { ExternalLink } from "@/components/external-link";
+import { ExternalLink } from "@/components/shared/navigation/external-link";
 import { displayLabel } from "@/lib/utils";
 import { connection } from "next/server";
 import { revalidatePath } from "next/cache";
@@ -7,10 +7,11 @@ import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, Star, GitFork } from "lucide-react";
 import { getProject, summarize } from "@/lib/services/projects";
-import { Mark, Tag } from "@/components/marks";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Github } from "@/components/github";
+import { ProjectMark } from "@/components/projects/cards/project-mark";
+import { CategoryTag } from "@/components/projects/categories/category-tag";
+import { Input } from "@/components/ui/controls/input";
+import { Button } from "@/components/ui/controls/button";
+import { Github } from "@/components/shared/icons/github";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -45,11 +46,11 @@ export default async function ProjectPage(props: Props) {
         <ArrowLeft size={16} /> All Projects
       </Link>
       <div className="flex items-center gap-4">
-        <Mark p={summarize(p)} />
+        <ProjectMark p={summarize(p)} />
         <h1>{p.name}</h1>
       </div>
       <div className="mt-5 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-        <Tag category={p.category} />
+        <CategoryTag category={p.category} />
         {p.campus} · {displayLabel(p.format)} · {p.date_basis} ({p.date_shown})
         {p.scope === "Extra" && " · " + p.evidence_group}
       </div>
