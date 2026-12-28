@@ -9,7 +9,7 @@ Use Bun 1.4.5 and Node.js 22.13 or newer for tooling. Configure your own Turso d
 ```sh
 bun install --frozen-lockfile
 clerk auth login
-clerk link --app app_3O4mSskk3g0bkOxkVgXUc4Of6Pw
+clerk link
 clerk env pull
 # Add the Turso settings to .env.local before starting.
 bun run dev
@@ -19,7 +19,7 @@ Open http://localhost:3000 for the overview or [/projects](http://localhost:3000
 
 ## Authentication
 
-The [Clerk CLI](https://clerk.com/docs/guides/development/clerk-cli) commands above require access to the Dub Things development app. Run them once to populate the ignored `.env.local` with `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY`. For a fork, link your own app instead.
+When the [Clerk CLI](https://clerk.com/docs/guides/development/clerk-cli) prompts you to choose an application, select your own development app. Run `clerk env pull` to save `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` in the ignored `.env.local` file.
 
 Browsing stays public. Select **Sign in** to use Google or an email verification code. New users can sign up in the same dialog. Clerk stores accounts and sessions independently of the directory. Use the avatar menu to manage your account or sign out.
 
@@ -41,10 +41,10 @@ The endpoint verifies each delivery before writing to Turso. Creation and update
 
 ## Directory admin
 
-Open [/admin](http://localhost:3000/admin) after signing in. Set `ADMIN_EMAILS` in the server environment to a comma-separated list of verified primary Clerk emails. The list defaults to empty. Restart the server after changing it. For local development, add this line to `.env.local`
+Open [/admin](http://localhost:3000/admin) after signing in. Set `ADMIN_EMAILS` in the server environment to a comma-separated list of verified primary Clerk emails. The list defaults to empty. Restart the server after changing it. For local development, replace `owner@example.org` with your verified email in this `.env.local` example.
 
 ```dotenv
-ADMIN_EMAILS=blan22020@gmail.com,admin+clerk_test@example.com
+ADMIN_EMAILS=owner@example.org,admin+clerk_test@example.com
 ```
 
 Use only real admin addresses in production. The fixed-code Clerk test account requires both a development server and Clerk test keys. Production builds deny it even with test keys. Keep the development server private and bind it to localhost with `bun run dev --hostname localhost`. Set `CLERK_ADMIN_TEST_EMAIL` to the test address to run the authenticated dashboard browser test against a local development server.
