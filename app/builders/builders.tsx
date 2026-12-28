@@ -29,7 +29,7 @@ export function Builders({
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {matches.map((b) => (
           <Link
-            className="flex items-center justify-between gap-2 border bg-card p-4 text-sm font-medium wrap-anywhere hover:border-primary hover:text-primary"
+            className="builder-link flex items-center justify-between gap-2 border bg-card p-4 text-sm font-medium wrap-anywhere hover:border-primary hover:text-primary"
             key={b.id}
             href={"/builders?person=" + b.id}
           >

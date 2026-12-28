@@ -11,6 +11,7 @@ import {
 } from "./ui/select";
 import { Button } from "./ui/button";
 import { categories } from "./marks";
+import { Selection } from "./selection";
 import { Card } from "./card";
 import { displayLabel } from "@/lib/utils";
 import type { Summary } from "@/lib/services/projects";
@@ -26,15 +27,18 @@ function Choice({
   items: string[];
   set: (s: string) => void;
 }) {
+  const [pointer, setPointer] = useState(false);
   return (
     <Select value={value} onValueChange={set}>
       <SelectTrigger
         aria-label={label}
+        onPointerDownCapture={() => setPointer(true)}
+        onKeyDownCapture={() => setPointer(false)}
         className="bg-card/75 hover:bg-muted dark:bg-card/75 dark:hover:bg-muted"
       >
         <SelectValue />
       </SelectTrigger>
-      <SelectContent position="popper">
+      <SelectContent position="popper" data-motion={pointer}>
         {items.map((item) => (
           <SelectItem key={item} value={item}>
             {displayLabel(item)}
@@ -116,6 +120,7 @@ export function Directory({ projects }: { projects: Summary[] }) {
               aria-pressed={category === name}
               onClick={() => change("category", idx ? name : "")}
             >
+              {category === name && <Selection group="category" />}
               <Icon size={15} />
               {displayLabel(name)}
               <span>
@@ -191,6 +196,7 @@ export function Directory({ projects }: { projects: Summary[] }) {
                 aria-pressed={!list}
                 onClick={() => change("view", "")}
               >
+                {!list && <Selection group="view" />}
                 <Grid2X2 />
               </Button>
               <Button
@@ -200,6 +206,7 @@ export function Directory({ projects }: { projects: Summary[] }) {
                 aria-pressed={list}
                 onClick={() => change("view", "list")}
               >
+                {list && <Selection group="view" />}
                 <List />
               </Button>
             </div>

@@ -12,6 +12,7 @@
 
 :root {
   color-scheme: light;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --background: #fafafa;
   --foreground: #18181b;
   --card: #fff;
@@ -124,7 +125,77 @@ nav a:hover {
 }
 nav a[aria-current] {
   color: var(--primary);
-  border-bottom-color: currentColor;
+}
+nav a,
+aside button,
+.views button {
+  position: relative;
+}
+nav,
+.views,
+aside button {
+  isolation: isolate;
+}
+.selection {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--accent);
+}
+nav .selection {
+  inset: auto 0 -2px;
+  height: 2px;
+  background: currentColor;
+}
+:focus-visible > .selection {
+  transform: none !important;
+}
+
+[data-slot="button"] {
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    transform 100ms var(--ease-out);
+}
+[data-slot="select-content"] {
+  animation-duration: 180ms;
+  animation-timing-function: var(--ease-out);
+}
+[data-slot="select-content"][data-state="closed"] {
+  animation-duration: 150ms;
+}
+[data-slot="select-content"][data-motion="false"] {
+  animation-name: none;
+}
+.theme-icon {
+  display: grid;
+}
+.theme-icon svg {
+  grid-area: 1 / 1;
+  transition: opacity 150ms ease;
+}
+:root:not(.dark) .theme-icon .lucide-sun,
+.dark .theme-icon .lucide-moon {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot="button"]:active:not(:focus-visible, [aria-pressed]) {
+    transform: scale(0.97);
+    transition-duration: 160ms;
+  }
+  .theme-icon svg {
+    transition:
+      opacity 150ms ease,
+      transform 200ms var(--ease-out);
+  }
+  :root:not(.dark) .theme-icon .lucide-sun,
+  .dark .theme-icon .lucide-moon {
+    transform: rotate(-90deg) scale(0.95);
+  }
+}
+:focus-visible .theme-icon svg {
+  transition: none;
 }
 
 .searchbox {
@@ -229,19 +300,15 @@ aside button {
   font-weight: 480;
   white-space: nowrap;
 }
-aside button span {
+aside button span:not(.selection) {
   margin-left: auto;
   font-size: 12px;
   color: var(--muted-foreground);
   font-variant-numeric: tabular-nums;
 }
-aside button:hover {
-  background: var(--muted);
-}
 aside button[aria-pressed="true"],
 .views button[aria-pressed="true"] {
   color: var(--accent-foreground);
-  background: var(--accent);
   font-weight: 600;
 }
 aside button[aria-pressed="true"] span {
@@ -270,6 +337,13 @@ aside button[aria-pressed="true"] span {
 }
 .views {
   display: flex;
+  background: var(--background);
+}
+.dark .views {
+  background: color-mix(in srgb, var(--input) 30%, transparent);
+}
+.views button {
+  background: transparent;
 }
 .views button + button {
   margin-left: -1px;
@@ -286,9 +360,8 @@ aside button[aria-pressed="true"] span {
 .project-card {
   position: relative;
   min-width: 0;
-  transition: box-shadow 0.2s;
+  transition: box-shadow 150ms ease;
 }
-.project-card:hover,
 .project-card:focus-within {
   @apply ring-primary/60;
 }
@@ -310,8 +383,33 @@ aside button[aria-pressed="true"] span {
   position: absolute;
   inset: 0;
 }
-.project-card:hover h3 {
-  color: var(--primary);
+.project-card h3,
+nav a,
+aside button,
+.builder-link {
+  transition:
+    color 150ms ease,
+    border-color 150ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .views button[aria-pressed="false"]:hover,
+  aside button[aria-pressed="false"]:hover {
+    background: var(--muted);
+  }
+  .project-card:hover {
+    @apply ring-primary/60;
+  }
+  .project-card:hover h3 {
+    color: var(--primary);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .builder-link svg {
+    transition: transform 160ms var(--ease-out);
+  }
+  .builder-link:hover svg {
+    transform: translate(12.5%, -12.5%);
+  }
 }
 .description {
   font-size: 13px;

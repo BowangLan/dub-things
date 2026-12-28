@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import { Moon, Plus, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Selection } from "./selection";
 import { Github } from "./github";
 
 export function Header({ source }: { source: string }) {
@@ -24,23 +25,22 @@ export function Header({ source }: { source: string }) {
             ["Projects", "/"],
             ["Builders", "/builders"],
             ["About", "/about"],
-          ].map(([label, href]) => (
-            <Link
-              key={href}
-              href={href}
-              aria-current={
-                (
-                  href === "/"
-                    ? path === "/" || path.startsWith("/projects/")
-                    : path.startsWith(href)
-                )
-                  ? "page"
-                  : undefined
-              }
-            >
-              {label}
-            </Link>
-          ))}
+          ].map(([label, href]) => {
+            const active =
+              href === "/"
+                ? path === "/" || path.startsWith("/projects/")
+                : path.startsWith(href);
+            return (
+              <Link
+                key={href}
+                href={href}
+                aria-current={active ? "page" : undefined}
+              >
+                {label}
+                {active && <Selection group="nav" />}
+              </Link>
+            );
+          })}
         </nav>
         <div className="ml-auto flex items-center gap-2">
           <a
@@ -55,8 +55,10 @@ export function Header({ source }: { source: string }) {
             size="icon"
             onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
           >
-            <Sun className="hidden dark:block" />
-            <Moon className="dark:hidden" />
+            <span className="theme-icon" aria-hidden>
+              <Sun />
+              <Moon />
+            </span>
             <span className="sr-only dark:hidden">Switch To Dark Mode</span>
             <span className="sr-only hidden dark:block">
               Switch To Light Mode

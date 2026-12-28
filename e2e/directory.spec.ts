@@ -85,3 +85,33 @@ test("starts dark and remembers a visitor's theme across page loads", async ({
   await page.getByRole("button", { name: "Switch To Dark Mode" }).click();
   await expect(root).toHaveCSS("color-scheme", "dark");
 });
+
+test("keyboard filters open immediately and restore focus under reduced motion", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const campus = page.getByRole("combobox", { name: "Campus" });
+  const menu = page.getByRole("listbox");
+  await campus.click();
+  await expect(menu).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  await expect(campus).toBeFocused();
+
+  await campus.press("Enter");
+  await expect(menu).toHaveCSS("animation-name", "none");
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  await expect(campus).toBeFocused();
+  await page.getByLabel("List View").click();
+  await expect(page.getByLabel("List View")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.getByLabel("Grid View").press("Space");
+  await expect(page.getByLabel("Grid View")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+});
