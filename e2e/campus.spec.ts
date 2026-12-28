@@ -34,7 +34,12 @@ test("projects without a campus appear only under All Campuses", async ({
   await page.getByRole("combobox", { name: "Campus" }).click();
   await page.getByRole("option", { name: "All Campuses" }).click();
   await page.getByRole("link", { name: "Sample 07", exact: true }).click();
+  const project = page.getByRole("article");
   await expect(
-    page.getByText(/^Housing\s*iOS · Published \(2026-01\)$/),
+    project.getByRole("heading", { name: "Sample 07" }),
   ).toBeVisible();
+  await expect(project.getByText("Housing", { exact: true })).toBeVisible();
+  await expect(project.getByText("iOS", { exact: true })).toBeVisible();
+  await expect(project.getByText("Published · 2026-01")).toBeVisible();
+  await expect(project.getByText(/Seattle|Bothell|Tacoma/)).toHaveCount(0);
 });

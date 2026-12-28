@@ -1,0 +1,89 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "./globals.css";
+
+@custom-variant dark (&:is(.dark *));
+@custom-variant fine-motion (@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference));
+@custom-variant wide-list (@media (width >= 1131px));
+@custom-variant compact (@media (width <= 740px));
+@custom-variant public-page (body:has(.public-backdrop) &);
+
+@font-face {
+  font-family: Inter;
+  src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+    scroll-padding-top: var(--nav-height);
+  }
+  .dark {
+    color-scheme: dark;
+  }
+  :root:has(.catalog) {
+    scroll-padding-top: var(--controls-bottom);
+  }
+  * {
+    border-color: var(--border);
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+  button,
+  a {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+  h1,
+  h2,
+  h3 {
+    overflow-wrap: anywhere;
+  }
+  h1 {
+    font-weight: 650;
+    font-size: clamp(30px, 3.6vw, 50px);
+    line-height: 1.12;
+    letter-spacing: -0.05em;
+  }
+  h2 {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.035em;
+  }
+}
+
+@utility page-width {
+  width: min(92%, 1280px);
+  margin: auto;
+
+  @media (width <= 1250px) {
+    width: 93%;
+  }
+  @media (width <= 740px) {
+    width: 91%;
+  }
+}
+
+@utility transition-link {
+  transition:
+    color 150ms ease,
+    border-color 150ms ease;
+}
+
+@utility frosted-glass {
+  background-color: var(--card);
+
+  @supports (backdrop-filter: blur(1px)) {
+    @media not (prefers-reduced-transparency: reduce) {
+      --muted-foreground: light-dark(#545460, #bdbdc9);
+      background-color: color-mix(in srgb, var(--card) 62%, transparent);
+      backdrop-filter: blur(18px) saturate(145%);
+    }
+  }
+}

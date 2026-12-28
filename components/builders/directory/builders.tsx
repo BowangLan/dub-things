@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Search } from "lucide-react";
+import { SearchBox } from "@/components/shared/search-box";
 import { BuilderLink } from "@/components/builders/links/builder-link";
 
 export function Builders({
@@ -12,17 +12,15 @@ export function Builders({
   const query = q.trim().toLowerCase();
   const matches = people.filter((b) => b.name.toLowerCase().includes(query));
   return (
-    <div className="wrap py-12 min-h-screen">
+    <div className="page-width min-h-screen py-12">
       <h1>Builders</h1>
-      <div className="searchbox glass-surface my-6">
-        <Search size={18} />
-        <input
-          placeholder="Search by name or handle"
-          aria-label="Search Builders"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-        />
-      </div>
+      <SearchBox
+        variant="builders"
+        placeholder="Search by name or handle"
+        aria-label="Search Builders"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+      />
       <p className="mb-4 text-sm text-muted-foreground" aria-live="polite">
         {matches.length} {matches.length === 1 ? "builder" : "builders"}
       </p>

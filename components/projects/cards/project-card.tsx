@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { memo } from "react";
 import { ExternalLink } from "@/components/shared/navigation/external-link";
 import { Card } from "@/components/ui/card/card";
@@ -10,14 +11,31 @@ import { ProjectMark } from "@/components/projects/cards/project-mark";
 import { CategoryTag } from "@/components/projects/categories/category-tag";
 import { Github } from "@/components/shared/icons/github";
 
-export const ProjectCard = memo(function ProjectCard({ p }: { p: Summary }) {
+export const ProjectCard = memo(function ProjectCard({
+  p,
+  list,
+}: {
+  p: Summary;
+  list: boolean;
+}) {
   return (
-    <Card as="article" className="project-card glass-surface">
+    <Card
+      as="article"
+      className={cn(
+        "frosted-glass! relative min-w-0 transition-[border-color] ease-[ease] focus-within:border-primary/60 pointer-fine:hover:border-primary/60",
+        list &&
+          "wide-list:grid wide-list:grid-cols-[1fr_1.25fr_205px] wide-list:items-center wide-list:gap-0 wide-list:pb-4!",
+      )}
+    >
       <CardContent className="flex min-w-0 items-center gap-3">
         <ProjectMark p={p} />
         <div className="min-w-0 flex-1">
-          <h3>
-            <Link href={"/projects/" + p.id} prefetch={false}>
+          <h3 className="transition-link text-[15px]/[1.3] font-semibold tracking-tight pointer-fine:group-hover/card:text-primary">
+            <Link
+              className="after:absolute after:inset-0"
+              href={"/projects/" + p.id}
+              prefetch={false}
+            >
               {p.name}
             </Link>
           </h3>
@@ -29,8 +47,21 @@ export const ProjectCard = memo(function ProjectCard({ p }: { p: Summary }) {
           </p>
         </div>
       </CardContent>
-      <CardContent className="description">{p.description}</CardContent>
-      <CardFooter className="mt-auto flex-wrap gap-2 border-0 pt-0">
+      <CardContent
+        className={cn(
+          "text-[13px] wrap-anywhere text-description",
+          list && "compact:hidden",
+        )}
+      >
+        {p.description}
+      </CardContent>
+      <CardFooter
+        className={cn(
+          "mt-auto flex-wrap gap-2 border-0 pt-0",
+          list &&
+            "wide-list:mt-0 wide-list:pb-0 wide-list:border-none wide-list:border-current",
+        )}
+      >
         <CategoryTag category={p.category} />
         <span className="ml-auto text-xs text-muted-foreground">
           <ProjectPlatform format={p.format} />

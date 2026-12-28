@@ -1,0 +1,63 @@
+.public-backdrop {
+  --campus: url(/campus.png);
+}
+.dark .public-backdrop {
+  --campus: url(/campus-night.webp);
+}
+
+@supports not (animation-timeline: scroll()) {
+  .public-backdrop ~ main:not(:has(.catalog)) {
+    background: linear-gradient(
+      transparent,
+      color-mix(in srgb, var(--background) 84%, transparent) 44px
+    );
+  }
+}
+
+/* Keep the skyline and controls on one fixed plane above the scrolling cards. */
+body:has(.catalog) .public-backdrop {
+  z-index: 1;
+}
+body:has(.catalog) .public-backdrop::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--controls-bottom);
+  z-index: -21;
+  background: var(--background);
+  pointer-events: auto;
+}
+
+.public-backdrop::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  background: var(--campus) right top / cover no-repeat;
+  filter: saturate(0.75);
+  opacity: 0.34;
+  bottom: 0;
+  left: 0;
+  /* Cover the outer margin, category column and grid gap. */
+  width: calc(max(4%, 50% - 640px) + var(--sidebar-width) + var(--catalog-gap));
+  height: clamp(206px, 17vw, 340px);
+  transform: scaleX(-1);
+  mask-image:
+    linear-gradient(transparent, #0003 28%, #000e 52%, black 68%, transparent),
+    linear-gradient(to left, black 70%, transparent);
+  mask-composite: intersect;
+}
+@media (height < 780px) {
+  .public-backdrop::after {
+    opacity: 0.16;
+  }
+}
+@media (max-width: 1250px) {
+  .public-backdrop::after {
+    width: calc(3.5% + var(--sidebar-width) + var(--catalog-gap));
+  }
+}
+@media (width < 1024px) {
+  .public-backdrop::after {
+    display: none;
+  }
+}

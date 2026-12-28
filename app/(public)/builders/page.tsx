@@ -115,7 +115,7 @@ export default async function Page({ searchParams }: Props) {
           ))}
         </div>
         {hasPanel && (
-          <div className="glass-surface min-w-0 divide-y border px-6 [&>section]:py-5">
+          <div className="frosted-glass min-w-0 divide-y border px-6 [&>section]:py-5">
             {collaborators.size > 0 && (
               <section>
                 <h2>Collaborators</h2>

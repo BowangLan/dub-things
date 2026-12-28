@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { cn } from "@/lib/utils";
 import { useSearchParams } from "next/navigation";
-import { Grid2X2, List, Search, X } from "lucide-react";
+import { SearchBox } from "@/components/shared/search-box";
+import { Grid2X2, List, X } from "lucide-react";
 import { Button } from "@/components/ui/controls/button";
 import { categories } from "@/components/projects/categories/categories";
 import { Selection } from "@/components/shared/motion/selection";
@@ -89,23 +91,22 @@ export function Directory({ projects }: { projects: Summary[] }) {
   return (
     <>
       <h1 className="sr-only">UW Student Projects</h1>
-      <div className="wrap catalog">
+      <div className="catalog page-width min-h-[70vh] pt-(--catalog-inset) pb-15 grid-cols-[var(--sidebar-width)_minmax(0,1fr)] gap-(--catalog-gap) lg:grid">
         <CategoryFilter category={category} matching={matching} />
         <section className="min-w-0">
-          <div className="toolbar">
-            <div className="searchbox glass-surface relative">
-              <Search size={15} />
-              <input
-                ref={search}
-                aria-label="Search Projects"
-                placeholder="Search projects or builders…"
-                className="max-[440px]:placeholder:!text-transparent"
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  changeFilter("q", e.target.value);
-                }}
-              />
+          <div className="toolbar sticky top-(--controls-top) z-2 flex items-center gap-2 pb-(--toolbar-gap)">
+            <SearchBox
+              variant="projects"
+              ref={search}
+              aria-label="Search Projects"
+              placeholder="Search projects or builders…"
+              className="max-[440px]:placeholder:!text-transparent"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                changeFilter("q", e.target.value);
+              }}
+            >
               {query ? (
                 <button
                   aria-label="Clear Search"
@@ -124,10 +125,12 @@ export function Directory({ projects }: { projects: Summary[] }) {
                   >
                     Search projects
                   </span>
-                  <kbd>/</kbd>
+                  <kbd className="border bg-muted px-1.5 font-sans text-[12px]/[18px] [@media(width<=1130px)]:hidden">
+                    /
+                  </kbd>
                 </>
               )}
-            </div>
+            </SearchBox>
             <DirectoryFilters
               category={category}
               campus={campus}
@@ -142,9 +145,10 @@ export function Directory({ projects }: { projects: Summary[] }) {
             >
               {resultLabel}
             </h2>
-            <div className="views glass-surface">
+            <div className="frosted-glass isolate flex">
               <Button
-                variant="outline"
+                variant="toggle"
+                className="relative size-(--control-height) not-first:-ml-px"
                 size="icon"
                 aria-label="Grid View"
                 aria-pressed={!list}
@@ -154,7 +158,8 @@ export function Directory({ projects }: { projects: Summary[] }) {
                 <Grid2X2 />
               </Button>
               <Button
-                variant="outline"
+                variant="toggle"
+                className="relative size-(--control-height) not-first:-ml-px"
                 size="icon"
                 aria-label="List View"
                 aria-pressed={list}
@@ -165,9 +170,16 @@ export function Directory({ projects }: { projects: Summary[] }) {
               </Button>
             </div>
           </div>
-          <div className={list ? "cards rows" : "cards"}>
+          <div
+            className={cn(
+              "isolate grid gap-3 [@media(width>1250px)]:gap-3.5",
+              list
+                ? "grid-cols-1"
+                : "grid-cols-2 compact:grid-cols-1 [@media(width>1130px)]:grid-cols-3",
+            )}
+          >
             {results.slice(0, limit).map((p) => (
-              <ProjectCard key={p.id} p={p} />
+              <ProjectCard key={p.id} p={p} list={list} />
             ))}
           </div>
           <div className="sr-only" role="status">

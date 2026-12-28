@@ -132,7 +132,7 @@ export function ProjectMark({
       className={
         large
           ? "grid size-14 place-items-center sm:row-span-2 sm:size-20 [&_svg]:size-12 sm:[&_svg]:size-16"
-          : "mark"
+          : "grid size-10 shrink-0 place-items-center"
       }
       style={{
         background: `light-dark(${background}, color-mix(in srgb, ${tint} 22%, var(--card)))`,

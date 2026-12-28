@@ -21,7 +21,7 @@ export function ProjectBuilders({
     .filter((part) => !listedNames.has(part))
     .join(" · ");
   return (
-    <div className="glass-surface min-w-0 divide-y border px-6 lg:col-start-2 lg:row-start-1 lg:row-span-2 [&>section]:py-5">
+    <div className="frosted-glass min-w-0 divide-y border px-6 lg:col-start-2 lg:row-start-1 lg:row-span-2 [&>section]:py-5">
       {(people.length > 0 || credits) && (
         <section>
           <h2>Builders</h2>

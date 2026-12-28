@@ -3,7 +3,7 @@ import { ClerkProvider } from "@clerk/nextjs";
 import { Suspense } from "react";
 import { PageEntrance } from "@/components/shared/motion/page-entrance";
 import { ThemeProvider } from "next-themes";
-import "./globals.css";
+import "./styles.css";
 import { Header } from "@/components/shared/navigation/header";
 import { source } from "@/lib/site";
 export const metadata = {
@@ -45,12 +45,15 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <Suspense fallback={null}>
               <PageEntrance />
             </Suspense>
-            <footer className="wrap flex flex-wrap justify-between gap-2 border-t py-6 text-xs text-muted-foreground">
+            <footer className="page-width flex flex-wrap justify-between gap-2 border-t py-6 text-xs text-muted-foreground">
               <span>
                 dub-things · An independent University of Washington project
                 directory
               </span>
-              <ExternalLink href={source} className="hover:underline">
+              <ExternalLink
+                href={source}
+                className="font-medium text-primary hover:underline"
+              >
                 View On GitHub ↗
               </ExternalLink>
             </footer>

@@ -1,0 +1,12 @@
+[data-slot="button"] {
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    transform 100ms var(--ease-out);
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot="button"]:active:not(:focus-visible, [aria-pressed]) {
+    transform: scale(0.97);
+    transition-duration: 160ms;
+  }
+}

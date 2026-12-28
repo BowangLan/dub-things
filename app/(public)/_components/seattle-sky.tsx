@@ -2,6 +2,7 @@
 
 import { type CSSProperties, useSyncExternalStore } from "react";
 import { getTimes } from "suncalc";
+import "./seattle-sky.css";
 
 const minute = 60_000;
 export const skyModes = ["auto", "sunrise", "day", "sunset", "night"] as const;
@@ -123,7 +124,11 @@ export function SeattleSky({ phase, elevation }: Sky) {
   const center = night ? 67 : 134 + radius * (1 - 2 * elevation);
 
   return (
-    <div aria-hidden="true" className="seattle-sky" data-sky={phase}>
+    <div
+      aria-hidden="true"
+      className="seattle-sky absolute inset-x-0 top-0 -z-20 h-[480px] overflow-hidden"
+      data-sky={phase}
+    >
       {phase && (
         <svg
           width="100%"

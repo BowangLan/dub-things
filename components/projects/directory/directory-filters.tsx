@@ -55,7 +55,7 @@ export function DirectoryFilters({
         trigger={
           <Button
             variant="outline"
-            className="glass-surface relative h-10 max-sm:w-10 max-sm:p-0 lg:hidden"
+            className="frosted-glass! relative h-10 max-sm:w-10 max-sm:p-0 lg:hidden"
           >
             <SlidersHorizontal />
             <span className="max-sm:sr-only">Filters And Sort</span>

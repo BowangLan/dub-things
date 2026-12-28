@@ -33,7 +33,7 @@ export const FilterSelect = memo(function FilterSelect({
         onPointerDownCapture={() => setPointer(true)}
         onKeyDownCapture={() => setPointer(false)}
         className={cn(
-          "glass-surface hover:border-primary data-[state=open]:border-primary",
+          "frosted-glass! hover:border-primary data-[state=open]:border-primary",
           isSort
             ? "w-8 justify-center p-0"
             : "max-lg:w-full max-lg:text-sm max-lg:data-[size=default]:h-11",
@@ -42,7 +42,7 @@ export const FilterSelect = memo(function FilterSelect({
         {isSort ? <ArrowUpDown aria-hidden="true" /> : <SelectValue />}
       </SelectTrigger>
       <SelectContent
-        className="glass-surface"
+        className="frosted-glass!"
         position="popper"
         data-motion={pointer}
       >

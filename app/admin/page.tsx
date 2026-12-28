@@ -1,7 +1,8 @@
 import { displayLabel } from "@/lib/utils";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronRight, Plus, Search } from "lucide-react";
+import { SearchBox } from "@/components/shared/search-box";
+import { ChevronRight, Plus } from "lucide-react";
 import { CategoryTag } from "@/components/projects/categories/category-tag";
 import { ProjectEditor } from "@/components/admin/panels/project-editor";
 import { Teams } from "@/components/admin/panels/teams";
@@ -25,9 +26,11 @@ export default async function Page({
 }) {
   if (!(await adminAccess()))
     return (
-      <main className="content">
-        <h1>Admin Access Required</h1>
-        <p>Sign in with an authorized email address to manage the directory.</p>
+      <main className="m-auto min-h-[80vh] w-[min(90%,820px)] py-13">
+        <h1 className="text-[clamp(30px,4vw,40px)]">Admin Access Required</h1>
+        <p className="mt-2.5 leading-[1.7] text-prose">
+          Sign in with an authorized email address to manage the directory.
+        </p>
       </main>
     );
   const { edit, create, tab, q = "", status = "", saved } = await searchParams;
@@ -51,7 +54,7 @@ export default async function Page({
               : true),
   );
   return (
-    <main className="wrap space-y-6 py-10 text-sm">
+    <main className="page-width space-y-6 py-10 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-4xl">Directory Admin</h1>
         <Button asChild>
@@ -94,16 +97,14 @@ export default async function Page({
       ) : (
         <>
           <form className="flex flex-wrap items-center gap-3">
-            <label className="searchbox min-w-48 flex-1">
-              <Search size={17} />
-              <input
-                className="w-full outline-none"
-                name="q"
-                defaultValue={q}
-                aria-label="Search Projects"
-                placeholder="Search projects, builders or teams"
-              />
-            </label>
+            <SearchBox
+              variant="admin"
+              className="w-full"
+              name="q"
+              defaultValue={q}
+              aria-label="Search Projects"
+              placeholder="Search projects, builders or teams"
+            />
             <select
               className="h-8 border border-input bg-card px-2 text-xs"
               name="status"

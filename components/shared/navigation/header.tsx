@@ -12,6 +12,10 @@ import { Selection } from "@/components/shared/motion/selection";
 import { Github } from "@/components/shared/icons/github";
 import { MobileDrawer } from "@/components/shared/mobile-drawer";
 import { ExternalLink } from "./external-link";
+import "./header.css";
+
+const navLink =
+  "relative flex items-center border-y-2 border-transparent text-[13px] font-medium text-muted-foreground transition-link hover:text-foreground aria-[current=page]:text-primary";
 
 const links = [
   { label: "Projects", href: "/", icon: Grid2X2 },
@@ -33,7 +37,7 @@ export function Header({ source }: { source: string }) {
       className="h-11 justify-start gap-3 text-sm min-[741px]:size-8 min-[741px]:justify-center min-[741px]:p-0"
       onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
     >
-      <span className="theme-icon" aria-hidden>
+      <span className="theme-icon grid" aria-hidden>
         <Sun />
         <Moon />
       </span>
@@ -44,16 +48,26 @@ export function Header({ source }: { source: string }) {
     </Button>
   );
   return (
-    <header className="border-b">
-      <div className="wrap flex h-(--nav-height) items-center gap-5">
-        <Link href="/" className="logo flex shrink-0 items-center gap-2">
-          <Image src="/icon.svg" width={34} height={31} alt="" />
+    <header className="sticky top-0 z-30 border-b">
+      <div className="page-width flex h-(--nav-height) items-center gap-5 compact:gap-1 lg:grid lg:grid-cols-[var(--sidebar-width)_1fr_auto] lg:gap-(--catalog-gap)">
+        <Link
+          href="/"
+          className="flex shrink-0 items-center gap-2 text-[21px] font-bold tracking-[-0.055em] compact:gap-1 compact:text-[19px] lg:justify-self-start"
+        >
+          <Image
+            className="compact:w-[30px]"
+            src="/icon.svg"
+            width={34}
+            height={31}
+            alt=""
+          />
           dub-things
         </Link>
-        <nav className="hidden h-full items-stretch gap-4 min-[741px]:flex lg:gap-7">
+        <nav className="isolate hidden h-full items-stretch gap-4 min-[741px]:flex lg:gap-7">
           {links.map(({ label, href }) => (
             <Link
               key={href}
+              className={`${navLink} public-page:not-aria-[current=page]:text-foreground`}
               href={href}
               aria-current={active(href) ? "page" : undefined}
             >
@@ -62,11 +76,11 @@ export function Header({ source }: { source: string }) {
             </Link>
           ))}
         </nav>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-2 compact:gap-[5px]">
           <ExternalLink
             href={source}
             aria-label="GitHub Repository"
-            className="hidden min-[900px]:grid size-8 place-items-center text-muted-foreground hover:text-foreground"
+            className="repository-link hidden size-8 place-items-center text-muted-foreground hover:text-foreground public-page:text-foreground min-[900px]:grid"
           >
             <Github size={18} />
           </ExternalLink>
@@ -110,13 +124,13 @@ export function Header({ source }: { source: string }) {
             }
           >
             <div className="flex flex-col overflow-y-auto px-4 pb-4">
-              <nav className="mb-2 border-b pb-2">
+              <nav className="isolate mb-2 border-b pb-2">
                 {links.map(({ label, href, icon: Icon }) => (
                   <DrawerClose key={href} asChild>
                     <Link
                       href={href}
                       aria-current={active(href) ? "page" : undefined}
-                      className="h-11 gap-3 px-3 text-sm aria-[current=page]:bg-accent"
+                      className={`${navLink} h-11 gap-3 px-3 leading-[calc(20/14)] aria-[current=page]:bg-accent`}
                     >
                       <Icon size={16} />
                       {label}

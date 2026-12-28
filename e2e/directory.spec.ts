@@ -98,6 +98,35 @@ test("more projects can be shown manually without IntersectionObserver", async (
   await expect(page.getByRole("article")).toHaveCount(36);
 });
 
+test("grid columns and list descriptions adapt to the viewport", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const cards = page.getByRole("article");
+  await expect(cards.first()).toBeVisible();
+  for (const [width, columns] of [
+    [740, 1],
+    [741, 2],
+    [1130, 2],
+    [1131, 3],
+  ]) {
+    await page.setViewportSize({ width, height: 800 });
+    const firstRow = await cards.evaluateAll((items) => {
+      const top = items[0].getBoundingClientRect().top;
+      return items.filter((item) => item.getBoundingClientRect().top === top)
+        .length;
+    });
+    expect(firstRow).toBe(columns);
+  }
+
+  await page.getByLabel("List View").click();
+  await expect(cards.first()).toHaveCSS("display", "grid");
+  const description = cards.first().getByText("Example description");
+  await expect(description).toBeVisible();
+  await page.setViewportSize({ width: 740, height: 800 });
+  await expect(description).toBeHidden();
+});
+
 test("filter, sort and switch layouts", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /Housing/ }).click();

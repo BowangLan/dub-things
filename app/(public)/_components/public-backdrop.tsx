@@ -7,6 +7,7 @@ import { SelectItem } from "@/components/ui/select/select-item";
 import { SelectTrigger } from "@/components/ui/select/select-trigger";
 import { SelectValue } from "@/components/ui/select/select-value";
 import { displayLabel } from "@/lib/utils";
+import "./public-backdrop.css";
 import { CherryPetals } from "./cherry-petals";
 import {
   SeattleSky,
@@ -20,7 +21,10 @@ export function PublicBackdrop() {
   const sky = useSeattleSky(mode);
   return (
     <>
-      <div className="public-backdrop" aria-hidden="true">
+      <div
+        className="public-backdrop pointer-events-none fixed inset-0 -z-1 overflow-hidden print:hidden"
+        aria-hidden="true"
+      >
         <SeattleSky {...sky} />
         <CherryPetals />
       </div>
