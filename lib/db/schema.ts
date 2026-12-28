@@ -1,3 +1,4 @@
+import { projectCategories } from "../project-categories";
 import { sql } from "drizzle-orm";
 import {
   check,
@@ -13,7 +14,7 @@ export const projects = sqliteTable(
   {
     id: text().primaryKey(),
     name: text().notNull(),
-    category: text().notNull(),
+    category: text({ enum: projectCategories }).notNull(),
     campus: text().notNull(),
     format: text().notNull(),
     description: text().notNull(),

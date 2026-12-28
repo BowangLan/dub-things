@@ -1,10 +1,11 @@
-import { categories } from "@/components/projects/categories/categories";
+import { categoryStyles } from "@/components/projects/categories/categories";
 import { Badge } from "@/components/ui/display/badge";
+import type { ProjectCategory } from "@/lib/project-categories";
 import { displayLabel } from "@/lib/utils";
 
-export function CategoryTag({ category }: { category: string }) {
-  const [, , color, background] =
-    categories.find((c) => c[0] === category) ?? categories[0];
+export function CategoryTag({ category }: { category: ProjectCategory }) {
+  const [, color, background] =
+    categoryStyles[category] ?? categoryStyles["All projects"];
   return (
     <Badge
       style={{

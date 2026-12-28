@@ -17,7 +17,6 @@ const pageSize = 18;
 const allCampuses = "All campuses";
 const allFormats = "All formats";
 const sorts = ["Featured", "Newest", "Name A–Z", "Most stars"];
-const cats = categories.map((c) => c[0]);
 
 export function Directory({ projects }: { projects: Summary[] }) {
   const params = useSearchParams();
@@ -46,9 +45,9 @@ export function Directory({ projects }: { projects: Summary[] }) {
       formats: [allFormats, ...options("format")],
     };
   }, [projects]);
-  const selected = (name: string, items: string[]) =>
+  const selected = <T extends string>(name: string, items: readonly T[]) =>
     items.find((x) => x === params.get(name)) ?? items[0];
-  const category = selected("category", cats),
+  const category = selected("category", categories),
     campus = selected("campus", camps),
     format = selected("format", formats),
     sort = selected("sort", sorts);
@@ -77,7 +76,7 @@ export function Directory({ projects }: { projects: Summary[] }) {
   );
   const results = useMemo(() => {
     const filtered = matching.filter(
-      (p) => category === cats[0] || p.category === category,
+      (p) => category === categories[0] || p.category === category,
     );
     if (sort === sorts[1])
       filtered.sort((a, b) => b.date_shown.localeCompare(a.date_shown));
@@ -129,7 +128,7 @@ export function Directory({ projects }: { projects: Summary[] }) {
               <FilterSelect
                 label="Category"
                 value={category}
-                items={cats}
+                items={categories}
                 name="category"
               />
             </div>

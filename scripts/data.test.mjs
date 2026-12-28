@@ -140,6 +140,12 @@ test("admin edits, memberships, visibility and deletions persist", async () => {
     name: "Club",
     members: "user_2,user_3",
   });
+  for (const category of ["All projects", "Unknown"]) {
+    await assert.rejects(
+      save({ ...fields, action: "save", category }),
+      /Choose a category from the list/,
+    );
+  }
   await save({ ...fields, action: "save" });
   await assert.rejects(
     save({ ...fields, action: "save", source: "javascript:alert(1)" }),
@@ -357,6 +363,7 @@ test("MCP edits unclaimed projects atomically and protects claimed shared entiti
   try {
     for (const key of [id, other])
       await call("create_project", { id: key, project });
+    await call("update_project", { id, changes: { category: "Unknown" } }, true);
     await call("update_project", { id, changes: { description: "Edited" } });
     const listing = await call("get_project", { id });
     assert.equal(listing.description, "Edited");

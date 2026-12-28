@@ -1,4 +1,4 @@
-import { categories } from "@/components/projects/categories/categories";
+import { categoryStyles } from "@/components/projects/categories/categories";
 import type { Summary } from "@/lib/services/projects";
 
 // Each symbol is a single square on a small sprite grid.
@@ -114,16 +114,17 @@ krwhhhhhwhrk.
   ],
 };
 export function ProjectMark({ p }: { p: Summary }) {
-  const [, Icon, color, bg] =
-    categories.find((c) => c[0] === p.category) ?? categories[0];
-  const defaults: Record<string, string> = {
+  const [Icon, color, bg] =
+    categoryStyles[p.category] ?? categoryStyles["All projects"];
+  const defaults: Partial<Record<Summary["category"], string>> = {
     Housing: "cona-uw-floor-plans",
     "Courses & registration": "nobadprofessors",
     "Degree planning": "husky-degree-planner",
     "Study & coursework": "uwmathfinder",
     "Careers & research": "uw-course-lookup",
   };
-  const sprite = sprites[p.id] ?? sprites[defaults[p.category]];
+  const fallback = defaults[p.category];
+  const sprite = sprites[p.id] ?? (fallback && sprites[fallback]);
   if (!sprite)
     return (
       <div

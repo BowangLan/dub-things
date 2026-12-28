@@ -15,7 +15,7 @@ export const FilterSelect = memo(function FilterSelect({
 }: {
   label: string;
   value: string;
-  items: string[];
+  items: readonly string[];
   name: "category" | "campus" | "format" | "sort";
 }) {
   const [pointer, setPointer] = useState(false);

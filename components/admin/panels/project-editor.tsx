@@ -1,7 +1,7 @@
 import { AdminForm } from "@/components/admin/forms/admin-form";
 import { Field } from "@/components/admin/forms/field";
 import { panel, type AdminData } from "@/components/admin/panels/shared";
-import { categories } from "@/components/projects/categories/categories";
+import { projectCategories } from "@/lib/project-categories";
 import { displayLabel } from "@/lib/utils";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -45,7 +45,7 @@ export function ProjectEditor({ data }: { data: AdminData }) {
               required
             />
             <datalist id="categories">
-              {categories.slice(1).map(([c]) => (
+              {projectCategories.map((c) => (
                 <option key={c} value={c}>
                   {displayLabel(c)}
                 </option>

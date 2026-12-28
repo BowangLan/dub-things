@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { database } from "./db/client";
 import { z } from "zod";
+import { projectCategories } from "./project-categories";
 import { Invalid, manage } from "./db/admin";
 
 const id = z.string().regex(/^[a-zA-Z0-9_-]+$/);
@@ -11,7 +12,7 @@ const count = z.int().nonnegative();
 const fields = z
   .strictObject({
     name: required,
-    category: required,
+    category: z.enum(projectCategories),
     description: required,
     campus: text,
     format: text,

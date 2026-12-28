@@ -1,4 +1,5 @@
 import type { InStatement, InValue, ResultSet, Row } from "@libsql/client";
+import { projectCategories } from "../project-categories";
 import { database } from "./client";
 import type { projects, repositories, people, links } from "./schema";
 
@@ -239,9 +240,14 @@ export async function manage(
       run("DELETE FROM projects WHERE id=?", id);
       return "/admin";
     }
+    const category = get("category");
     check(
-      get("name") && get("category") && get("description"),
+      get("name") && category && get("description"),
       "Enter a name, category and description.",
+    );
+    check(
+      projectCategories.some((name) => name === category),
+      "Choose a category from the list.",
     );
     const score = count(get("score")) ?? 0;
     check(score <= 10, "Score must be between 0 and 10.");
