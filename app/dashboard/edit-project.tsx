@@ -19,12 +19,7 @@ export function EditProject({
   | { project?: never; groups: DashboardData["groups"] }) {
   const required = !p && (
     <span className="text-xs font-normal text-muted-foreground">
-      (Required)
-    </span>
-  );
-  const optional = !p && (
-    <span className="text-xs font-normal text-muted-foreground">
-      (Optional)
+      (*Required)
     </span>
   );
 
@@ -82,7 +77,7 @@ export function EditProject({
           </select>
         </label>
         <label className="min-w-0 font-medium">
-          Campus {optional}
+          Campus
           <select
             name="campus"
             className={field}
@@ -110,7 +105,7 @@ export function EditProject({
         {!p && (
           <>
             <legend className="font-medium">
-              Project Links (At Least One Required)
+              Project Links {required}
             </legend>
             <p className="text-muted-foreground">
               Add a project or demo URL, a public GitHub repository, or both.
@@ -138,7 +133,7 @@ export function EditProject({
         </label>
       </fieldset>
       <label className="block font-medium">
-        Credits {optional}
+        Credits
         <Textarea
           name="credits"
           maxLength={2000}
@@ -156,7 +151,7 @@ export function EditProject({
           <h2>For Directory Review</h2>
           {groups.length > 0 && (
             <label className="block font-medium">
-              Submitting For {optional}
+              Submitting For
               <select name="team" className={field}>
                 <option value="">Just Me</option>
                 {groups.map((t) => (
