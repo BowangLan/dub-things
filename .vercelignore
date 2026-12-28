@@ -1,0 +1,6 @@
+.env*
+.next/
+data/*.sqlite*
+data/directory.json
+test-results/
+*.tsbuildinfo

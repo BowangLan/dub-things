@@ -7,3 +7,4 @@ next-env.d.ts
 data/*.sqlite*
 data/directory.json
 test-results/
+.vercel
