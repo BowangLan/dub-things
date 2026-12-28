@@ -5,7 +5,7 @@ import { displayLabel } from "@/lib/utils";
 import { shareImage } from "../../share-image";
 
 export { size } from "../../share-image";
-export const alt = "UW Student Project · dub-things";
+export const alt = "Dub Things · Projects";
 export const contentType = "image/png";
 
 export default async function Image({
@@ -22,6 +22,6 @@ export default async function Image({
   return shareImage(
     project.name,
     `${displayLabel(project.category)} · ${campus}`,
-    "UW Student Project",
+    alt,
   );
 }

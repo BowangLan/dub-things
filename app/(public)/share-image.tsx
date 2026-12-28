@@ -10,7 +10,7 @@ const icon = readFile(join(process.cwd(), "app/icon.svg"), "base64");
 export async function shareImage(
   title: string,
   subtitle: string,
-  label?: string,
+  headline = "dub-things",
 ) {
   return new ImageResponse(
     <div
@@ -58,23 +58,7 @@ export async function shareImage(
           height={47}
           alt=""
         />
-        dub-things
-        {label && (
-          <div
-            style={{
-              marginLeft: 12,
-              padding: "6px 16px",
-              borderRadius: 6,
-              background: "#5525ad",
-              color: "#fff",
-              fontSize: 32,
-              letterSpacing: "-0.02em",
-              WebkitTextStroke: "0.5px #fff",
-            }}
-          >
-            {label}
-          </div>
-        )}
+        {headline}
       </div>
       <div
         style={{
