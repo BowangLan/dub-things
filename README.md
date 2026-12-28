@@ -25,6 +25,14 @@ Browsing stays public. Select **Sign in** to use Google or an email verification
 
 For production, configure a Clerk production instance with email codes for verification and sign-in, passwords disabled, and [Google OAuth credentials](https://clerk.com/docs/guides/configure/auth-strategies/social-connections/google). Set the production keys before building and keep the secret key server-side.
 
+### My Dashboard
+
+Open **My Dashboard** in the account menu with a verified primary email. A team creator becomes its owner. Owners can rename the team, invite or remove members, transfer ownership, and delete a team with no linked projects. Members can leave at any time. Transferring ownership cancels outstanding invitations and claims.
+
+Invitations appear in the recipient’s [dashboard](http://localhost:3000/dashboard) for seven days. Share the dashboard address with them directly. The app does not send invitation emails.
+
+Choose **Claim Project** on an unclaimed listing and provide evidence for admin review. Owners can track or withdraw claims from the dashboard. After approval, all team members can edit the published listing and its GitHub repository links. Shared builder profiles, repository statistics, visibility, and team assignments remain under admin control. Use **Submit Project** for a new listing.
+
 ### Clerk User Sync
 
 In the matching Clerk instance, add a [webhook endpoint](https://clerk.com/docs/guides/development/webhooks/syncing) at `https://<your-host>/api/webhooks/clerk` and subscribe to `user.created`, `user.updated` and `user.deleted`. Set the endpoint's signing secret as `CLERK_WEBHOOK_SIGNING_SECRET` on the server and redeploy. Use a separate development endpoint, secret and database for local testing.
@@ -42,6 +50,8 @@ ADMIN_EMAILS=blan22020@gmail.com,admin+clerk_test@example.com
 Use only real admin addresses in production. The fixed-code Clerk test account requires both a development server and Clerk test keys. Production builds deny it even with test keys. Keep the development server private and bind it to localhost with `bun run dev --hostname localhost`. Set `CLERK_ADMIN_TEST_EMAIL` to the test address to run the authenticated dashboard browser test against a local development server.
 
 Admins can create and edit listings, assign teams, manage local users and memberships, change revoke codes, hide or restore projects, and permanently delete listings. Team members use Clerk IDs. Adding an ID here does not grant admin access or provision a Clerk login.
+
+Use **Teams & Users** to assign an owner ID from the team’s members. Existing teams start without a designated owner. If an owner deletes their account, appoint a replacement here. Review ownership evidence under **Claims**. Approval links the team, clears the revoke code and closes competing requests.
 
 Changes are saved directly to Turso. Builder IDs and GitHub repositories are shared, so editing their details affects all linked listings. Back up the database before deploying or replacing storage.
 

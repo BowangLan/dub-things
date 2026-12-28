@@ -5,7 +5,15 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
-import { CircleUserRound, LogOut, Menu, Moon, Plus, Sun } from "lucide-react";
+import {
+  CircleUserRound,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Moon,
+  Plus,
+  Sun,
+} from "lucide-react";
 import { Button } from "@/components/ui/controls/button";
 import { DrawerClose } from "@/components/ui/drawer/drawer-close";
 import { Selection } from "@/components/shared/motion/selection";
@@ -99,7 +107,15 @@ export function Header({ source }: { source: string }) {
           {themeButton}
           {submitProject}
           {isSignedIn ? (
-            <UserButton />
+            <UserButton>
+              <UserButton.MenuItems>
+                <UserButton.Link
+                  label="My Dashboard"
+                  href="/dashboard"
+                  labelIcon={<LayoutDashboard size={16} />}
+                />
+              </UserButton.MenuItems>
+            </UserButton>
           ) : (
             <SignInButton mode="modal">
               <Button variant="outline" disabled={!isLoaded}>
@@ -138,6 +154,16 @@ export function Header({ source }: { source: string }) {
                 </SignInButton>
               )}
             </div>
+            {isSignedIn && (
+              <DrawerClose asChild>
+                <Link
+                  href="/dashboard"
+                  className="flex h-11 items-center gap-3 px-3 text-sm font-medium"
+                >
+                  <LayoutDashboard size={16} /> My Dashboard
+                </Link>
+              </DrawerClose>
+            )}
             {isSignedIn && (
               <DrawerClose asChild>
                 <Button

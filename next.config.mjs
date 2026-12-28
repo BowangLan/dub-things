@@ -3,7 +3,7 @@ const config = {
   async headers() {
     return [
       {
-        source: "/admin/:path*",
+        source: "/:area(admin|dashboard)/:path*",
         headers: [
           { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
           { key: "X-Frame-Options", value: "DENY" },

@@ -5,6 +5,7 @@ import { SearchBox } from "@/components/shared/search-box";
 import { ChevronRight, Plus } from "lucide-react";
 import { CategoryTag } from "@/components/projects/categories/category-tag";
 import { ProjectEditor } from "@/components/admin/panels/project-editor";
+import { Claims } from "@/components/admin/panels/claims";
 import { Teams } from "@/components/admin/panels/teams";
 import { Button } from "@/components/ui/controls/button";
 import { adminData } from "@/lib/db/admin";
@@ -64,17 +65,18 @@ export default async function Page({
           </Link>
         </Button>
       </div>
-      <div className="flex gap-6 border-b font-semibold">
+      <div className="flex flex-wrap gap-x-6 border-b font-semibold">
         {[
           ["Projects", "/admin"],
           ["Teams & Users", "/admin?tab=teams"],
+          [`Claims (${data.claims.length})`, "/admin?tab=claims"],
         ].map(([label, href], i) => (
           <Link
             key={label}
             href={href}
             className={
               "pb-3 " +
-              ((tab === "teams") === (i === 1)
+              (i === (tab === "teams" ? 1 : tab === "claims" ? 2 : 0)
                 ? "border-b-2 border-primary text-primary"
                 : "text-muted-foreground")
             }
@@ -94,6 +96,8 @@ export default async function Page({
         </div>
       ) : tab === "teams" ? (
         <Teams data={data} />
+      ) : tab === "claims" ? (
+        <Claims claims={data.claims} />
       ) : (
         <>
           <form className="flex flex-wrap items-center gap-3">

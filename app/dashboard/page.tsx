@@ -1,0 +1,104 @@
+import { SignInButton, Show } from "@clerk/nextjs";
+import { ArrowLeft, Check } from "lucide-react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Button } from "@/components/ui/controls/button";
+import { dashboardData } from "@/lib/db/dashboard";
+import { getProject } from "@/lib/services/projects";
+import { dashboardUser } from "./access";
+import { Overview } from "./overview";
+import { Team } from "./team";
+import { NewTeam } from "./new-team";
+import { Claim } from "./claim";
+import { EditProject } from "./edit-project";
+
+export const metadata = {
+  title: "My Dashboard",
+  robots: { index: false, follow: false },
+};
+type Params = {
+  team?: string;
+  new?: string;
+  claim?: string;
+  edit?: string;
+  saved?: string;
+};
+
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<Params>;
+}) {
+  const params = await searchParams;
+  if (Object.values(params).some(Array.isArray)) notFound();
+  const user = await dashboardUser();
+  const { team, edit, claim, saved } = params;
+  if (!user)
+    return (
+      <main className="mx-auto min-h-[75vh] w-[91%] max-w-xl space-y-5 py-16">
+        <h1>{claim ? "Claim Project" : "My Dashboard"}</h1>
+        <p className="text-muted-foreground">
+          Sign in with a verified email address to manage teams and projects.
+        </p>
+        <Show when="signed-out">
+          <SignInButton
+            mode="modal"
+            forceRedirectUrl={
+              claim
+                ? "/dashboard?claim=" + encodeURIComponent(claim)
+                : "/dashboard"
+            }
+          >
+            <Button size="lg">Sign In To Continue</Button>
+          </SignInButton>
+        </Show>
+      </main>
+    );
+  const data = await dashboardData(user);
+  let title = "My Dashboard";
+  let content = <Overview data={data} />;
+  const detail = Boolean(team || edit || claim || params.new);
+  if (team) {
+    const group = data.groups.find((t) => t.id === team) ?? notFound();
+    title = group.name;
+    content = <Team group={group} userId={user.id} data={data} />;
+  } else if (edit) {
+    if (!data.listings.some((p) => p.id === edit && !p.hidden)) notFound();
+    title = "Edit Project";
+    content = <EditProject project={(await getProject(edit)) ?? notFound()} />;
+  } else if (claim) {
+    title = "Claim Project";
+    content = (
+      <Claim project={(await getProject(claim)) ?? notFound()} data={data} />
+    );
+  } else if (params.new) {
+    title = "Create Team";
+    content = <NewTeam />;
+  }
+  return (
+    <main
+      className={
+        "mx-auto min-h-[80vh] w-[91%] space-y-7 py-8 text-sm wrap-anywhere sm:py-14 " +
+        (detail ? "max-w-2xl" : "max-w-5xl")
+      }
+    >
+      {detail && (
+        <Link
+          className="inline-flex items-center gap-2 font-medium text-primary hover:underline"
+          href="/dashboard"
+        >
+          <ArrowLeft size={16} />
+          My Dashboard
+        </Link>
+      )}
+      <h1 className="text-3xl sm:text-4xl">{title}</h1>
+      {saved === "1" && (
+        <p role="status" className="flex items-center gap-2 text-success">
+          <Check size={16} />
+          Changes saved.
+        </p>
+      )}
+      <div key={team || edit || claim || title}>{content}</div>
+    </main>
+  );
+}

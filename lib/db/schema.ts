@@ -4,6 +4,8 @@ import { sql } from "drizzle-orm";
 import {
   check,
   customType,
+  foreignKey,
+  unique,
   integer,
   primaryKey,
   sqliteTable,
@@ -127,8 +129,49 @@ export const teamMembers = sqliteTable(
     user_id: text()
       .notNull()
       .references(() => users.id),
+    owner: integer({ mode: "boolean" }).notNull().default(false),
+    display_name: text(),
   },
   (t) => [primaryKey({ columns: [t.team_id, t.user_id] })],
+);
+
+export const teamInvites = sqliteTable(
+  "team_invites",
+  {
+    team_id: text().notNull(),
+    invited_by: text().notNull(),
+    email: text().notNull(),
+    expires_at: integer().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.team_id, t.email] }),
+    foreignKey({
+      columns: [t.team_id, t.invited_by],
+      foreignColumns: [teamMembers.team_id, teamMembers.user_id],
+    }).onDelete("cascade"),
+  ],
+);
+
+export const projectClaims = sqliteTable(
+  "project_claims",
+  {
+    id: text().primaryKey(),
+    project_id: text()
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    team_id: text().notNull(),
+    requested_by: text().notNull(),
+    email: text().notNull(),
+    evidence: text().notNull(),
+    declined: integer({ mode: "boolean" }).notNull().default(false),
+  },
+  (t) => [
+    unique().on(t.project_id, t.team_id),
+    foreignKey({
+      columns: [t.team_id, t.requested_by],
+      foreignColumns: [teamMembers.team_id, teamMembers.user_id],
+    }).onDelete("cascade"),
+  ],
 );
 
 export const projectTeams = sqliteTable(

@@ -28,6 +28,11 @@ export function Teams({ data }: { data: AdminData }) {
               )}
               <Field name="name" label="Team name" required value={t?.name} />
               <Field name="members" label="Member IDs" value={t?.members} />
+              <Field name="owner" label="Owner ID" value={t?.owner} />
+              <p className="text-muted-foreground">
+                Choose one member to manage invitations and claims. Changing the
+                owner cancels outstanding invitations and claims.
+              </p>
             </AdminForm>
             {t && (
               <AdminForm

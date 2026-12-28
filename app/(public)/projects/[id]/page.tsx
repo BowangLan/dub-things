@@ -150,6 +150,17 @@ export default async function ProjectPage(props: Props) {
           </section>
           <Connections title="Events" items={p.events} />
           <ResourceLinks title="Sources" links={sources} />
+          {!p.claimed && (
+            <p className="text-sm text-muted-foreground">
+              Did you build this project?{" "}
+              <Link
+                className="font-medium text-primary hover:underline"
+                href={`/dashboard?claim=${encodeURIComponent(id)}`}
+              >
+                Claim Project
+              </Link>
+            </p>
+          )}
           {p.canRevoke && (
             <details
               id="revoke"

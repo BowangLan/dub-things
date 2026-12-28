@@ -1,4 +1,6 @@
-import type { InStatement, InValue, ResultSet, Row } from "@libsql/client";
+import { check, edit, url } from "./edit";
+export { Invalid } from "./edit";
+import type { ResultSet } from "@libsql/client";
 import { projectCampuses } from "../project-campuses";
 import { projectCategories } from "../project-categories";
 import { database } from "./client";
@@ -21,6 +23,7 @@ export async function adminData(id?: string, includeMembers = false) {
     repoResult,
     linksResult,
     assignedResult,
+    claimsResult,
     usersResult,
   ] = await database().batch(
     [
@@ -30,8 +33,8 @@ export async function adminData(id?: string, includeMembers = false) {
  (SELECT group_concat(name, ', ') FROM teams JOIN project_teams ON team_id=teams.id WHERE project_id=p.id) AS team_names
  FROM projects p WHERE source_order IS NOT NULL ORDER BY source_order`,
       includeMembers
-        ? `SELECT teams.*,group_concat(user_id, ', ') members FROM teams LEFT JOIN team_members ON teams.id=team_id GROUP BY teams.id ORDER BY name`
-        : "SELECT id,name,NULL AS members FROM teams ORDER BY name",
+        ? `SELECT teams.*,group_concat(user_id, ', ') members, max(CASE WHEN owner THEN user_id END) owner FROM teams LEFT JOIN team_members ON teams.id=team_id GROUP BY teams.id ORDER BY name`
+        : "SELECT id,name,NULL AS members,NULL AS owner FROM teams ORDER BY name",
       related(
         "SELECT id,name FROM people JOIN project_people ON person_id=id WHERE project_id=? ORDER BY project_people.rowid",
       ),
@@ -40,6 +43,10 @@ export async function adminData(id?: string, includeMembers = false) {
       ),
       related("SELECT * FROM links WHERE project_id=? ORDER BY rowid"),
       related("SELECT team_id FROM project_teams WHERE project_id=?"),
+      `SELECT c.id,c.project_id,p.name AS project,t.name AS team,c.team_id,c.email,c.evidence FROM project_claims c
+        JOIN teams t ON c.team_id=t.id JOIN projects p ON p.id=c.project_id
+        WHERE NOT c.declined AND NOT p.revoked AND p.source_order IS NOT NULL
+        AND NOT EXISTS (SELECT 1 FROM project_teams WHERE project_id=p.id) ORDER BY c.rowid`,
       ...(includeMembers ? ["SELECT id FROM users ORDER BY id"] : []),
     ],
     "read",
@@ -48,9 +55,21 @@ export async function adminData(id?: string, includeMembers = false) {
   return {
     rows,
     project: rows.find((row) => row.id === id),
-    teams: records<{ id: string; name: string; members: string | null }>(
-      teamsResult,
-    ),
+    teams: records<{
+      id: string;
+      name: string;
+      members: string | null;
+      owner: string | null;
+    }>(teamsResult),
+    claims: records<{
+      id: string;
+      project_id: string;
+      project: string;
+      team: string;
+      team_id: string;
+      email: string;
+      evidence: string;
+    }>(claimsResult),
     users: usersResult ? records<{ id: string }>(usersResult) : [],
     builders: records<typeof people.$inferSelect>(peopleResult),
     repos: records<typeof repositories.$inferSelect>(repoResult),
@@ -59,45 +78,6 @@ export async function adminData(id?: string, includeMembers = false) {
   };
 }
 
-// Keep permission checks and the resulting writes in the same transaction.
-async function edit(
-  prepare: (
-    getRow: (sql: string, ...args: InValue[]) => Promise<Row | undefined>,
-    run: (sql: string, ...args: InValue[]) => void,
-  ) => Promise<string>,
-) {
-  const tx = await database().transaction("write");
-  try {
-    const statements: InStatement[] = [];
-    const path = await prepare(
-      async (sql, ...args) => (await tx.execute({ sql, args })).rows[0],
-      (sql, ...args) => {
-        statements.push({ sql, args });
-      },
-    );
-    await tx.batch(statements);
-    await tx.commit();
-    return path;
-  } finally {
-    tx.close();
-  }
-}
-
-export class Invalid extends Error {}
-function check(ok: unknown, message: string): asserts ok {
-  if (!ok) throw new Invalid(message);
-}
-function url(value: string) {
-  check(
-    /^https:\/\//i.test(value) &&
-      URL.canParse(value) &&
-      !new URL(value).username &&
-      !new URL(value).password &&
-      !/\s/.test(value),
-    "Use valid HTTPS links without credentials.",
-  );
-  return value;
-}
 function count(value: string) {
   if (!value) return null;
   check(
@@ -162,8 +142,8 @@ export async function manage(
           !(await getRow("SELECT 1 FROM teams WHERE id=?", id)),
           "That team ID is already in use.",
         );
-      run("DELETE FROM team_members WHERE team_id=?", id);
       if (action === "remove-team") {
+        run("DELETE FROM team_members WHERE team_id=?", id);
         run("DELETE FROM project_teams WHERE team_id=?", id);
         run("DELETE FROM teams WHERE id=?", id);
       } else {
@@ -173,16 +153,68 @@ export async function manage(
           id,
           get("name"),
         );
-        for (const member of new Set(
-          get("members")
-            .split(/[,\s]+/)
-            .filter(Boolean),
-        )) {
+        const members = [
+          ...new Set(
+            get("members")
+              .split(/[,\s]+/)
+              .filter(Boolean),
+          ),
+        ];
+        const owner = get("owner");
+        check(
+          !owner || members.includes(owner),
+          "The owner must be a team member.",
+        );
+        run(
+          "DELETE FROM team_members WHERE team_id=? AND user_id NOT IN (SELECT value FROM json_each(?))",
+          id,
+          JSON.stringify(members),
+        );
+        run(
+          "DELETE FROM team_invites WHERE team_id=? AND invited_by<>?",
+          id,
+          owner,
+        );
+        run(
+          "DELETE FROM project_claims WHERE team_id=? AND requested_by<>?",
+          id,
+          owner,
+        );
+        for (const member of members) {
           run("INSERT OR IGNORE INTO users VALUES (?)", member);
-          run("INSERT INTO team_members VALUES (?,?)", id, member);
+          run(
+            "INSERT INTO team_members(team_id,user_id,owner) VALUES (?,?,?) ON CONFLICT(team_id,user_id) DO UPDATE SET owner=excluded.owner",
+            id,
+            member,
+            Number(member === owner),
+          );
         }
       }
       return "/admin?tab=teams";
+    }
+    if (action === "approve-claim" || action === "decline-claim") {
+      const claim = await getRow(
+        `SELECT c.project_id,c.team_id FROM project_claims c
+        JOIN team_members m ON m.team_id=c.team_id AND m.user_id=c.requested_by
+        JOIN projects p ON p.id=c.project_id
+        WHERE c.id=? AND NOT c.declined AND m.owner AND NOT p.revoked AND p.source_order IS NOT NULL
+        AND NOT EXISTS (SELECT 1 FROM project_teams WHERE project_id=p.id)`,
+        id,
+      );
+      check(claim, "This request is no longer available.");
+      if (action === "approve-claim") {
+        run(
+          "INSERT INTO project_teams VALUES (?,?)",
+          claim.project_id,
+          claim.team_id,
+        );
+        run(
+          "UPDATE projects SET revoke_code_hash=NULL WHERE id=?",
+          claim.project_id,
+        );
+        run("DELETE FROM project_claims WHERE project_id=?", claim.project_id);
+      } else run("UPDATE project_claims SET declined=1 WHERE id=?", id);
+      return "/admin?tab=claims";
     }
     const fields = [
       "name",
@@ -219,6 +251,7 @@ export async function manage(
       check(!existing, "This project ID already exists.");
     else check(existing, "Project no longer exists.");
     if (action === "hide" || action === "restore") {
+      run("DELETE FROM project_claims WHERE project_id=?", id);
       run(
         "UPDATE projects SET revoked=?,revoke_code_hash=NULL WHERE id=?",
         Number(action === "hide"),
@@ -279,6 +312,7 @@ export async function manage(
       !hash || (!teams.length && !existing?.revoked),
       "Only visible, unclaimed projects accept a code.",
     );
+    if (teams.length) run("DELETE FROM project_claims WHERE project_id=?", id);
     for (const team of teams)
       run("INSERT INTO project_teams VALUES (?,?)", id, String(team));
     if (hash || teams.length || form.has("clear"))

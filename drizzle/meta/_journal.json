@@ -36,6 +36,13 @@
       "when": 1798475089382,
       "tag": "0004_github_repository_stats",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1798482015483,
+      "tag": "0005_dashboard",
+      "breakpoints": true
     }
   ]
 }

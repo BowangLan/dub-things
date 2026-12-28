@@ -75,7 +75,7 @@ test("only unclaimed projects accept their current code", async () => {
   await db.executeMultiple(`PRAGMA foreign_keys = ON;
     INSERT INTO users VALUES ('user_1');
     INSERT INTO teams VALUES ('one','Team One'),('two','Team Two');
-    INSERT INTO team_members VALUES ('one','user_1'),('two','user_1');`);
+    INSERT INTO team_members(team_id,user_id) VALUES ('one','user_1'),('two','user_1');`);
   const link = (...args) =>
     db.execute({ sql: "INSERT INTO project_teams VALUES (?,?)", args });
   await link(b.id, "one");
@@ -239,7 +239,8 @@ mock.module("@clerk/nextjs/server", () => ({
       },
     },
   }),
-  currentUser: async () => (primary ? { primaryEmailAddress: primary } : null),
+  currentUser: async () =>
+    primary ? { id: "user_session", primaryEmailAddress: primary } : null,
 }));
 test("admin views and actions deny guests, unverified admins and verified non-admins before database access", async () => {
   const storage = await import("../lib/db/admin");
@@ -270,6 +271,7 @@ test("admin views and actions deny guests, unverified admins and verified non-ad
         {},
         { edit: "test" },
         { tab: "teams" },
+        { tab: "claims" },
         { create: "1" },
       ]) {
         const result = await Page({ searchParams: Promise.resolve(params) });
@@ -286,6 +288,8 @@ test("admin views and actions deny guests, unverified admins and verified non-ad
         "remove-team",
         "user",
         "remove-user",
+        "approve-claim",
+        "decline-claim",
       ]) {
         const form = new FormData();
         form.set("action", action);
@@ -516,7 +520,7 @@ test("Clerk webhooks verify deliveries and sync IDs without changing teams", asy
     await db.executeMultiple(`
       INSERT INTO teams VALUES ('sync','Sync');
       INSERT INTO users VALUES ('user_other');
-      INSERT INTO team_members VALUES ('sync','user_sync'),('sync','user_other');
+      INSERT INTO team_members(team_id,user_id) VALUES ('sync','user_sync'),('sync','user_other');
     `);
     assert.equal(await deliver("user.created"), 204);
     assert.equal(await deliver("user.updated"), 204);
@@ -529,5 +533,188 @@ test("Clerk webhooks verify deliveries and sync IDs without changing teams", asy
   } finally {
     if (previous === undefined) delete process.env.CLERK_WEBHOOK_SIGNING_SECRET;
     else process.env.CLERK_WEBHOOK_SIGNING_SECRET = previous;
+  }
+});
+
+test("only the invited account can join, and only owners manage membership", async () => {
+  const { dashboardData, updateDashboard } =
+    await import("../lib/db/dashboard");
+  const owner = { id: "owner", email: "owner@example.org", name: "Owner" };
+  const member = { id: "member", email: "member@example.org", name: "Member" };
+  const outsider = {
+    id: "outsider",
+    email: "other@example.org",
+    name: "Other",
+  };
+  const save = (user, action, fields = {}) =>
+    updateDashboard(user, formData({ action, ...fields }));
+  await save(owner, "create-team", { name: "Student Team" });
+  const [group] = (await dashboardData(owner)).groups;
+  assert.ok(group.owner);
+  const team = group.id;
+  const invite = () =>
+    save(owner, "invite", { team, email: member.email.toUpperCase() });
+  await invite();
+  assert.equal((await dashboardData(member)).invitations[0].team, team);
+  assert.deepEqual((await dashboardData(outsider)).invitations, []);
+  await assert.rejects(save(outsider, "accept", { team, email: member.email }));
+  await save(owner, "cancel-invite", { team, email: member.email });
+  await assert.rejects(save(member, "accept", { team }));
+  await invite();
+  await db.execute({
+    sql: "UPDATE team_invites SET expires_at=0 WHERE team_id=?",
+    args: [team],
+  });
+  await assert.rejects(save(member, "accept", { team }));
+  await invite();
+  await save(member, "decline", { team });
+  await assert.rejects(save(member, "accept", { team }));
+  await invite();
+  await save(member, "accept", { team });
+  await assert.rejects(save(member, "accept", { team }));
+  assert.equal((await dashboardData(member)).members.length, 2);
+  assert.equal((await dashboardData(outsider)).members.length, 0);
+  for (const action of [
+    "rename",
+    "invite",
+    "remove",
+    "delete-team",
+    "transfer",
+    "claim",
+  ]) {
+    await assert.rejects(
+      save(member, action, { team, member: owner.id, name: "New" }),
+      /owner/,
+    );
+  }
+  await assert.rejects(save(owner, "leave", { team }));
+  await save(owner, "rename", { team, name: "Renamed" });
+  await save(owner, "transfer", { team, member: member.id });
+  await assert.rejects(save(owner, "delete-team", { team }));
+  await save(owner, "leave", { team });
+  assert.equal((await dashboardData(owner)).groups.length, 0);
+  await save(member, "delete-team", { team });
+  assert.equal((await dashboardData(member)).groups.length, 0);
+});
+
+function formData(fields) {
+  const form = new FormData();
+  for (const [k, v] of Object.entries(fields)) form.set(k, v);
+  return form;
+}
+
+test("admins review ownership and only current members can edit public project fields", async () => {
+  const { dashboardData, updateDashboard } =
+    await import("../lib/db/dashboard");
+  const { adminData, manage } = await import("../lib/db/admin");
+  const { setRevokeCode } = await import("../lib/db/revoke");
+  const owner = {
+    id: "creator",
+    email: "creator@example.org",
+    name: "Creator",
+  };
+  const member = { id: "helper", email: "helper@example.org", name: "Helper" };
+  const other = {
+    id: "unrelated",
+    email: "unrelated@example.org",
+    name: "Unrelated",
+  };
+  const save = (user, action, fields = {}) =>
+    updateDashboard(user, formData({ action, ...fields }));
+  const review = (action, id) => manage(formData({ action, id }));
+  const project = "sample-12";
+  await setRevokeCode(project, "secret");
+  await save(owner, "create-team", { name: "Builders" });
+  await save(other, "create-team", { name: "Competitor" });
+  const team = (await dashboardData(owner)).groups[0].id;
+  const claim = { team, project, evidence: "Proof" };
+  const fields = {
+    project,
+    name: "Edited",
+    description: "Team work",
+    category: "Housing",
+    format: "Web",
+    url: "https://example.org",
+    repos: "https://github.com/Example/Sample",
+    score: "10",
+    team: "other",
+    revoked: "1",
+  };
+  await save(owner, "claim", claim);
+  await assert.rejects(save(owner, "claim", claim));
+  await assert.rejects(save(owner, "save-project", fields));
+  await assert.rejects(save(owner, "approve-claim", claim));
+  const first = (await adminData()).claims[0];
+  assert.equal(first.email, owner.email);
+  await review("decline-claim", first.id);
+  assert.ok((await dashboardData(owner)).claims[0].declined);
+  await save(owner, "claim", claim);
+  await assert.rejects(review("approve-claim", first.id));
+  await save(other, "claim", {
+    ...claim,
+    team: (await dashboardData(other)).groups[0].id,
+  });
+  const [request, competing] = (await adminData()).claims;
+  await review("approve-claim", request.id);
+  await assert.rejects(review("approve-claim", competing.id));
+  assert.deepEqual((await adminData(project)).assigned, [team]);
+  assert.equal((await adminData(project)).project.has_code, 0);
+  await assert.rejects(save(owner, "claim", claim));
+  await assert.rejects(save(owner, "delete-team", { team }));
+  await assert.rejects(save(other, "save-project", fields));
+  assert.deepEqual((await dashboardData(other)).listings, []);
+  await save(owner, "invite", { team, email: member.email });
+  await save(member, "accept", { team });
+  assert.equal((await dashboardData(member)).listings[0].id, project);
+  await assert.rejects(
+    save(member, "save-project", { ...fields, url: "javascript:alert(1)" }),
+  );
+  await assert.rejects(
+    save(member, "save-project", {
+      ...fields,
+      repos: "https://other.example/test",
+    }),
+  );
+  await save(member, "save-project", fields);
+  const edited = await getProject(project);
+  assert.equal(edited.name, fields.name);
+  assert.equal(edited.score, 5);
+  assert.equal(edited.repos[0].stars, 42);
+  assert.equal(edited.claimed, true);
+  await save(owner, "remove", { team, member: member.id });
+  await assert.rejects(save(member, "save-project", fields));
+  assert.deepEqual((await dashboardData(member)).listings, []);
+  await review("hide", project);
+  await assert.rejects(save(owner, "save-project", fields));
+  assert.deepEqual((await db.execute("PRAGMA foreign_key_check")).rows, []);
+});
+
+test("dashboard actions require a verified Clerk identity and ignore submitted user IDs", async () => {
+  const { submit } = await import("../app/dashboard/actions");
+  const { dashboardUser } = await import("../app/dashboard/access");
+  await db.executeMultiple(`
+    INSERT INTO users VALUES ('user_target');
+    INSERT INTO teams VALUES ('target','Target');
+    INSERT INTO team_members(team_id,user_id,owner) VALUES ('target','user_target',1);`);
+  const form = formData({
+    action: "rename",
+    team: "target",
+    name: "Blocked",
+    id: "user_target",
+    user_id: "user_target",
+  });
+  try {
+    primary = null;
+    assert.match(await submit(form), /verified email/);
+    primary = {
+      emailAddress: "User@Example.org",
+      verification: { status: "unverified" },
+    };
+    assert.match(await submit(form), /verified email/);
+    primary.verification.status = "verified";
+    assert.equal((await dashboardUser()).email, "user@example.org");
+    assert.match(await submit(form), /not a member/);
+  } finally {
+    primary = null;
   }
 });

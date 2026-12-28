@@ -1,0 +1,81 @@
+import { expect, test } from "@playwright/test";
+
+test("only unclaimed listings offer a claim, which requires sign-in", async ({
+  page,
+}) => {
+  await page.goto("/projects/sample-2");
+  await expect(page.getByRole("link", { name: "Claim Project" })).toHaveCount(
+    0,
+  );
+  await page.goto("/projects/sample-1");
+  await page.getByRole("link", { name: "Claim Project" }).click();
+  await expect(page).toHaveURL(/\/dashboard\?claim=sample-1$/);
+  await expect(page.getByText(/Sign in with a verified email/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Submit Claim" })).toHaveCount(
+    0,
+  );
+});
+
+test("guests cannot open management pages or read private data", async ({
+  request,
+}) => {
+  for (const path of [
+    "/dashboard",
+    "/dashboard?team=sample-team",
+    "/dashboard?edit=sample-2",
+    "/admin?tab=claims",
+  ]) {
+    const response = await request.get(path);
+    expect(response.headers()["x-frame-options"]).toBe("DENY");
+    expect(response.headers()["cache-control"]).toContain("no-store");
+    const html = await response.text();
+    expect(html).not.toContain("Sample Team");
+    expect(html).not.toContain("Sample 02");
+  }
+});
+
+test("a verified user can claim, review and edit a listing with the test admin account", async ({
+  page,
+}) => {
+  const email = process.env.CLERK_ADMIN_TEST_EMAIL;
+  test.skip(!email, "Requires the development Clerk test admin");
+  test.setTimeout(150000);
+  const check = expect.configure({ timeout: 25000 });
+  expect(email).toMatch(/\+clerk_test@/);
+  await page.goto("/dashboard?claim=sample-9");
+  await page.getByRole("button", { name: "Sign In To Continue" }).click();
+  await page.getByLabel("Email address").fill(email!);
+  await page.getByRole("button", { name: /^Continue$/i }).click();
+  await page
+    .locator('input[autocomplete="one-time-code"]')
+    .first()
+    .pressSequentially("424242");
+  await expect(page.locator(".cl-userButtonTrigger")).toBeVisible({
+    timeout: 20000,
+  });
+  await page.getByLabel("Team Name").fill("Sample Owners");
+  await page.getByRole("button", { name: "Create Team" }).click();
+  await page.getByLabel("Proof Of Ownership").fill("Example evidence");
+  await page.getByRole("button", { name: "Submit Claim" }).click();
+  await check(page.getByText(/Pending Review/)).toBeVisible();
+  await page.goto("/admin?tab=claims");
+  await page.getByRole("button", { name: "Approve Claim" }).click();
+  await check(page.getByText("No claims to review.")).toBeVisible();
+  await page.locator(".cl-userButtonTrigger").click();
+  await page.getByText("My Dashboard", { exact: true }).click();
+  await page.getByRole("link", { name: /Sample Owners/ }).click();
+  await page.getByLabel("Email Address").fill("teammate@example.org");
+  await page.getByRole("button", { name: "Invite Member" }).click();
+  await check(page.getByText("teammate@example.org")).toBeVisible();
+  await page.getByRole("button", { name: "Cancel Invitation" }).click();
+  await check(page.getByText("teammate@example.org")).toHaveCount(0);
+  await page.getByRole("link", { name: "My Dashboard" }).click();
+  await page.getByRole("link", { name: "Edit Project" }).click();
+  await page.getByLabel("Description").fill("Updated by the team");
+  await page.getByRole("button", { name: "Save Changes" }).click();
+  await check(
+    page.getByRole("heading", { name: "My Dashboard" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Sample 09" }).click();
+  await check(page.getByText("Updated by the team")).toBeVisible();
+});
