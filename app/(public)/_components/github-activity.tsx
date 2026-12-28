@@ -1,13 +1,14 @@
 import Link from "next/link";
-import { Star } from "lucide-react";
+import { ArrowUpRight, GitCommitHorizontal, Star } from "lucide-react";
 import { ProjectMark } from "@/components/projects/cards/project-mark";
-import { CommitDate } from "@/components/projects/commit-date";
+import { ExternalLink } from "@/components/shared/navigation/external-link";
 import {
   lastCommitFirst,
   mostStarsFirst,
 } from "@/components/projects/project-order";
 import type { Summary } from "@/lib/services/projects";
 import { ListHeading } from "./list-heading";
+import { RelativeDate } from "./relative-date";
 
 export function GitHubActivity({ projects }: { projects: Summary[] }) {
   const updates = projects
@@ -25,20 +26,44 @@ export function GitHubActivity({ projects }: { projects: Summary[] }) {
         <ListHeading title="Recently Updated" sort="Recently updated" />
         <ol className="divide-y">
           {updates.map((p) => (
-            <li key={p.id}>
-              <Link
-                href={"/projects/" + p.id}
-                prefetch={false}
-                className="flex items-center gap-3 py-3.5 hover:text-primary"
-              >
-                <ProjectMark p={p} />
-                <div className="min-w-0 flex-1">
-                  <h3 className="mb-1 text-[15px] font-semibold tracking-tight wrap-anywhere">
+            <li key={p.id} className="relative flex items-center gap-3 py-3.5">
+              <ProjectMark p={p} />
+              <div className="min-w-0 flex-1">
+                <h3 className="text-[15px]/5 font-semibold tracking-tight wrap-anywhere">
+                  <Link
+                    href={"/projects/" + p.id}
+                    prefetch={false}
+                    className="stretched-link after:absolute after:inset-0 hover:text-primary"
+                  >
                     {p.name}
-                  </h3>
-                  {p.latestCommit && <CommitDate commit={p.latestCommit} />}
-                </div>
-              </Link>
+                  </Link>
+                </h3>
+                {p.latestCommit && (
+                  <div className="flex items-center justify-between gap-2 text-xs/5">
+                    <ExternalLink
+                      href={"https://github.com/" + p.latestCommit.repo}
+                      title={p.latestCommit.repo}
+                      className="relative z-10 flex min-w-0 items-center gap-1 text-muted-foreground hover:text-primary hover:underline"
+                    >
+                      <GitCommitHorizontal
+                        size={16}
+                        aria-hidden
+                        className="shrink-0 text-primary"
+                      />
+                      <span className="sr-only">Latest GitHub Commit To </span>
+                      <span className="truncate">{p.latestCommit.repo}</span>
+                      <ArrowUpRight
+                        size={13}
+                        aria-hidden
+                        className="shrink-0"
+                      />
+                    </ExternalLink>
+                    <RelativeDate
+                      value={new Date(p.latestCommit.timestamp).toISOString()}
+                    />
+                  </div>
+                )}
+              </div>
             </li>
           ))}
         </ol>

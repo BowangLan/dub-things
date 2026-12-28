@@ -61,7 +61,33 @@ test("commit activity uses the latest dated repo per project independently of li
     "datetime",
     "2026-02-12T16:00:00.000Z",
   );
-  await expect(updated).toContainText("example/api");
+  await expect(recent.locator("time").first()).toHaveAttribute(
+    "datetime",
+    "2026-04-01",
+  );
+  for (const section of [recent, updated]) {
+    for (const time of await section.locator("time").all()) {
+      await expect(time).toHaveText(
+        /ago$|^(today|yesterday|last |this |just now|in |next |tomorrow)/,
+      );
+    }
+  }
+  const repo = updated.getByRole("link", { name: /example\/api/ });
+  const url = "https://github.com/example/api";
+  await expect(repo).toHaveAttribute("href", url);
+  await expect(repo).toHaveAttribute("target", "_blank");
+  await page
+    .context()
+    .route(url, (route) => route.fulfill({ body: "Repository" }));
+  const popup = page.waitForEvent("popup");
+  await repo.click();
+  const github = await popup;
+  await expect(github).toHaveURL(url);
+  await github.close();
+  await expect(page).toHaveURL("/");
+  await expect(
+    updated.getByRole("link", { name: "Sample 03" }),
+  ).toHaveAttribute("href", "/projects/sample-3");
   await updated.getByRole("link", { name: "Recently Updated" }).click();
   await expect(page.getByRole("article").first()).toContainText("example/api");
   await expect(page.locator("article h3").first()).toHaveText("Sample 03");

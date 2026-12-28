@@ -3,13 +3,7 @@ import { ProjectMark } from "@/components/projects/cards/project-mark";
 import { newestFirst } from "@/components/projects/project-order";
 import type { Summary } from "@/lib/services/projects";
 import { ListHeading } from "./list-heading";
-
-const date = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-  timeZone: "UTC",
-});
+import { RelativeDate } from "./relative-date";
 
 export function RecentProjects({ projects }: { projects: Summary[] }) {
   const recent = [...projects].sort(newestFirst).slice(0, 5);
@@ -22,25 +16,17 @@ export function RecentProjects({ projects }: { projects: Summary[] }) {
             key={p.id}
             href={"/projects/" + p.id}
             prefetch={false}
-            className="group flex items-start gap-3 py-4"
+            className="group flex items-start gap-3 py-3.5"
           >
             <ProjectMark p={p} />
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline justify-between gap-2">
-                <h3 className="font-semibold tracking-tight wrap-anywhere group-hover:text-primary">
+                <h3 className="text-[15px]/5 font-semibold tracking-tight wrap-anywhere group-hover:text-primary">
                   {p.name}
                 </h3>
-                <time
-                  dateTime={p.date_shown}
-                  className="shrink-0 text-xs text-muted-foreground"
-                >
-                  {p.date_shown.length === 10 &&
-                  Number.isFinite(Date.parse(p.date_shown))
-                    ? date.format(Date.parse(p.date_shown))
-                    : p.date_shown}
-                </time>
+                <RelativeDate value={p.date_shown} />
               </div>
-              <p className="mt-1 text-sm/5.5 wrap-anywhere text-description">
+              <p className="text-sm/5 wrap-anywhere text-description">
                 {p.description}
               </p>
             </div>
