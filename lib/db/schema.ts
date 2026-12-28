@@ -202,6 +202,23 @@ export const teamInvites = sqliteTable(
   ],
 );
 
+export const revokeRequests = sqliteTable(
+  "revoke_requests",
+  {
+    id: text().primaryKey(),
+    project_id: text()
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    email: text().notNull(),
+    name: text().notNull(),
+    additional_info: text().notNull(),
+    created_at: integer()
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (t) => [unique().on(t.project_id, t.email)],
+);
+
 export const projectClaims = sqliteTable(
   "project_claims",
   {

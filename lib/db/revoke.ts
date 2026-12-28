@@ -1,7 +1,8 @@
 import { and, eq, isNotNull } from "drizzle-orm";
 import { orm } from "./client";
 import { unclaimed } from "./directory";
-import { projects } from "./schema";
+import { z } from "zod";
+import { projects, revokeRequests } from "./schema";
 
 function eligible(id: string) {
   return and(
@@ -12,16 +13,84 @@ function eligible(id: string) {
   );
 }
 
+function hashCode(code: string) {
+  return Bun.password.hash(code, {
+    algorithm: "argon2id",
+    memoryCost: 32768,
+    timeCost: 3,
+  });
+}
+
+const requestFields = z.object({
+  name: z.string().trim().min(1).max(120),
+  email: z.string().trim().max(254).toLowerCase().pipe(z.email()),
+  additional_info: z.string().trim().max(2000),
+});
+
+export async function requestRevoke(projectId: string, form: FormData) {
+  const fields = requestFields.safeParse({
+    name: form.get("name"),
+    email: form.get("email"),
+    additional_info: form.get("additional_info") ?? "",
+  });
+  if (!fields.success)
+    return {
+      error:
+        "Check your name and email and keep additional information to 2,000 characters or fewer.",
+    };
+
+  return orm().transaction(async (tx) => {
+    const project = await tx
+      .select({ id: projects.id })
+      .from(projects)
+      .where(eligible(projectId))
+      .get();
+    if (!project)
+      return { error: "This project is no longer available for removal." };
+    // Never reveal whether someone has already requested removal at this address.
+    await tx
+      .insert(revokeRequests)
+      .values({
+        id: crypto.randomUUID(),
+        project_id: project.id,
+        ...fields.data,
+      })
+      .onConflictDoNothing();
+    return { success: true };
+  });
+}
+
+export async function resolveRevokeRequest(id: string, code: string | null) {
+  const hash = code === null ? null : await hashCode(code);
+  return orm().transaction(async (tx) => {
+    const request = await tx
+      .select()
+      .from(revokeRequests)
+      .where(eq(revokeRequests.id, id))
+      .get();
+    if (!request) return false;
+    if (hash === null) {
+      await tx.delete(revokeRequests).where(eq(revokeRequests.id, id));
+      return true;
+    }
+    const project = await tx
+      .update(projects)
+      .set({ revoke_code_hash: hash })
+      .where(eligible(request.project_id))
+      .returning({ id: projects.id })
+      .get();
+    if (!project) return false;
+    // Only one code can be active. Close competing requests in the same transaction.
+    await tx
+      .delete(revokeRequests)
+      .where(eq(revokeRequests.project_id, project.id));
+    return true;
+  });
+}
+
 export async function setRevokeCode(id: string, code: string | null) {
   if (code !== null && (!code.trim() || code.length > 256)) return false;
-  const hash =
-    code === null
-      ? null
-      : await Bun.password.hash(code, {
-          algorithm: "argon2id",
-          memoryCost: 32768,
-          timeCost: 3,
-        });
+  const hash = code === null ? null : await hashCode(code);
   const db = orm();
   return (
     (await db
@@ -45,12 +114,15 @@ export async function revokeProject(id: string, code: string) {
   )?.hash;
   if (!hash || !(await Bun.password.verify(code, hash))) return false;
   // A team may have claimed the project or the code may have changed during verification.
-  return (
-    (await db
+  return db.transaction(async (tx) => {
+    const project = await tx
       .update(projects)
       .set({ revoked: true, revoke_code_hash: null })
       .where(and(eligible(id), eq(projects.revoke_code_hash, hash)))
       .returning({ id: projects.id })
-      .get()) !== undefined
-  );
+      .get();
+    if (!project) return false;
+    await tx.delete(revokeRequests).where(eq(revokeRequests.project_id, id));
+    return true;
+  });
 }

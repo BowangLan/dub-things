@@ -4,7 +4,33 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { adminAccess } from "./access";
 import { manage, Invalid } from "@/lib/db/admin";
-import { setRevokeCode } from "@/lib/db/revoke";
+import { resolveRevokeRequest, setRevokeCode } from "@/lib/db/revoke";
+
+function generateCode() {
+  return randomBytes(4).toString("hex");
+}
+
+export async function reviewRevokeRequest(
+  id: string,
+  decision: "accept" | "decline",
+) {
+  if (!(await adminAccess()))
+    return { error: "Administrator access required." };
+  if (typeof id !== "string" || !["accept", "decline"].includes(decision))
+    return { error: "Invalid revoke request." };
+  const code = decision === "accept" ? generateCode() : null;
+  try {
+    if (!(await resolveRevokeRequest(id, code)))
+      return {
+        error:
+          "This request is no longer available. Refresh to check the queue.",
+      };
+  } catch {
+    return { error: "Could not review the request. Please try again." };
+  }
+  revalidatePath("/admin");
+  return { code };
+}
 
 export async function updateRevokeCode(
   id: string,
@@ -15,7 +41,7 @@ export async function updateRevokeCode(
   if (typeof id !== "string" || !["generate", "clear"].includes(action))
     return { error: "Invalid revoke code request." };
 
-  const code = action === "generate" ? randomBytes(4).toString("hex") : null;
+  const code = action === "generate" ? generateCode() : null;
   try {
     if (!(await setRevokeCode(id, code)))
       return {

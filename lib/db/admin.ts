@@ -12,6 +12,7 @@ import type {
   people,
   links,
   projectSubmissions,
+  revokeRequests,
 } from "./schema";
 
 type Raw<T> = Omit<T, "platforms"> & { platforms: string };
@@ -34,6 +35,7 @@ export async function adminData(id?: string, includeMembers = false) {
     linksResult,
     assignedResult,
     claimsResult,
+    revokeResult,
     submissionsResult,
     usersResult,
   ] = await database().batch(
@@ -58,6 +60,9 @@ export async function adminData(id?: string, includeMembers = false) {
         JOIN teams t ON c.team_id=t.id JOIN projects p ON p.id=c.project_id
         WHERE NOT c.declined AND NOT p.revoked AND p.source_order IS NOT NULL
         AND NOT EXISTS (SELECT 1 FROM project_teams WHERE project_id=p.id) ORDER BY c.rowid`,
+      `SELECT r.*,p.name AS project FROM revoke_requests r JOIN projects p ON p.id=r.project_id
+        WHERE NOT p.revoked AND p.source_order IS NOT NULL
+        AND NOT EXISTS (SELECT 1 FROM project_teams WHERE project_id=p.id) ORDER BY r.rowid`,
       `SELECT s.*,t.name AS team FROM project_submissions s LEFT JOIN teams t ON s.team_id=t.id WHERE NOT s.declined ORDER BY s.rowid`,
       ...(includeMembers ? ["SELECT id FROM users ORDER BY id"] : []),
     ],
@@ -82,6 +87,9 @@ export async function adminData(id?: string, includeMembers = false) {
       email: string;
       evidence: string;
     }>(claimsResult),
+    revokeRequests: records<
+      typeof revokeRequests.$inferSelect & { project: string }
+    >(revokeResult),
     submissions: records<
       Raw<typeof projectSubmissions.$inferSelect> & { team: string | null }
     >(submissionsResult).map(decodePlatforms),
@@ -262,6 +270,7 @@ export async function manage(
           claim.project_id,
         );
         run("DELETE FROM project_claims WHERE project_id=?", claim.project_id);
+        run("DELETE FROM revoke_requests WHERE project_id=?", claim.project_id);
       } else run("UPDATE project_claims SET declined=1 WHERE id=?", id);
       return "/admin?tab=claims";
     }
@@ -301,6 +310,7 @@ export async function manage(
     else check(existing, "Project no longer exists.");
     if (action === "hide" || action === "restore") {
       run("DELETE FROM project_claims WHERE project_id=?", id);
+      run("DELETE FROM revoke_requests WHERE project_id=?", id);
       run(
         "UPDATE projects SET revoked=?,revoke_code_hash=NULL WHERE id=?",
         Number(action === "hide"),
@@ -364,6 +374,7 @@ export async function manage(
     const teams = form.getAll("team");
     if (teams.length) {
       run("DELETE FROM project_claims WHERE project_id=?", id);
+      run("DELETE FROM revoke_requests WHERE project_id=?", id);
       run("UPDATE projects SET revoke_code_hash=NULL WHERE id=?", id);
       for (const team of teams)
         run("INSERT INTO project_teams VALUES (?,?)", id, String(team));

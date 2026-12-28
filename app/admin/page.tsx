@@ -8,6 +8,7 @@ import { ChevronRight, Plus } from "lucide-react";
 import { CategoryTag } from "@/components/projects/categories/category-tag";
 import { ProjectEditor } from "@/components/admin/panels/project-editor";
 import { Submissions } from "@/components/admin/panels/submissions";
+import { RevokeRequests } from "@/components/admin/panels/revoke-requests";
 import { Claims } from "@/components/admin/panels/claims";
 import { Teams } from "@/components/admin/panels/teams";
 import { Button } from "@/components/ui/controls/button";
@@ -78,6 +79,10 @@ export default async function Page({
           ["Featured Projects", "featured"],
           ["Teams & Users", "teams"],
           [`Claims (${data.claims.length})`, "claims"],
+          [
+            `Revoke Requests (${data.revokeRequests.length})`,
+            "revoke-requests",
+          ],
           [`Submissions (${data.submissions.length})`, "submissions"],
         ].map(([label, key]) => (
           <Link
@@ -105,6 +110,8 @@ export default async function Page({
         <Teams data={data} />
       ) : tab === "claims" ? (
         <Claims claims={data.claims} />
+      ) : tab === "revoke-requests" ? (
+        <RevokeRequests requests={data.revokeRequests} />
       ) : tab === "submissions" ? (
         <Submissions submissions={data.submissions} />
       ) : (

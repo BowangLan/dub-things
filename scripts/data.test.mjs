@@ -292,7 +292,8 @@ test("admin views and actions deny guests, unverified admins and verified non-ad
   process.env.ADMIN_EMAILS = "owner@example.org";
   try {
     const { default: Page } = await import("../app/admin/page");
-    const { submit, updateRevokeCode } = await import("../app/admin/actions");
+    const { submit, updateRevokeCode, reviewRevokeRequest } =
+      await import("../app/admin/actions");
     for (const identity of [
       null,
       {
@@ -309,6 +310,11 @@ test("admin views and actions deny guests, unverified admins and verified non-ad
       expect(await save({ deny: "invalid" })).toBe(
         "Administrator access required.",
       );
+      for (const decision of ["accept", "decline"]) {
+        expect(await reviewRevokeRequest("test", decision)).toEqual({
+          error: "Administrator access required.",
+        });
+      }
       for (const action of ["generate", "clear"]) {
         expect(await updateRevokeCode("sample-4", action)).toEqual({
           error: "Administrator access required.",
@@ -320,6 +326,7 @@ test("admin views and actions deny guests, unverified admins and verified non-ad
         { tab: "teams" },
         { tab: "featured" },
         { tab: "claims" },
+        { tab: "revoke-requests" },
         { create: "1" },
       ]) {
         const result = await Page({ searchParams: Promise.resolve(params) });
@@ -350,6 +357,67 @@ test("admin views and actions deny guests, unverified admins and verified non-ad
   } finally {
     read.mockRestore();
     write.mockRestore();
+    if (previous === undefined) delete process.env.ADMIN_EMAILS;
+    else process.env.ADMIN_EMAILS = previous;
+  }
+});
+
+test("public removal requests require admin review and a one-time project code", async () => {
+  const { requestRevoke, revokeProject } = await import("../lib/db/revoke");
+  const { reviewRevokeRequest } = await import("../app/admin/actions");
+  const { adminData, manage } = await import("../lib/db/admin");
+  const cache = await import("next/cache");
+  const refresh = spyOn(cache, "revalidatePath").mockImplementation(() => {});
+  const previous = process.env.ADMIN_EMAILS;
+  process.env.ADMIN_EMAILS = "owner@example.org";
+  primary = {
+    emailAddress: "owner@example.org",
+    verification: { status: "verified" },
+  };
+  const id = "sample-39";
+  const form = new FormData();
+  const requests = async () =>
+    (await adminData()).revokeRequests.filter((r) => r.project_id === id);
+  try {
+    form.set("name", " Builder ");
+    form.set("email", "bad address");
+    assert.ok((await requestRevoke(id, form)).error);
+    form.set("email", "Builder@example.org");
+    form.set("additional_info", " Retired ");
+    assert.ok((await requestRevoke("missing", form)).error);
+    assert.ok((await requestRevoke(id, form)).success);
+    form.set("email", "builder@example.org");
+    assert.ok((await requestRevoke(id, form)).success);
+    const rows = await requests();
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].name, "Builder");
+    assert.equal(rows[0].additional_info, "Retired");
+    assert.equal(rows[0].email, "builder@example.org");
+    assert.equal((await getProject(id)).canRevoke, false);
+    assert.deepEqual(await reviewRevokeRequest(rows[0].id, "decline"), {
+      code: null,
+    });
+    assert.equal((await requests()).length, 0);
+    assert.ok((await reviewRevokeRequest(rows[0].id, "accept")).error);
+    await requestRevoke(id, form);
+    form.set("email", "other@example.org");
+    await requestRevoke(id, form);
+    const [first, other] = await requests();
+    const { code } = await reviewRevokeRequest(first.id, "accept");
+    assert.match(code, /^[0-9a-f]{8}$/);
+    assert.equal((await requests()).length, 0);
+    assert.ok((await reviewRevokeRequest(other.id, "accept")).error);
+    assert.equal((await getProject(id)).canRevoke, true);
+    assert.equal(await revokeProject("sample-40", code), false);
+    assert.equal(await revokeProject(id, code), true);
+    assert.equal(await revokeProject(id, code), false);
+    assert.ok((await requestRevoke(id, form)).error);
+    form.set("action", "restore");
+    form.set("id", id);
+    await manage(form);
+  } finally {
+    refresh.mockRestore();
+    primary = null;
     if (previous === undefined) delete process.env.ADMIN_EMAILS;
     else process.env.ADMIN_EMAILS = previous;
   }

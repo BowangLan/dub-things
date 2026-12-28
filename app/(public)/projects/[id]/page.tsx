@@ -5,9 +5,7 @@ import { ProjectBuilders } from "./project-builders";
 import { ResourceLinks } from "@/components/shared/details/resource-links";
 import { cn, displayLabel } from "@/lib/utils";
 import { connection } from "next/server";
-import { revalidatePath } from "next/cache";
-import { revokeProject } from "@/lib/db/revoke";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { Link } from "@/components/shared/navigation/link";
 import { BackButton } from "@/components/shared/navigation/back-button";
 import { CalendarDays } from "lucide-react";
@@ -20,12 +18,10 @@ import {
 } from "@/lib/seo";
 import { getProject } from "@/lib/services/projects";
 import { AnimatedProjectMark } from "@/components/projects/cards/animated-project-mark";
-import { Input } from "@/components/ui/controls/input";
-import { RevokeButton } from "./revoke-button";
+import { revokePath } from "@/lib/revoke-path";
 
 type Props = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ failed?: string }>;
 };
 
 async function projectFor({ params }: Props) {
@@ -40,17 +36,7 @@ export async function generateMetadata(props: Props) {
 }
 export default async function ProjectPage(props: Props) {
   const p = await projectFor(props);
-  const { failed } = await props.searchParams;
   const id = p.id;
-  async function revoke(form: FormData) {
-    "use server";
-    const code = form.get("code");
-    if (typeof code !== "string" || !(await revokeProject(id, code))) {
-      redirect(`/projects/${id}?failed=1#revoke`);
-    }
-    revalidatePath("/", "layout");
-    redirect("/projects");
-  }
   const destinations = new Set([p.url, ...p.repos.map(({ url }) => url)]);
   const profiles = p.links.filter(
     (link) => link.kind === "profile" && !destinations.has(link.url),
@@ -161,44 +147,14 @@ export default async function ProjectPage(props: Props) {
               >
                 Claim Project
               </Link>
-            </p>
-          )}
-          {p.canRevoke && (
-            <details
-              id="revoke"
-              open={failed === "1"}
-              className="mt-8 border-t pt-5 text-sm"
-            >
-              <summary className="cursor-pointer">
-                Take Down This Project
-              </summary>
-              <p className="mt-3 text-muted-foreground">
-                Anyone with the revoke code can remove this unclaimed project
-                from the directory.
-              </p>
-              <form
-                action={revoke}
-                className="mt-3 flex flex-wrap items-center gap-3"
+              {" · "}
+              <Link
+                className="font-medium text-primary hover:underline"
+                href={revokePath(id, "request")}
               >
-                <label>
-                  Revoke code{" "}
-                  <Input
-                    className="mt-1.5"
-                    type="password"
-                    name="code"
-                    required
-                    maxLength={256}
-                    autoComplete="off"
-                  />
-                </label>
-                <RevokeButton />
-              </form>
-              {failed === "1" && (
-                <p role="alert" className="text-destructive">
-                  Couldn’t take down this project. Check the code and try again.
-                </p>
-              )}
-            </details>
+                Request Removal
+              </Link>
+            </p>
           )}
         </div>
       </div>
