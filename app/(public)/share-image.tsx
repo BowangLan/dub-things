@@ -10,7 +10,7 @@ const icon = readFile(join(process.cwd(), "app/icon.svg"), "base64");
 export async function shareImage(
   title: string,
   subtitle: string,
-  headline = "dub-things",
+  headline = "Dub Things",
 ) {
   return new ImageResponse(
     <div
