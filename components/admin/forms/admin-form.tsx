@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { submit } from "@/app/admin/actions";
 import { Button } from "@/components/ui/controls/button";
@@ -9,12 +10,14 @@ export function AdminForm({
   label,
   children,
   danger = false,
+  sticky = false,
 }: {
   action: string;
   id?: string;
   label: string;
   children?: React.ReactNode;
-  danger?: boolean;
+  danger?: boolean | string;
+  sticky?: boolean;
 }) {
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
@@ -27,30 +30,46 @@ export function AdminForm({
         if (
           danger &&
           !window.confirm(
-            label +
-              "? This action also removes associated memberships or links.",
+            typeof danger === "string"
+              ? danger
+              : label +
+                  "? This action also removes associated memberships or links.",
           )
         )
           return;
         const form = new FormData(event.currentTarget);
-        const secret = event.currentTarget.querySelector<HTMLInputElement>(
-          "input[type=password]",
-        );
-        if (secret) secret.value = "";
         form.set("action", action);
         if (id) form.set("id", id);
         start(async () => setError(await submit(form)));
       }}
     >
       {children}
-      {error && (
-        <p role="alert" className="text-destructive">
-          {error}
-        </p>
-      )}
-      <Button disabled={pending} variant={danger ? "destructive" : "default"}>
-        {pending ? "Saving…" : label}
-      </Button>
+      <div
+        className={
+          sticky
+            ? "sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-3 border-t bg-background py-3"
+            : "space-y-3"
+        }
+      >
+        {error && (
+          <p role="alert" className="mr-auto text-destructive">
+            {error}
+          </p>
+        )}
+        {sticky && (
+          <Button asChild variant="ghost" size="lg">
+            <Link href="/admin">Cancel</Link>
+          </Button>
+        )}
+        <Button
+          type="submit"
+          disabled={pending}
+          variant={danger ? "destructive" : "default"}
+          className={sticky ? "h-10 px-5 text-sm" : undefined}
+        >
+          {pending ? "Saving…" : label}
+        </Button>
+      </div>
     </form>
   );
 }

@@ -17,7 +17,10 @@ test("signed-out visitors cannot see admin data", async ({ page }) => {
   }
 });
 
-test("verified Clerk test admin can open a project", async ({ page }) => {
+test("admin generates a revoke code independently of project edits", async ({
+  page,
+}) => {
+  test.setTimeout(150000);
   const email = process.env.CLERK_ADMIN_TEST_EMAIL;
   test.skip(!email, "Requires a development admin account");
   expect(email).toMatch(/\+clerk_test@/);
@@ -33,8 +36,50 @@ test("verified Clerk test admin can open a project", async ({ page }) => {
     timeout: 15000,
   });
   await page.goto("/admin");
-  await page.getByRole("link", { name: /Sample 01/ }).click();
+  await page.getByRole("link", { name: /Sample 40/ }).click();
   await expect(
     page.getByRole("button", { name: "Save Changes" }),
   ).toBeVisible();
+  const name = page.getByLabel("Name", { exact: true });
+  const generate = page.getByRole("button", { name: "Generate Revoke Code" });
+  const code = page.locator("main code");
+  await expect(page.locator('input[name="code"]')).toHaveCount(0);
+  const team = page.getByRole("checkbox", { name: /Sample Team/ });
+  await team.check();
+  await expect(generate).toBeHidden();
+  await team.uncheck();
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect(generate).toBeInViewport();
+  await name.fill("Unsaved Name");
+  await generate.click();
+  await expect(code).toHaveText(/^[0-9a-f]{8}$/);
+  await expect(name).toHaveValue("Unsaved Name");
+  const first = await code.innerText();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.reload();
+  await expect(name).toHaveValue("Sample 40");
+  await expect(code).toHaveCount(0);
+  await expect(page.getByText("A code is active.")).toBeVisible();
+  await generate.click();
+  await expect(code).toHaveText(/^[0-9a-f]{8}$/);
+  const current = await code.innerText();
+  await page.goto("/projects/sample-40");
+  await page.getByText("Take Down This Project").click();
+  const takeDown = page.getByRole("button", { name: "Take Down Project" });
+  await page.getByLabel("Revoke Code").fill(first);
+  await takeDown.click();
+  await expect(page.getByText(/Couldn’t take down/)).toBeVisible();
+  await page.getByLabel("Revoke Code").fill(current);
+  await takeDown.click();
+  await expect(page).not.toHaveURL(/projects\/sample-40/, { timeout: 30000 });
+  await page.goto("/admin?edit=sample-40");
+  await expect(
+    page.getByRole("button", { name: "Restore Project" }),
+  ).toBeVisible();
+  await expect(generate).toHaveCount(0);
+  await page.getByRole("button", { name: "Restore Project" }).click();
+  await expect(generate).toBeVisible();
+  await page.goto("/admin?edit=sample-2");
+  await expect(page.getByText("Claimed", { exact: true })).toBeVisible();
+  await expect(generate).toHaveCount(0);
 });

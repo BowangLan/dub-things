@@ -38,6 +38,10 @@ export default async function Page({
   if (Array.isArray(edit) || Array.isArray(q)) notFound();
   const data = await adminData(edit, tab === "teams" && !edit && !create);
   if (edit && !data.project) notFound();
+  if (edit || create)
+    return (
+      <ProjectEditor key={edit ?? "new!"} data={data} saved={saved === "1"} />
+    );
   const rows = data.rows.filter(
     (r) =>
       [r.name, r.id, r.credits, r.category, r.team_names]
@@ -90,11 +94,7 @@ export default async function Page({
           Changes saved.
         </p>
       )}
-      {edit || create ? (
-        <div className="mx-auto max-w-3xl space-y-6" key={edit ?? "new!"}>
-          <ProjectEditor data={data} />
-        </div>
-      ) : tab === "teams" ? (
+      {tab === "teams" ? (
         <Teams data={data} />
       ) : tab === "claims" ? (
         <Claims claims={data.claims} />

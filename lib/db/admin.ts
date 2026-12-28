@@ -106,23 +106,13 @@ export async function manage(
   if (restricted)
     check(
       ["create", "save", "hide", "restore", "delete"].includes(action) &&
-        !form.has("team") &&
-        !form.has("code") &&
-        !form.has("clear"),
+        !form.has("team"),
       "Only unclaimed project changes are allowed.",
     );
-  const code = String(form.get("code") ?? "");
   check(
-    !code || (code.trim() && code.length <= 256),
-    "Enter a code of 1–256 characters.",
+    !form.has("code") && !form.has("clear"),
+    "Manage revoke codes separately from project edits.",
   );
-  const hash = code
-    ? await Bun.password.hash(code, {
-        algorithm: "argon2id",
-        memoryCost: 32768,
-        timeCost: 3,
-      })
-    : null;
   return edit(async (getRow, run) => {
     if (action === "user" || action === "remove-user") {
       if (action === "user") run("INSERT INTO users VALUES (?)", id);
@@ -308,15 +298,12 @@ export async function manage(
       order,
     );
     const teams = form.getAll("team");
-    check(
-      !hash || (!teams.length && !existing?.revoked),
-      "Only visible, unclaimed projects accept a code.",
-    );
-    if (teams.length) run("DELETE FROM project_claims WHERE project_id=?", id);
-    for (const team of teams)
-      run("INSERT INTO project_teams VALUES (?,?)", id, String(team));
-    if (hash || teams.length || form.has("clear"))
-      run("UPDATE projects SET revoke_code_hash=? WHERE id=?", hash, id);
+    if (teams.length) {
+      run("DELETE FROM project_claims WHERE project_id=?", id);
+      run("UPDATE projects SET revoke_code_hash=NULL WHERE id=?", id);
+      for (const team of teams)
+        run("INSERT INTO project_teams VALUES (?,?)", id, String(team));
+    }
     for (const line of lines("builders")) {
       const [key, name] = line.split("|").map((s) => s.trim());
       check(key && name, "Use builder ID | name.");

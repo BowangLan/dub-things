@@ -125,7 +125,9 @@ Verify each relationship independently. A project credit alone does not establis
 
 Use Clerk user IDs in `users.id`. Public builder credits in `people` are independent of accounts. Link users to teams through `team_members` and projects to teams through `project_teams`. Any team link makes a project claimed.
 
-To set or rotate an unclaimed project's code, copy the ID from its URL and pipe the code to the script. For example, in Bash or Zsh run
+Open a published, unclaimed project in **Directory Admin** and select **Generate Revoke Code**. Copy the eight-character hexadecimal code before leaving the page. It takes effect immediately and replaces any previous code. **Clear Code** disables it without taking down the listing.
+
+To set a custom code from the command line, copy the ID from the project URL and pipe the code to the script. For example, in Bash or Zsh run
 
 ```sh
 read -rs code
@@ -133,7 +135,7 @@ printf '%s' "$code" | bun scripts/set-revoke-code.ts example-project
 unset code
 ```
 
-Use a long, random code unique to the project. Only its Argon2id hash is stored. Anyone with the code can open **Take down this project** on the project page without signing in. A successful submission sets `projects.revoked` to true and clears the code. This hides the listing from the site.
+Use a long, random value for custom codes. Only the Argon2id hash is stored. Anyone with the code can open **Take Down This Project** on the project page without signing in. A successful submission sets `projects.revoked` to true and clears the code. This hides the listing from the site.
 
 The directory supports many-to-many relationships between projects and people through project_people and between projects and GitHub repositories through project_repositories. Separate links retain source, profile and unavailable-code URLs. Only HTTPS links are accepted.
 

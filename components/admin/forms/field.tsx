@@ -8,6 +8,9 @@ export function Field({
   multi = false,
   required = false,
   type = "text",
+  hint,
+  min,
+  max,
 }: {
   name: string;
   label: string;
@@ -15,6 +18,9 @@ export function Field({
   multi?: boolean;
   required?: boolean;
   type?: string;
+  hint?: string;
+  min?: number;
+  max?: number;
 }) {
   const props = {
     name,
@@ -25,15 +31,15 @@ export function Field({
   return (
     <label className="block min-w-0 font-medium">
       {label}
+      {hint && (
+        <span className="mt-1 block text-xs font-normal text-muted-foreground">
+          {hint}
+        </span>
+      )}
       {multi ? (
         <Textarea {...props} rows={3} />
       ) : (
-        <Input
-          {...props}
-          type={type}
-          list={name === "category" ? "categories" : undefined}
-          autoComplete="off"
-        />
+        <Input {...props} type={type} min={min} max={max} autoComplete="off" />
       )}
     </label>
   );

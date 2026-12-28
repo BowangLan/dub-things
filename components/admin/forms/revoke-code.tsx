@@ -1,0 +1,114 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { Check, Copy, KeyRound } from "lucide-react";
+import { updateRevokeCode } from "@/app/admin/actions";
+import { Button } from "@/components/ui/controls/button";
+
+export function RevokeCode({ id, hasCode }: { id: string; hasCode: boolean }) {
+  const [code, setCode] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [error, setError] = useState("");
+  const [pending, start] = useTransition();
+
+  function update(action: "generate" | "clear") {
+    if (action === "clear" && !window.confirm("Clear the current revoke code?"))
+      return;
+    setError("");
+    setCopied(false);
+    start(async () => {
+      try {
+        const result = await updateRevokeCode(id, action);
+        if (result.error) setError(result.error);
+        else setCode(result.code ?? null);
+      } catch {
+        setError(
+          "Could not confirm the change. Refresh to check the code status.",
+        );
+      }
+    });
+  }
+
+  async function copy() {
+    if (!code) return;
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      setError("");
+    } catch {
+      setError("Select the code and copy it manually.");
+    }
+  }
+
+  return (
+    <section className="space-y-3 border bg-card p-5 group-has-[input:checked]/access:hidden">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2">
+          <KeyRound size={18} className="text-primary" />
+          Revoke Code
+        </h2>
+        {hasCode && (
+          <button
+            type="button"
+            className="text-xs font-medium text-destructive hover:underline"
+            disabled={pending}
+            onClick={() => update("clear")}
+          >
+            Clear Code
+          </button>
+        )}
+      </div>
+      <p className="text-sm leading-relaxed text-muted-foreground">
+        Anyone with this code can take down the public listing without signing
+        in.
+      </p>
+      <div role="status" className="empty:hidden">
+        {pending ? (
+          <p className="text-muted-foreground">Updating revoke code…</p>
+        ) : code ? (
+          <>
+            <div className="flex items-center justify-between gap-2 border border-primary/30 bg-accent px-3 py-2">
+              <code className="select-all text-xl tracking-widest text-accent-foreground">
+                {code}
+              </code>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={copy}
+                disabled={pending}
+              >
+                {copied ? <Check /> : <Copy />}
+                {copied ? "Copied" : "Copy"}
+              </Button>
+            </div>
+            <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+              Copy this code now. It won’t be shown again after you leave or
+              reload.
+            </p>
+          </>
+        ) : hasCode ? (
+          <p className="text-sm font-medium">A code is active.</p>
+        ) : null}
+      </div>
+      {error && (
+        <p role="alert" className="text-destructive">
+          {error}
+        </p>
+      )}
+      <Button
+        type="button"
+        variant="outline"
+        className="h-10 w-full text-sm text-primary"
+        disabled={pending}
+        onClick={() => update("generate")}
+      >
+        Generate Revoke Code
+      </Button>
+      {hasCode && (
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          Generating a new code immediately replaces the current one.
+        </p>
+      )}
+    </section>
+  );
+}

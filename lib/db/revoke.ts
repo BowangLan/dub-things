@@ -12,13 +12,16 @@ function eligible(id: string) {
   );
 }
 
-export async function setRevokeCode(id: string, code: string) {
-  if (!code.trim() || code.length > 256) return false;
-  const hash = await Bun.password.hash(code, {
-    algorithm: "argon2id",
-    memoryCost: 32768,
-    timeCost: 3,
-  });
+export async function setRevokeCode(id: string, code: string | null) {
+  if (code !== null && (!code.trim() || code.length > 256)) return false;
+  const hash =
+    code === null
+      ? null
+      : await Bun.password.hash(code, {
+          algorithm: "argon2id",
+          memoryCost: 32768,
+          timeCost: 3,
+        });
   const db = orm();
   return (
     (await db

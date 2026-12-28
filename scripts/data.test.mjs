@@ -254,7 +254,7 @@ test("admin views and actions deny guests, unverified admins and verified non-ad
   process.env.ADMIN_EMAILS = "owner@example.org";
   try {
     const { default: Page } = await import("../app/admin/page");
-    const { submit } = await import("../app/admin/actions");
+    const { submit, updateRevokeCode } = await import("../app/admin/actions");
     for (const identity of [
       null,
       {
@@ -267,6 +267,11 @@ test("admin views and actions deny guests, unverified admins and verified non-ad
       },
     ]) {
       primary = identity;
+      for (const action of ["generate", "clear"]) {
+        expect(await updateRevokeCode("sample-4", action)).toEqual({
+          error: "Administrator access required.",
+        });
+      }
       for (const params of [
         {},
         { edit: "test" },
@@ -302,6 +307,48 @@ test("admin views and actions deny guests, unverified admins and verified non-ad
   } finally {
     read.mockRestore();
     write.mockRestore();
+    if (previous === undefined) delete process.env.ADMIN_EMAILS;
+    else process.env.ADMIN_EMAILS = previous;
+  }
+});
+
+test("admins can generate, replace and clear codes only on published unclaimed listings", async () => {
+  const { updateRevokeCode } = await import("../app/admin/actions");
+  const { revokeProject } = await import("../lib/db/revoke");
+  const { manage } = await import("../lib/db/admin");
+  const cache = await import("next/cache");
+  const refresh = spyOn(cache, "revalidatePath").mockImplementation(() => {});
+  const previous = process.env.ADMIN_EMAILS;
+  process.env.ADMIN_EMAILS = "owner@example.org";
+  primary = {
+    emailAddress: "owner@example.org",
+    verification: { status: "verified" },
+  };
+  const id = "sample-4";
+  try {
+    const first = await updateRevokeCode(id, "generate");
+    assert.match(first.code, /^[0-9a-f]{8}$/);
+    assert.equal((await getProject(id)).canRevoke, true);
+    const next = await updateRevokeCode(id, "generate");
+    assert.match(next.code, /^[0-9a-f]{8}$/);
+    assert.equal(await revokeProject(id, first.code), false);
+    assert.deepEqual(await updateRevokeCode(id, "clear"), { code: null });
+    assert.equal((await getProject(id)).canRevoke, false);
+    assert.equal(await revokeProject(id, next.code), false);
+    const form = new FormData();
+    form.set("id", id);
+    form.set("action", "save");
+    form.set("code", "manual");
+    await assert.rejects(manage(form), /Manage revoke codes separately/);
+    const current = await updateRevokeCode(id, "generate");
+    assert.equal(await revokeProject(id, current.code), true);
+    assert.ok((await updateRevokeCode(id, "generate")).error);
+    form.delete("code");
+    form.set("action", "restore");
+    await manage(form);
+  } finally {
+    refresh.mockRestore();
+    primary = null;
     if (previous === undefined) delete process.env.ADMIN_EMAILS;
     else process.env.ADMIN_EMAILS = previous;
   }
