@@ -70,3 +70,38 @@ test("search responds while the directory request is in flight", async ({
   await expect(page.getByRole("article")).toHaveCount(1);
   await expect(loading).toHaveCount(0);
 });
+
+test("the sticky navbar underline stays level when opening a project after scrolling", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const project = page
+    .getByRole("region", { name: "Recent Projects" })
+    .getByRole("link", { name: /Sample 04/ });
+  await project.evaluate((link) => link.scrollIntoView({ block: "center" }));
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100);
+
+  const nav = page.getByRole("banner").getByRole("navigation");
+  const projects = nav.getByRole("link", { name: "Projects" });
+  // Start sampling before the click so we catch the first frame of the slide.
+  const [maxOffset] = await Promise.all([
+    projects.evaluate(async (link) => {
+      let start: number | undefined;
+      let max = 0;
+      while (true) {
+        const now = await new Promise<number>(requestAnimationFrame);
+        const line = link.querySelector("span");
+        if (!line) continue;
+        start ??= now;
+        const offset =
+          line.getBoundingClientRect().bottom -
+          link.getBoundingClientRect().bottom;
+        max = Math.max(max, Math.abs(offset));
+        if (now - start >= 250) return max;
+      }
+    }),
+    project.click(),
+  ]);
+  await expect(projects).toHaveAttribute("aria-current", "page");
+  expect(maxOffset).toBeLessThan(1);
+});

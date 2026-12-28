@@ -5,6 +5,7 @@ import { Link } from "@/components/shared/navigation/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
+import { motion } from "motion/react";
 import {
   CircleUserRound,
   LayoutDashboard,
@@ -94,7 +95,11 @@ export function Header({ source }: { source: string }) {
           />
           <span className="compact:sr-only">dub-things</span>
         </Link>
-        <nav className="isolate flex h-full items-stretch gap-4 compact:gap-[clamp(0.875rem,5vw,1.5rem)] lg:gap-7">
+        <motion.nav
+          layout
+          layoutRoot
+          className="isolate flex h-full items-stretch gap-4 compact:gap-[clamp(0.875rem,5vw,1.5rem)] lg:gap-7"
+        >
           {links.map(({ label, href }) => (
             <Link
               key={href}
@@ -106,7 +111,7 @@ export function Header({ source }: { source: string }) {
               {active(href) && <Selection group="nav" />}
             </Link>
           ))}
-        </nav>
+        </motion.nav>
         <div className="ml-auto flex items-center gap-2 compact:hidden">
           <ExternalLink
             href={source}
