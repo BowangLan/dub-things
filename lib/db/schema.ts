@@ -1,3 +1,4 @@
+import { projectCampuses } from "../project-campuses";
 import { projectCategories } from "../project-categories";
 import { sql } from "drizzle-orm";
 import {
@@ -15,7 +16,7 @@ export const projects = sqliteTable(
     id: text().primaryKey(),
     name: text().notNull(),
     category: text({ enum: projectCategories }).notNull(),
-    campus: text().notNull(),
+    campus: text({ enum: projectCampuses }),
     format: text().notNull(),
     description: text().notNull(),
     credits: text().notNull(),
@@ -33,6 +34,10 @@ export const projects = sqliteTable(
     revoke_code_hash: text(),
   },
   (t) => [
+    check(
+      "projects_campus",
+      sql`${t.campus} IN ${projectCampuses}`.inlineParams(),
+    ),
     check("projects_score_range", sql`${t.score} BETWEEN 0 AND 10`),
     check("projects_revoked_boolean", sql`${t.revoked} IN (0, 1)`),
   ],

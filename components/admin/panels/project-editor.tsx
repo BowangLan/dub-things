@@ -1,6 +1,7 @@
 import { AdminForm } from "@/components/admin/forms/admin-form";
 import { Field } from "@/components/admin/forms/field";
 import { panel, type AdminData } from "@/components/admin/panels/shared";
+import { projectCampuses } from "@/lib/project-campuses";
 import { projectCategories } from "@/lib/project-categories";
 import { displayLabel } from "@/lib/utils";
 import Link from "next/link";
@@ -51,7 +52,19 @@ export function ProjectEditor({ data }: { data: AdminData }) {
                 </option>
               ))}
             </datalist>
-            <Field name="campus" label="Campus" value={p?.campus} />
+            <label className="block min-w-0 font-medium">
+              Campus
+              <select
+                name="campus"
+                defaultValue={p?.campus ?? ""}
+                className="mt-1.5 block h-8 w-full border border-input bg-background px-2 text-xs font-normal focus-visible:border-ring"
+              >
+                <option value="">Unspecified</option>
+                {projectCampuses.map((campus) => (
+                  <option key={campus}>{campus}</option>
+                ))}
+              </select>
+            </label>
             <Field name="format" label="Format" value={p?.format} />
             <Field name="url" label="Project URL" type="url" value={p?.url} />
             <Field

@@ -11,6 +11,15 @@ body:
       label: Project name
     validations:
       required: true
+  - type: dropdown
+    id: campus
+    attributes:
+      label: Campus
+      description: Choose the campus where the project started. Leave blank if unknown.
+      options:
+        - Bothell
+        - Seattle
+        - Tacoma
   - type: textarea
     id: description
     attributes:

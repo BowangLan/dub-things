@@ -15,6 +15,7 @@ import {
 import { Button } from "@/components/ui/controls/button";
 import { categories } from "@/components/projects/categories/categories";
 import { Selection } from "@/components/shared/motion/selection";
+import { projectCampuses } from "@/lib/project-campuses";
 import type { Summary } from "@/lib/services/projects";
 import { ProjectCard } from "@/components/projects/cards/project-card";
 import { MoreProjects } from "./more-projects";
@@ -23,7 +24,8 @@ import { CategoryFilter } from "./category-filter";
 import { changeFilter } from "./change-filter";
 
 const pageSize = 18;
-const allCampuses = "All campuses";
+const allCampuses = "All Campuses";
+const campuses = [allCampuses, ...projectCampuses] as const;
 const allFormats = "All formats";
 const sortIcons = {
   Featured: Sparkles,
@@ -52,18 +54,14 @@ export function Directory({ projects }: { projects: Summary[] }) {
     document.addEventListener("keydown", focus);
     return () => document.removeEventListener("keydown", focus);
   }, []);
-  const { camps, formats } = useMemo(() => {
-    const options = (key: "campus" | "format") =>
-      [...new Set(projects.map((p) => p[key]))].sort();
-    return {
-      camps: [allCampuses, ...options("campus")],
-      formats: [allFormats, ...options("format")],
-    };
-  }, [projects]);
+  const formats = useMemo(
+    () => [allFormats, ...[...new Set(projects.map((p) => p.format))].sort()],
+    [projects],
+  );
   const selected = <T extends string>(name: string, items: readonly T[]) =>
     items.find((x) => x === params.get(name)) ?? items[0];
   const category = selected("category", categories),
-    campus = selected("campus", camps),
+    campus = selected("campus", campuses),
     format = selected("format", formats),
     sort = selected("sort", sorts);
   const list = params.get("view") === "list";
@@ -150,7 +148,7 @@ export function Directory({ projects }: { projects: Summary[] }) {
             <FilterSelect
               label="Campus"
               value={campus}
-              items={camps}
+              items={campuses}
               name="campus"
             />
             <FilterSelect

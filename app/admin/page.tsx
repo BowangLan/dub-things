@@ -132,7 +132,9 @@ export default async function Page({
                 <div>
                   <strong>{r.name}</strong>
                   <p className="text-muted-foreground">
-                    {r.campus} · {displayLabel(r.format)}
+                    {[r.campus, displayLabel(r.format)]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </p>
                 </div>
                 <div className="hidden md:block">

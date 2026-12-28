@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { database } from "./db/client";
 import { z } from "zod";
+import { projectCampuses } from "./project-campuses";
 import { projectCategories } from "./project-categories";
 import { Invalid, manage } from "./db/admin";
 
@@ -14,7 +15,7 @@ const fields = z
     name: required,
     category: z.enum(projectCategories),
     description: required,
-    campus: text,
+    campus: z.enum(projectCampuses).nullable(),
     format: text,
     credits: text,
     url: text.nullable(),
@@ -53,7 +54,7 @@ async function read(id?: string, search = "", limit = 50, offset = 0) {
   const db = database();
   if (!id) {
     const result = await db.execute({
-      sql: `SELECT id,name,category,revoked FROM projects WHERE ${eligible}
+      sql: `SELECT id,name,category,campus,revoked FROM projects WHERE ${eligible}
       AND (instr(lower(name),lower(?)) OR instr(lower(id),lower(?)) OR EXISTS
         (SELECT 1 FROM project_people pp JOIN people p ON pp.person_id=p.id
          WHERE pp.project_id=projects.id AND instr(lower(p.name),lower(?))))

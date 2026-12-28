@@ -8,6 +8,13 @@
       "when": 1798424875017,
       "tag": "0000_directory",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1798442386309,
+      "tag": "0001_project_campuses",
+      "breakpoints": true
     }
   ]
 }

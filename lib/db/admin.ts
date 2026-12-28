@@ -1,4 +1,5 @@
 import type { InStatement, InValue, ResultSet, Row } from "@libsql/client";
+import { projectCampuses } from "../project-campuses";
 import { projectCategories } from "../project-categories";
 import { database } from "./client";
 import type { projects, repositories, people, links } from "./schema";
@@ -186,7 +187,6 @@ export async function manage(
     const fields = [
       "name",
       "category",
-      "campus",
       "format",
       "description",
       "credits",
@@ -198,7 +198,7 @@ export async function manage(
       "traction",
       "confidence",
     ];
-    const columns = [...fields, "score", "url", "source_order"];
+    const columns = [...fields, "campus", "score", "url", "source_order"];
     const existing = await getRow(
       `SELECT ${columns.join(",")}, revoked,
             EXISTS (SELECT 1 FROM project_teams WHERE project_id=projects.id) AS claimed
@@ -249,6 +249,11 @@ export async function manage(
       projectCategories.some((name) => name === category),
       "Choose a category from the list.",
     );
+    const campus = get("campus") || null;
+    check(
+      campus === null || projectCampuses.some((name) => name === campus),
+      "Choose a campus from the list.",
+    );
     const score = count(get("score")) ?? 0;
     check(score <= 10, "Score must be between 0 and 10.");
     const order =
@@ -264,6 +269,7 @@ export async function manage(
       `INSERT INTO projects(id,${columns.join(",")}) VALUES (?,${columns.map(() => "?").join(",")}) ON CONFLICT(id) DO UPDATE SET ${columns.map((k) => k + "=excluded." + k).join(",")}`,
       id,
       ...fields.map(get),
+      campus,
       score,
       get("url") ? url(get("url")) : null,
       order,

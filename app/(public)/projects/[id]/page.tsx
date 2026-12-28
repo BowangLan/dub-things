@@ -51,8 +51,14 @@ export default async function ProjectPage(props: Props) {
       </div>
       <div className="mt-5 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
         <CategoryTag category={p.category} />
-        {p.campus} · {displayLabel(p.format)} · {p.date_basis} ({p.date_shown})
-        {p.scope === "Extra" && " · " + p.evidence_group}
+        {[
+          p.campus,
+          displayLabel(p.format),
+          `${p.date_basis} (${p.date_shown})`,
+          p.scope === "Extra" && p.evidence_group,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
       </div>
       <p className="text-lg">{p.description}</p>
       <div className="mt-6 flex flex-wrap gap-3">

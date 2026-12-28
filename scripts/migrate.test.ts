@@ -35,6 +35,10 @@ test("migrations preserve strict tables, checks, foreign keys and repository ide
     `);
     expect(rows).toEqual([]);
     for (const sql of [
+      "UPDATE projects SET campus = 'UW'",
+      "UPDATE projects SET campus = 'Tri-campus'",
+      "UPDATE projects SET campus = 'seattle'",
+      "UPDATE projects SET campus = ''",
       "UPDATE projects SET score = -1",
       "UPDATE projects SET score = 11",
       "UPDATE projects SET revoked = 2",
@@ -44,6 +48,50 @@ test("migrations preserve strict tables, checks, foreign keys and repository ide
     ]) {
       await expect(db.execute(sql)).rejects.toThrow(/constraint/i);
     }
+  } finally {
+    db.close();
+  }
+});
+
+test("campus cleanup preserves reviewed overrides and linked records", async () => {
+  const db = createClient({ url: "file::memory:" });
+  try {
+    await db.executeMultiple(
+      await Bun.file("drizzle/0000_directory.sql").text(),
+    );
+    await db.executeMultiple(`
+      WITH legacy(id, campus) AS (VALUES
+        ('calendeers', 'UW'), ('ufeedback', 'Tri-campus'),
+        ('dibs', 'UW'), ('howler', 'Tacoma'), ('teddy', 'UW'), ('unreviewed', 'Other'))
+      INSERT INTO projects
+      SELECT id, id, 'Housing', campus, 'Web', '', '', NULL, '', '', '', '', '', '', '', 5, 1, 1, 'hash'
+      FROM legacy;
+      INSERT INTO links VALUES ('calendeers','source','https://example.org');
+    `);
+    await expect(migrateDirectory(db)).rejects.toThrow(/projects_campus/);
+    expect(
+      (await db.execute("SELECT campus FROM projects WHERE id='calendeers'"))
+        .rows[0].campus,
+    ).toBe("UW");
+    await db.execute("UPDATE projects SET campus='' WHERE id='unreviewed'");
+    await migrateDirectory(db);
+    const { rows } = await db.execute(
+      "SELECT id, campus FROM projects ORDER BY id",
+    );
+    expect(rows.map(({ id, campus }) => [id, campus])).toEqual([
+      ["calendeers", "Bothell"],
+      ["dibs", "Seattle"],
+      ["howler", "Tacoma"],
+      ["teddy", null],
+      ["ufeedback", "Tacoma"],
+      ["unreviewed", null],
+    ]);
+    const links = await db.execute(`
+      SELECT links.url FROM links JOIN projects ON projects.id=links.project_id
+      WHERE revoked=1 AND revoke_code_hash='hash'
+    `);
+    expect(links.rows[0].url).toBe("https://example.org");
+    expect((await db.execute("PRAGMA foreign_key_check")).rows).toEqual([]);
   } finally {
     db.close();
   }

@@ -94,7 +94,11 @@ The directory supports many-to-many relationships between projects and people th
 
 Keep the original credit text when linking individual builders. Use distinct IDs for people who share a name. Profiles are associated with projects because credits and links have no reliable one-to-one ordering.
 
-To add a new category, include its icon and colors in [components/projects/categories/categories.ts](components/projects/categories/categories.ts). New campus and format values appear automatically.
+To add a new category, include its icon and colors in [components/projects/categories/categories.ts](components/projects/categories/categories.ts). New format values appear automatically.
+
+Campus is optional. Choose Bothell, Seattle or Tacoma based on where the project started. Leave it blank if the origin is unknown. Those listings appear under All Campuses only. The directory filter, admin editor and MCP tools use [the same campus list](lib/project-campuses.ts). The database enforces it too. MCP updates can set `campus` to `null` to clear it or omit it to keep the current value.
+
+The campus migration corrects reviewed listings by ID and clears any remaining `UW`, `Tri-campus` or blank values. Other invalid values stop the migration for review.
 
 ## Checks
 

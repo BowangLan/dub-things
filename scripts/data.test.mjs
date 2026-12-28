@@ -128,6 +128,7 @@ test("admin edits, memberships, visibility and deletions persist", async () => {
     id,
     name: "Test listing",
     category: "Housing",
+    campus: "Tacoma",
     description: "New description",
     builders: "builder | Test Person",
     repos: "https://github.com/owner/test | MIT | 42 | 3",
@@ -146,7 +147,16 @@ test("admin edits, memberships, visibility and deletions persist", async () => {
       /Choose a category from the list/,
     );
   }
+  for (const campus of ["UW", "Tri-campus", "seattle"]) {
+    await assert.rejects(
+      save({ ...fields, action: "save", campus }),
+      /Choose a campus from the list/,
+    );
+  }
+  await save({ ...fields, action: "save", campus: "" });
+  assert.equal((await getProject(id)).campus, null);
   await save({ ...fields, action: "save" });
+  assert.equal((await getProject(id)).campus, "Tacoma");
   await assert.rejects(
     save({ ...fields, action: "save", source: "javascript:alert(1)" }),
   );
@@ -355,18 +365,31 @@ test("MCP edits unclaimed projects atomically and protects claimed shared entiti
   const project = {
     name: "MCP Example",
     category: "Housing",
+    campus: "Bothell",
     description: "Original",
     people: [{ id: "mcp-builder", name: "MCP Builder" }],
     repositories: [{ url: "https://github.com/Org/Example", stars: 7 }],
     links: [{ kind: "profile", url: "https://example.org" }],
   };
   try {
-    for (const key of [id, other])
-      await call("create_project", { id: key, project });
-    await call("update_project", { id, changes: { category: "Unknown" } }, true);
+    await call("create_project", { id, project });
+    await call("create_project", {
+      id: other,
+      project: { ...project, campus: undefined },
+    });
+    assert.equal((await call("get_project", { id: other })).campus, null);
+    await call(
+      "update_project",
+      { id, changes: { category: "Unknown" } },
+      true,
+    );
+    await call("update_project", { id, changes: { campus: "UW" } }, true);
     await call("update_project", { id, changes: { description: "Edited" } });
     const listing = await call("get_project", { id });
     assert.equal(listing.description, "Edited");
+    assert.equal(listing.campus, "Bothell");
+    await call("update_project", { id, changes: { campus: null } });
+    assert.equal((await call("get_project", { id })).campus, null);
     assert.deepEqual(listing.people, project.people);
     assert.deepEqual(listing.links, project.links);
     assert.equal(listing.repositories[0].stars, 7);
