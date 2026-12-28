@@ -252,6 +252,9 @@ for (const width of [390, 1440]) {
 
     for (const y of [250, 500]) {
       await page.evaluate((top) => window.scrollTo(0, top), y);
+      for (const bar of [page.getByRole("banner"), page.locator(".toolbar")]) {
+        await expect(bar).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+      }
       const header = await page.getByRole("banner").boundingBox();
       expect(header?.y).toBe(0);
       expect((await page.locator(".toolbar").boundingBox())?.y).toBe(

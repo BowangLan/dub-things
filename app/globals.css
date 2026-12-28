@@ -275,22 +275,25 @@ body > header {
   position: sticky;
   top: 0;
   z-index: 30;
-  background-color: var(--background);
 }
 /* Let the space reserved for the skyline scroll away beneath the navbar. */
 body:has(.public-backdrop) > header {
   margin-bottom: calc(var(--sky-height) - var(--nav-height));
   border: 0;
 }
-@keyframes cover-scrolling-content {
+body > header,
+.toolbar {
+  backdrop-filter: blur(18px);
+}
+@keyframes blur-scrolling-content {
   from {
-    background-color: transparent;
+    backdrop-filter: blur(0);
   }
 }
 @supports (animation-timeline: scroll()) {
   body:has(.public-backdrop) > header,
   .toolbar {
-    animation: cover-scrolling-content linear both;
+    animation: blur-scrolling-content linear both;
     animation-timeline: scroll(root block);
     animation-range: 0px calc(var(--sky-height) - var(--nav-height));
   }
@@ -660,7 +663,6 @@ aside button[aria-pressed="true"] span {
 }
 .toolbar {
   z-index: 20;
-  background-color: var(--background);
   display: flex;
   align-items: center;
   gap: 8px;
