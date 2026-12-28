@@ -160,6 +160,8 @@ export const links = sqliteTable(
 
 export const users = sqliteTable("users", {
   id: text().primaryKey(), // Clerk user ID
+  name: text(),
+  email: text(),
 });
 
 export const teams = sqliteTable("teams", {

@@ -170,7 +170,7 @@ export function updateDashboard(user: Identity, form: FormData) {
   const teamPage = home + "?team=" + encodeURIComponent(team);
   return edit(async (read, run) => {
     function join(id: string, owner: boolean) {
-      run("INSERT OR IGNORE INTO users(id) VALUES (?)", user.id);
+      run("INSERT OR IGNORE INTO users(id,name,email) VALUES (?,?,?)", user.id, user.name, user.email);
       run(
         "INSERT INTO team_members(team_id,user_id,owner,display_name) VALUES (?,?,?,?)",
         id,
@@ -304,7 +304,7 @@ export function updateDashboard(user: Identity, form: FormData) {
           )),
           "You already have a pending submission with this name.",
         );
-        run("INSERT OR IGNORE INTO users(id) VALUES (?)", user.id);
+        run("INSERT OR IGNORE INTO users(id,name,email) VALUES (?,?,?)", user.id, user.name, user.email);
         run(
           `INSERT INTO project_submissions (id,submitted_by,team_id,email,name,description,category,campus,platforms,url,repos,credits,uw_connection)
           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,

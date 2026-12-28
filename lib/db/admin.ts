@@ -138,7 +138,7 @@ export async function manage(
   );
   return edit(async (getRow, run) => {
     if (action === "user" || action === "remove-user") {
-      if (action === "user") run("INSERT INTO users VALUES (?)", id);
+      if (action === "user") run("INSERT INTO users (id) VALUES (?)", id);
       else {
         run("DELETE FROM team_members WHERE user_id=?", id);
         run("DELETE FROM users WHERE id=?", id);
@@ -194,7 +194,7 @@ export async function manage(
           owner,
         );
         for (const member of members) {
-          run("INSERT OR IGNORE INTO users VALUES (?)", member);
+          run("INSERT OR IGNORE INTO users (id) VALUES (?)", member);
           run(
             "INSERT INTO team_members(team_id,user_id,owner) VALUES (?,?,?) ON CONFLICT(team_id,user_id) DO UPDATE SET owner=excluded.owner",
             id,

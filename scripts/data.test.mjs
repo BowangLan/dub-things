@@ -110,7 +110,7 @@ test("only unclaimed projects accept their current code", async () => {
   assert.equal(await setRevokeCode(a.id, "replacement"), true);
   assert.equal(await setRevokeCode(b.id, "second"), true);
   await db.executeMultiple(`PRAGMA foreign_keys = ON;
-    INSERT INTO users VALUES ('user_1');
+    INSERT INTO users (id) VALUES ('user_1');
     INSERT INTO teams VALUES ('one','Team One'),('two','Team Two');
     INSERT INTO team_members(team_id,user_id) VALUES ('one','user_1'),('two','user_1');`);
   const link = (...args) =>
@@ -643,13 +643,17 @@ test("MCP edits unclaimed projects atomically and protects claimed shared entiti
   }
 });
 
-test("Clerk webhooks verify deliveries and sync IDs without changing teams", async () => {
+test("Clerk webhooks verify deliveries and sync profiles without changing teams", async () => {
   const { POST } = await import("../app/api/webhooks/clerk/route");
   const { createHmac, randomBytes } = await import("node:crypto");
   const secret = randomBytes(32);
   const previous = process.env.CLERK_WEBHOOK_SIGNING_SECRET;
-  const deliver = async (type, id = "user_sync", tamper = false) => {
-    const body = JSON.stringify({ type, data: { id } });
+  const deliver = async (
+    type,
+    data = { id: "user_sync" },
+    tamper = false,
+  ) => {
+    const body = JSON.stringify({ type, data });
     const timestamp = Math.floor(Date.now() / 1000).toString();
     const signature = createHmac("sha256", secret)
       .update(`msg_test.${timestamp}.${body}`)
@@ -666,6 +670,12 @@ test("Clerk webhooks verify deliveries and sync IDs without changing teams", asy
     return (await POST(request)).status;
   };
   const count = async (sql) => (await db.execute(sql)).rows[0].n;
+  const userRow = async () =>
+    (
+      await db.execute(
+        "SELECT id, name, email FROM users WHERE id='user_sync'",
+      )
+    ).rows[0];
   const users = "SELECT count(*) AS n FROM users WHERE id='user_sync'";
   const members = "SELECT count(*) AS n FROM team_members WHERE team_id='sync'";
   try {
@@ -673,21 +683,64 @@ test("Clerk webhooks verify deliveries and sync IDs without changing teams", asy
     assert.equal(await deliver("user.created"), 503);
     process.env.CLERK_WEBHOOK_SIGNING_SECRET =
       "whsec_" + secret.toString("base64");
-    assert.equal(await deliver("user.created", "user_sync", true), 400);
-    assert.equal(await deliver("user.deleted", null), 400);
+    assert.equal(await deliver("user.created", { id: "user_sync" }, true), 400);
+    assert.equal(await deliver("user.deleted", { id: null }), 400);
     assert.equal(await deliver("session.created"), 204);
     assert.equal(await count(users), 0);
 
-    assert.equal(await deliver("user.created"), 204);
+    assert.equal(
+      await deliver("user.created", {
+        id: "user_sync",
+        first_name: "Ada",
+        last_name: "Lovelace",
+        primary_email_address_id: "email_primary",
+        email_addresses: [
+          { id: "email_other", email_address: "other@example.org" },
+          { id: "email_primary", email_address: "ADA@Example.org " },
+        ],
+      }),
+      204,
+    );
     assert.equal(await count(users), 1);
+    assert.deepEqual(
+      { ...(await userRow()) },
+      { id: "user_sync", name: "Ada Lovelace", email: "ada@example.org" },
+    );
     await db.executeMultiple(`
       INSERT INTO teams VALUES ('sync','Sync');
-      INSERT INTO users VALUES ('user_other');
+      INSERT INTO users (id) VALUES ('user_other');
       INSERT INTO team_members(team_id,user_id) VALUES ('sync','user_sync'),('sync','user_other');
     `);
-    assert.equal(await deliver("user.created"), 204);
-    assert.equal(await deliver("user.updated"), 204);
-    assert.equal(await deliver("user.deleted", "user_sync", true), 400);
+    assert.equal(
+      await deliver("user.created", {
+        id: "user_sync",
+        first_name: "Ada",
+        last_name: "Lovelace",
+        primary_email_address_id: "email_primary",
+        email_addresses: [
+          { id: "email_primary", email_address: "ada@example.org" },
+        ],
+      }),
+      204,
+    );
+    assert.equal(
+      await deliver("user.updated", {
+        id: "user_sync",
+        first_name: null,
+        last_name: null,
+        username: "adalovelace",
+        primary_email_address_id: "email_new",
+        email_addresses: [
+          { id: "email_new", email_address: "ada.new@example.org" },
+        ],
+      }),
+      204,
+    );
+    assert.deepEqual(
+      { ...(await userRow()) },
+      { id: "user_sync", name: "adalovelace", email: "ada.new@example.org" },
+    );
+    assert.equal(await deliver("user.deleted", { id: "user_sync" }, true), 400);
     assert.equal(await count(members), 2);
     assert.equal(await deliver("user.deleted"), 204);
     assert.equal(await deliver("user.deleted"), 204);
@@ -856,7 +909,7 @@ test("dashboard actions require a verified Clerk identity and ignore submitted u
   const { submit } = await import("../app/dashboard/actions");
   const { dashboardUser } = await import("../app/dashboard/access");
   await db.executeMultiple(`
-    INSERT INTO users VALUES ('user_target');
+    INSERT INTO users (id) VALUES ('user_target');
     INSERT INTO teams VALUES ('target','Target');
     INSERT INTO team_members(team_id,user_id,owner) VALUES ('target','user_target',1);`);
   const form = formData({
@@ -1005,7 +1058,7 @@ test("feature requests require membership and acceptance commits with the review
   const project = "sample-20",
     team = "feature-team";
   await db.executeMultiple(`
-    INSERT INTO users VALUES ('requester');
+    INSERT INTO users (id) VALUES ('requester');
     INSERT INTO teams VALUES ('feature-team','Feature Team');
     INSERT INTO team_members VALUES ('feature-team','requester',0,'Builder');
     INSERT INTO project_teams VALUES ('sample-20','feature-team');
