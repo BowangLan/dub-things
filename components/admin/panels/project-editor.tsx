@@ -1,3 +1,4 @@
+import { PlatformField } from "@/components/projects/platform-field";
 import { Link } from "@/components/shared/navigation/link";
 import { ArrowLeft, ArrowUpRight, ChevronDown, Users } from "lucide-react";
 import { AdminForm } from "@/components/admin/forms/admin-form";
@@ -124,7 +125,6 @@ export function ProjectEditor({
                     ))}
                   </select>
                 </label>
-                <Field name="format" label="Format" value={p?.format} />
                 <Field
                   name="source_order"
                   label="Featured Order (Starts At 0)"
@@ -133,6 +133,7 @@ export function ProjectEditor({
                   min={0}
                 />
               </div>
+              <PlatformField selected={p?.platforms} />
               <Field
                 name="description"
                 label="Description"

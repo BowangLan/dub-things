@@ -8,7 +8,7 @@ function replaceParams(next: URLSearchParams) {
 
 export function resetFilters() {
   const next = new URLSearchParams(window.location.search);
-  for (const key of ["category", "campus", "format", "sort", "page"]) {
+  for (const key of ["category", "campus", "platform", "sort", "page"]) {
     next.delete(key);
   }
   replaceParams(next);

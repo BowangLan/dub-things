@@ -2,7 +2,7 @@ const config = {
   allowedDevOrigins: process.env.DUB_DEV_HOST ? [process.env.DUB_DEV_HOST] : [],
   async redirects() {
     // Keep bookmarked searches and filtered directory views working.
-    return ["q", "category", "campus", "format", "sort", "view", "page"].map(
+    return ["q", "category", "campus", "platform", "sort", "view", "page"].map(
       (key) => ({
         source: "/",
         has: [{ type: "query", key }],

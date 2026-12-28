@@ -151,7 +151,11 @@ The directory supports many-to-many relationships between projects and people th
 
 Keep the original credit text when linking individual builders. Use distinct IDs for people who share a name. Profiles are associated with projects because credits and links have no reliable one-to-one ordering.
 
-To add a new category, include its icon and colors in [components/projects/categories/categories.ts](components/projects/categories/categories.ts). New format values appear automatically.
+To add a new category, include its icon and colors in [components/projects/categories/categories.ts](components/projects/categories/categories.ts).
+
+Choose one or more platforms where people use the project. A browser game uses Web. A native phone app with a separate browser app uses Mobile and Web. Leave out marketing sites, languages, genres and planned releases. Messaging covers Discord, SMS and iMessage.
+
+The [platform registry](lib/project-platforms.ts) supplies labels and icons to the directory and editors, and the allowed values to server validation. MCP accepts a nonempty `platforms` array. Omit it on update to keep the current selection. Both database tables store JSON arrays. When changing the options, migrate the `platform_options` view and any affected rows. Tests compare the view to the registry.
 
 Campus is optional. Choose Bothell, Seattle or Tacoma based on where the project started. Leave it blank if the origin is unknown. Those listings appear under All Campuses only. The directory filter, admin editor and MCP tools use [the same campus list](lib/project-campuses.ts). The database enforces it too. MCP updates can set `campus` to `null` to clear it or omit it to keep the current value.
 

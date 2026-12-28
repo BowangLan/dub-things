@@ -169,7 +169,7 @@ export async function readSummaries() {
         name: projects.name,
         category: projects.category,
         campus: projects.campus,
-        format: projects.format,
+        platforms: projects.platforms,
         description: projects.description,
         credits: projects.credits,
         date_shown: projects.date_shown,

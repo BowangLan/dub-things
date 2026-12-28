@@ -1,3 +1,4 @@
+import { selectedPlatforms } from "./platforms";
 import { and, eq, gt, isNotNull, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import { z } from "zod";
@@ -261,16 +262,15 @@ export function updateDashboard(user: Identity, form: FormData) {
           name.length <= 150 &&
           get("description") &&
           get("description").length <= 4000 &&
-          get("format") &&
-          get("format").length <= 100 &&
           get("credits").length <= 2000,
-        "Check the project name, platform, description and credits.",
+        "Check the project name, description and credits.",
       );
       check(
         projectCategories.some((c) => c === category) &&
           (!campus || projectCampuses.some((c) => c === campus)),
         "Choose a category and campus from the list.",
       );
+      const platforms = selectedPlatforms(form);
       const projectUrl = get("url") ? url(get("url")) : null;
       const repos = repositoryLinks(get("repos"));
       if (action === "submit-project") {
@@ -306,7 +306,7 @@ export function updateDashboard(user: Identity, form: FormData) {
         );
         run("INSERT OR IGNORE INTO users(id) VALUES (?)", user.id);
         run(
-          `INSERT INTO project_submissions (id,submitted_by,team_id,email,name,description,category,campus,format,url,repos,credits,uw_connection)
+          `INSERT INTO project_submissions (id,submitted_by,team_id,email,name,description,category,campus,platforms,url,repos,credits,uw_connection)
           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
           crypto.randomUUID(),
           user.id,
@@ -316,7 +316,7 @@ export function updateDashboard(user: Identity, form: FormData) {
           get("description"),
           category,
           campus,
-          get("format"),
+          platforms,
           projectUrl,
           repos.join("\n"),
           get("credits"),
@@ -325,11 +325,11 @@ export function updateDashboard(user: Identity, form: FormData) {
         return home + "?submitted=1";
       }
       run(
-        "UPDATE projects SET name=?,category=?,campus=?,format=?,description=?,credits=?,url=? WHERE id=?",
+        "UPDATE projects SET name=?,category=?,campus=?,platforms=?,description=?,credits=?,url=? WHERE id=?",
         name,
         category,
         campus,
-        get("format"),
+        platforms,
         get("description"),
         get("credits"),
         projectUrl,

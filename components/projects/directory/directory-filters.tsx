@@ -6,27 +6,32 @@ import { DrawerClose } from "@/components/ui/drawer/drawer-close";
 import { DrawerFooter } from "@/components/ui/drawer/drawer-footer";
 import { displayLabel } from "@/lib/utils";
 import { changeFilter, resetFilters } from "./change-filter";
-import { campuses, sortIcons, sorts } from "./filter-options";
+import { platformIcons } from "@/lib/project-platforms";
+import { platforms, campuses, sortIcons, sorts } from "./filter-options";
 import { FilterSelect } from "./filter-select";
 
 export function DirectoryFilters({
   category,
   campus,
-  format,
-  formats,
+  platform,
   sort,
   resultLabel,
 }: {
   category: string;
   campus: string;
-  format: string;
-  formats: readonly string[];
+  platform: string;
   sort: string;
   resultLabel: string;
 }) {
   const sharedFilters = [
     { name: "campus", label: "Campus", value: campus, items: campuses },
-    { name: "format", label: "Format", value: format, items: formats },
+    {
+      name: "platform",
+      label: "Platform",
+      value: platform,
+      items: platforms,
+      icons: platformIcons,
+    },
   ] as const;
   const filters = [
     { name: "category", label: "Category", value: category, items: categories },

@@ -1,5 +1,6 @@
 import { createClient } from "@libsql/client";
 import { expect, test } from "bun:test";
+import { projectPlatforms } from "../lib/project-platforms";
 import { seedDirectory } from "./fixtures.mjs";
 import { migrateDirectory } from "./migrate";
 
@@ -98,6 +99,60 @@ test("campus cleanup preserves reviewed overrides and linked records", async () 
     `);
     expect(links.rows[0].url).toBe("https://example.org");
     expect((await db.execute("PRAGMA foreign_key_check")).rows).toEqual([]);
+  } finally {
+    db.close();
+  }
+});
+
+test("platforms migrate by project, preserve edit dates and reject invalid selections", async () => {
+  const db = createClient({ url: "file::memory:" });
+  try {
+    await db.executeMultiple(
+      await Bun.file("drizzle/0000_directory.sql").text(),
+    );
+    await db.executeMultiple(`
+      WITH legacy(id, format) AS (VALUES
+        ('conquest','Mobile + web'), ('liquid','Web + Chrome'),
+        ('demo','Browser game'), ('navable','Web'), ('unknown','Game'))
+      INSERT INTO projects
+      SELECT id,id,'Housing','Seattle',format,'','',NULL,'','','','','','','',5,1,0,NULL
+      FROM legacy;
+    `);
+    await expect(migrateDirectory(db)).rejects.toThrow(/Invalid platform/);
+    await db.execute("DELETE FROM projects WHERE format='Game'");
+    await migrateDirectory(db);
+    const options = await db.execute("SELECT name FROM platform_options");
+    expect(options.rows.map((r) => r.name)).toEqual(projectPlatforms);
+    const { rows } = await db.execute(
+      "SELECT id,platforms,updated_at FROM projects ORDER BY id",
+    );
+    expect(
+      rows.map((r) => [r.id, JSON.parse(String(r.platforms)), r.updated_at]),
+    ).toEqual([
+      ["conquest", ["Web"], null],
+      ["demo", ["Web"], null],
+      ["liquid", ["Web", "Browser Extension"], null],
+      ["navable", ["Mobile"], null],
+    ]);
+    for (const platforms of [
+      "Web",
+      '"Web"',
+      "[]",
+      '["Game"]',
+      '["Web","Web"]',
+      "[null]",
+    ]) {
+      await expect(
+        db.execute({
+          sql: "UPDATE projects SET platforms=?",
+          args: [platforms],
+        }),
+      ).rejects.toThrow(/Invalid platform/);
+    }
+    await db.execute("UPDATE projects SET platforms=json_array('Desktop')");
+    expect(
+      (await db.execute("SELECT updated_at FROM projects")).rows[0].updated_at,
+    ).toBeTruthy();
   } finally {
     db.close();
   }

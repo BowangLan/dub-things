@@ -198,6 +198,7 @@ test("admin edits, memberships, visibility and deletions persist", async () => {
   const fields = {
     id,
     name: "Test listing",
+    platforms: "Desktop",
     category: "Housing",
     campus: "Tacoma",
     description: "New description",
@@ -491,6 +492,7 @@ test("MCP edits unclaimed projects atomically and protects claimed shared entiti
     other = "mcp-other";
   const project = {
     name: "MCP Example",
+    platforms: ["Web", "Mobile"],
     category: "Housing",
     campus: "Bothell",
     description: "Original",
@@ -514,6 +516,10 @@ test("MCP edits unclaimed projects atomically and protects claimed shared entiti
     await call("update_project", { id, changes: { description: "Edited" } });
     const listing = await call("get_project", { id });
     assert.equal(listing.description, "Edited");
+    assert.deepEqual(listing.platforms, project.platforms);
+    for (const platforms of [[], ["Game"], ["Web", "Web"]]) {
+      await call("update_project", { id, changes: { platforms } }, true);
+    }
     assert.equal(listing.campus, "Bothell");
     await call("update_project", { id, changes: { campus: null } });
     assert.equal((await call("get_project", { id })).campus, null);
@@ -722,7 +728,7 @@ test("admins review ownership and only current members can edit public project f
     name: "Edited",
     description: "Team work",
     category: "Housing",
-    format: "Web",
+    platforms: "Web",
     url: "https://example.org",
     repos: "https://github.com/Example/Sample",
     score: "10",
@@ -825,7 +831,7 @@ test("submissions require team membership and stay private until review", async 
     category: "Maps & transport",
     campus: "Seattle",
     description: "Wayfinding",
-    format: "Web",
+    platforms: "Web",
     repos: "https://github.com/Example/Sample",
     uw_connection: "Private evidence",
     email: outsider.email,
@@ -850,9 +856,11 @@ test("submissions require team membership and stay private until review", async 
   await assert.rejects(send(owner, { url: "javascript:alert(1)" }));
   await assert.rejects(send(owner, { uw_connection: "" }));
   await assert.rejects(send(owner, { category: "Unknown" }));
+  await assert.rejects(send(owner, { platforms: "Game" }), /platform/);
   await send(owner);
   await assert.rejects(send(owner), /pending/);
   const [pending] = (await adminData()).submissions;
+  assert.deepEqual(pending.platforms, ["Web"]);
   assert.equal(pending.team_id, team);
   assert.equal(pending.email, owner.email);
   assert.equal(pending.submitted_by, owner.id);
@@ -877,6 +885,7 @@ test("submissions require team membership and stay private until review", async 
   await assert.rejects(manage(approve));
   const project = await getProject("test-campus-map");
   assert.equal(project.claimed, true);
+  assert.deepEqual(project.platforms, ["Web"]);
   assert.equal(project.repos[0].stars, 42);
   assert.ok(!JSON.stringify(project).includes(input.uw_connection));
   assert.ok(!JSON.stringify(project).includes(owner.email));

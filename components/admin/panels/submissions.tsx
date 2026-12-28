@@ -18,7 +18,7 @@ export function Submissions({
           <div>
             <h3 className="text-lg font-semibold">{s.name}</h3>
             <p className="text-muted-foreground">
-              {[displayLabel(s.category), s.campus, displayLabel(s.format)]
+              {[displayLabel(s.category), s.campus, ...s.platforms]
                 .filter(Boolean)
                 .join(" · ")}
             </p>

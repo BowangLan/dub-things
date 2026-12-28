@@ -146,7 +146,7 @@ test("mobile submission signs in, returns to the form and publishes only after a
   await page.getByLabel("Project Name").fill("Sample Submission");
   await page.getByLabel("Description").fill("Public description");
   await page.getByLabel("Category").selectOption("Housing");
-  await page.getByLabel("Platform").fill("Web");
+  await page.getByRole("checkbox", { name: "Web", exact: true }).check();
   await page.getByLabel("Project URL").fill("https://example.org/demo");
   await page.getByLabel("UW Connection").fill("Private reviewer note");
   await page.getByRole("button", { name: "Submit Project" }).click();

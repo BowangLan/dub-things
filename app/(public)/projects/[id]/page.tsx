@@ -78,7 +78,7 @@ export default async function ProjectPage(props: Props) {
             name: p.name,
             description: p.description,
             url: p.url ?? undefined,
-            keywords: [p.category, p.format],
+            keywords: [p.category, ...p.platforms],
             creator: p.people.map(({ name }) => ({ "@type": "Person", name })),
           },
           breadcrumb: {

@@ -41,7 +41,7 @@ export function RevokeCode({ id, hasCode }: { id: string; hasCode: boolean }) {
   }
 
   return (
-    <section className="space-y-3 border bg-card p-5 group-has-[input:checked]/access:hidden">
+    <section className="space-y-3 border bg-card p-5 group-has-[input[name=team]:checked]/access:hidden">
       <div className="flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-2">
           <KeyRound size={18} className="text-primary" />

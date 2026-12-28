@@ -1,3 +1,4 @@
+import { decodePlatforms, selectedPlatforms } from "./platforms";
 import { linkRepositories, repositoryLinks } from "./project-links";
 import { check, edit, url } from "./edit";
 export { Invalid } from "./edit";
@@ -12,6 +13,8 @@ import type {
   links,
   projectSubmissions,
 } from "./schema";
+
+type Raw<T> = Omit<T, "platforms"> & { platforms: string };
 
 type RecordRow = Omit<typeof projects.$inferSelect, "revoke_code_hash"> & {
   has_code: number;
@@ -35,7 +38,7 @@ export async function adminData(id?: string, includeMembers = false) {
     usersResult,
   ] = await database().batch(
     [
-      `SELECT p.id, p.name, category, campus, format, description, credits, url,
+      `SELECT p.id, p.name, category, campus, platforms, description, credits, url,
  date_shown, date_basis, scope, evidence_group, evidence_type, traction,
  confidence, score, source_order, revoked, revoke_code_hash IS NOT NULL AS has_code,
  (SELECT group_concat(name, ', ') FROM teams JOIN project_teams ON team_id=teams.id WHERE project_id=p.id) AS team_names
@@ -60,7 +63,7 @@ export async function adminData(id?: string, includeMembers = false) {
     ],
     "read",
   );
-  const rows = records<RecordRow>(projectsResult);
+  const rows = records<Raw<RecordRow>>(projectsResult).map(decodePlatforms);
   return {
     rows,
     project: rows.find((row) => row.id === id),
@@ -80,8 +83,8 @@ export async function adminData(id?: string, includeMembers = false) {
       evidence: string;
     }>(claimsResult),
     submissions: records<
-      typeof projectSubmissions.$inferSelect & { team: string | null }
-    >(submissionsResult),
+      Raw<typeof projectSubmissions.$inferSelect> & { team: string | null }
+    >(submissionsResult).map(decodePlatforms),
     users: usersResult ? records<{ id: string }>(usersResult) : [],
     builders: records<typeof people.$inferSelect>(peopleResult),
     repos: records<typeof repositories.$inferSelect>(repoResult),
@@ -223,8 +226,8 @@ export async function manage(
         );
       }
       run(
-        `INSERT INTO projects(id,name,category,campus,format,description,credits,url,date_shown,date_basis,scope,evidence_group,evidence_type,traction,confidence,score,source_order)
-        SELECT ?,name,category,campus,format,description,credits,url,date('now'),'Listed','Main','','','','',0,
+        `INSERT INTO projects(id,name,category,campus,platforms,description,credits,url,date_shown,date_basis,scope,evidence_group,evidence_type,traction,confidence,score,source_order)
+        SELECT ?,name,category,campus,platforms,description,credits,url,date('now'),'Listed','Main','','','','',0,
         (SELECT coalesce(max(source_order),-1)+1 FROM projects) FROM project_submissions WHERE id=?`,
         project,
         id,
@@ -265,7 +268,6 @@ export async function manage(
     const fields = [
       "name",
       "category",
-      "format",
       "description",
       "credits",
       "date_shown",
@@ -276,7 +278,8 @@ export async function manage(
       "traction",
       "confidence",
     ];
-    const columns = [...fields, "campus", "score", "url", "source_order"];
+    const scalarColumns = [...fields, "campus", "score", "url", "source_order"];
+    const columns = [...scalarColumns, "platforms"];
     const existing = await getRow(
       `SELECT ${columns.join(",")}, revoked,
             EXISTS (SELECT 1 FROM project_teams WHERE project_id=projects.id) AS claimed
@@ -289,7 +292,7 @@ export async function manage(
         "Unclaimed project not found.",
       );
       if (action === "save") {
-        for (const field of columns)
+        for (const field of scalarColumns)
           if (!form.has(field)) form.set(field, String(existing[field] ?? ""));
       }
     }
@@ -344,6 +347,10 @@ export async function manage(
           )
         )?.n,
       );
+    const platforms =
+      restricted && existing && !form.has("platforms")
+        ? existing.platforms
+        : selectedPlatforms(form);
     run(
       `INSERT INTO projects(id,${columns.join(",")}) VALUES (?,${columns.map(() => "?").join(",")}) ON CONFLICT(id) DO UPDATE SET ${columns.map((k) => k + "=excluded." + k).join(",")}`,
       id,
@@ -352,6 +359,7 @@ export async function manage(
       score,
       get("url") ? url(get("url")) : null,
       order,
+      platforms,
     );
     const teams = form.getAll("team");
     if (teams.length) {

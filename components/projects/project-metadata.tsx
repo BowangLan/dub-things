@@ -2,14 +2,14 @@ import { CircleCheck, CircleDashed, MapPin } from "lucide-react";
 import type { Project } from "@/lib/services/projects";
 import { cn } from "@/lib/utils";
 import { CategoryTag } from "./categories/category-tag";
-import { ProjectPlatform } from "./project-platform";
+import { PlatformLabel } from "./project-platform";
 
 export function ProjectMetadata({
   project,
   className,
   showClaimStatus = false,
 }: {
-  project: Pick<Project, "category" | "campus" | "format"> &
+  project: Pick<Project, "category" | "campus" | "platforms"> &
     Partial<Pick<Project, "claimed">>;
   className?: string;
   showClaimStatus?: boolean;
@@ -29,7 +29,9 @@ export function ProjectMetadata({
           {project.campus}
         </span>
       )}
-      <ProjectPlatform format={project.format} />
+      {project.platforms.map((platform) => (
+        <PlatformLabel key={platform} platform={platform} />
+      ))}
       {showClaimStatus && (
         <span className="flex items-center gap-1.5">
           <ClaimIcon size={14} aria-hidden="true" />

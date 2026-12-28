@@ -1,3 +1,4 @@
+import { PlatformField } from "@/components/projects/platform-field";
 import { Link } from "@/components/shared/navigation/link";
 import { Button } from "@/components/ui/controls/button";
 import { Input } from "@/components/ui/controls/input";
@@ -127,17 +128,7 @@ export function EditProject({
           </select>
         </label>
       </div>
-      <label className="block font-medium">
-        Platform
-        <Input
-          name="format"
-          placeholder="Web, iOS, Android…"
-          required
-          maxLength={100}
-          className={field}
-          defaultValue={p?.format}
-        />
-      </label>
+      <PlatformField selected={p?.platforms} />
       <fieldset className="min-w-0 space-y-4">
         {!p && (
           <>

@@ -13,7 +13,13 @@ import type { Summary } from "@/lib/services/projects";
 import { ProjectCard } from "@/components/projects/cards/project-card";
 import { newestFirst, mostStarsFirst, lastCommitFirst } from "../project-order";
 import { MoreProjects } from "./more-projects";
-import { allCampuses, allFormats, campuses, sorts } from "./filter-options";
+import {
+  allCampuses,
+  allPlatforms,
+  platforms,
+  campuses,
+  sorts,
+} from "./filter-options";
 import { DirectoryFilters } from "./directory-filters";
 import { CategoryFilter } from "./category-filter";
 import { changeFilter } from "./change-filter";
@@ -24,15 +30,11 @@ export function Directory({ projects }: { projects: Summary[] }) {
   const params = useSearchParams();
   const [query, setQuery] = useState(params.get("q") ?? "");
   const search = useProjectSearch();
-  const formats = useMemo(
-    () => [allFormats, ...[...new Set(projects.map((p) => p.format))].sort()],
-    [projects],
-  );
   const selected = <T extends string>(name: string, items: readonly T[]) =>
     items.find((x) => x === params.get(name)) ?? items[0];
   const category = selected("category", categories),
     campus = selected("campus", campuses),
-    format = selected("format", formats),
+    platform = selected("platform", platforms),
     sort = selected("sort", sorts);
   const list = params.get("view") === "list";
   const searchTerm = useDeferredValue(query.trim().toLowerCase());
@@ -41,7 +43,7 @@ export function Directory({ projects }: { projects: Summary[] }) {
       projects.filter(
         (p) =>
           (campus === allCampuses || p.campus === campus) &&
-          (format === allFormats || p.format === format) &&
+          (platform === allPlatforms || p.platforms.includes(platform)) &&
           (!searchTerm ||
             [
               p.name,
@@ -49,14 +51,14 @@ export function Directory({ projects }: { projects: Summary[] }) {
               p.credits,
               p.category,
               p.repo,
-              p.format,
+              ...p.platforms,
               p.campus,
             ]
               .join(" ")
               .toLowerCase()
               .includes(searchTerm)),
       ),
-    [projects, campus, format, searchTerm],
+    [projects, campus, platform, searchTerm],
   );
   const results = useMemo(() => {
     const filtered = matching.filter(
@@ -122,8 +124,7 @@ export function Directory({ projects }: { projects: Summary[] }) {
             <DirectoryFilters
               category={category}
               campus={campus}
-              format={format}
-              formats={formats}
+              platform={platform}
               sort={sort}
               resultLabel={resultLabel}
             />

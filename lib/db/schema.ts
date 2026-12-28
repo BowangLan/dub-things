@@ -1,3 +1,4 @@
+import type { ProjectPlatform } from "../project-platforms";
 import { projectCampuses } from "../project-campuses";
 import { projectCategories } from "../project-categories";
 import { sql } from "drizzle-orm";
@@ -24,8 +25,8 @@ export const projects = sqliteTable(
     category: text({ enum: projectCategories }).notNull(),
     /** UW campus of origin, e.g. "Bothell", or null if unknown. */
     campus: text({ enum: projectCampuses }),
-    /** Free-form platform or type of software, e.g. "Web" or "Chatbot". */
-    format: text().notNull(),
+    /** Platforms where people can use the project. */
+    platforms: text({ mode: "json" }).$type<ProjectPlatform[]>().notNull(),
     /** Public summary of what the project does, e.g. "Explore course prerequisites." */
     description: text().notNull(),
     /**
@@ -302,7 +303,7 @@ export const projectSubmissions = sqliteTable(
     description: text().notNull(),
     category: text({ enum: projectCategories }).notNull(),
     campus: text({ enum: projectCampuses }),
-    format: text().notNull(),
+    platforms: text({ mode: "json" }).$type<ProjectPlatform[]>().notNull(),
     url: text(),
     repos: text().notNull(),
     credits: text().notNull(),

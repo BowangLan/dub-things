@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card/card";
 import { CardContent } from "@/components/ui/card/card-content";
 import { CardFooter } from "@/components/ui/card/card-footer";
 import { Link } from "@/components/shared/navigation/link";
-import { ProjectPlatform } from "@/components/projects/project-platform";
+import { PlatformLabel } from "@/components/projects/project-platform";
 import type { Summary } from "@/lib/services/projects";
 import { ProjectMark } from "@/components/projects/cards/project-mark";
 import { CategoryTag } from "@/components/projects/categories/category-tag";
@@ -70,8 +70,10 @@ export const ProjectCard = memo(function ProjectCard({
         )}
       >
         <CategoryTag category={p.category} />
-        <span className="ml-auto text-xs text-muted-foreground">
-          <ProjectPlatform format={p.format} />
+        <span className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          {p.platforms.map((platform) => (
+            <PlatformLabel key={platform} platform={platform} />
+          ))}
         </span>
         {p.repo && (
           <ExternalLink

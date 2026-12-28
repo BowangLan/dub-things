@@ -1,3 +1,4 @@
+import { decodePlatforms, platformSelection } from "./db/platforms";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { database } from "./db/client";
 import { z } from "zod";
@@ -16,7 +17,7 @@ const fields = z
     category: z.enum(projectCategories),
     description: required,
     campus: z.enum(projectCampuses).nullable(),
-    format: text,
+    platforms: platformSelection,
     credits: text,
     url: text.nullable(),
     date_shown: text,
@@ -65,7 +66,7 @@ async function read(id?: string, search = "", limit = 50, offset = 0) {
   }
   const [projects, people, repositories, links] = await db.batch(
     [
-      `SELECT id,name,category,campus,format,description,credits,url,date_shown,date_basis,
+      `SELECT id,name,category,campus,platforms,description,credits,url,date_shown,date_basis,
       scope,evidence_group,evidence_type,traction,confidence,score,source_order,revoked
       FROM projects WHERE ${eligible} AND id=?`,
       "SELECT p.id,p.name FROM people p JOIN project_people pp ON p.id=pp.person_id WHERE pp.project_id=? ORDER BY pp.rowid",
@@ -77,7 +78,7 @@ async function read(id?: string, search = "", limit = 50, offset = 0) {
   const project = projects.rows[0];
   if (!project) throw new Invalid("Unclaimed project not found.");
   return {
-    ...project,
+    ...decodePlatforms(project),
     people: people.rows,
     repositories: repositories.rows,
     links: links.rows,
@@ -144,7 +145,9 @@ export function directoryServer(changed: () => void) {
       form.set("action", action);
       form.set("id", projectId);
       if (confirm) form.set("confirm", confirm);
-      const { people, repositories, links, ...values } = patch;
+      const { people, repositories, links, platforms, ...values } = patch;
+      for (const platform of platforms ?? [])
+        form.append("platforms", platform);
       for (const [key, value] of Object.entries(values))
         form.set(key, String(value ?? ""));
       if (people)
@@ -187,6 +190,7 @@ export function directoryServer(changed: () => void) {
         project: fields.required({
           name: true,
           category: true,
+          platforms: true,
           description: true,
         }),
       }),
@@ -197,7 +201,7 @@ export function directoryServer(changed: () => void) {
     "update_project",
     {
       description:
-        "Patch an unclaimed listing. Omitted fields stay unchanged. Each supplied array replaces that collection (empty clears it). People and repository edits affect all linked listings and are blocked if shared with a claimed project. Credits are separate text. Use HTTPS URLs.",
+        "Patch an unclaimed listing. Omitted fields stay unchanged. Each supplied array replaces that collection. At least one platform is required. People and repository edits affect all linked listings and are blocked if shared with a claimed project. Credits are separate text. Use HTTPS URLs.",
       inputSchema: z.strictObject({
         id,
         changes: fields.refine(

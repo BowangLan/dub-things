@@ -156,11 +156,13 @@ test("mobile filters and sorting share a bottom drawer", async ({ page }) => {
   await expect(drawer).toHaveCSS("bottom", "0px");
   await page.getByRole("combobox", { name: "Category" }).click();
   await page.getByRole("option", { name: "Courses & Registration" }).click();
-  await page.getByRole("combobox", { name: "Format" }).click();
+  await page.getByRole("combobox", { name: "Platform" }).click();
   await expect(
-    page.getByRole("option", { name: "iOS", exact: true }),
+    page.getByRole("option", { name: "Mobile", exact: true }),
   ).toBeVisible();
-  await page.getByRole("option", { name: "Chrome", exact: true }).click();
+  await page
+    .getByRole("option", { name: "Browser Extension", exact: true })
+    .click();
   await drawer.getByRole("button", { name: "Newest" }).click();
   await drawer.getByRole("button", { name: "Show 1 Project" }).click();
   await expect(drawer).toBeHidden();
@@ -394,7 +396,7 @@ for (const width of [390, 1440]) {
     const search = page.getByRole("textbox", { name: "Search Projects" });
     if (width >= 1024) {
       await expect(toolbar.getByText("All Campuses")).toBeVisible();
-      await expect(toolbar.getByText("All Formats")).toBeVisible();
+      await expect(toolbar.getByText("All Platforms")).toBeVisible();
     }
     await page.evaluate(() => document.fonts.ready);
     const initial = await toolbar.boundingBox();
@@ -541,4 +543,24 @@ test.describe("Seattle sky", () => {
     await page.clock.fastForward("00:35:00");
     await expect(sky).toHaveAttribute("data-sky", "night");
   });
+});
+
+test("a multi-platform project appears under either platform", async ({
+  page,
+}) => {
+  await page.goto("/projects?platform=Game");
+  const filter = page.getByRole("combobox", { name: "Platform" });
+  await expect(filter).toHaveText("All Platforms");
+  for (const name of ["Web", "Browser Extension"]) {
+    await filter.click();
+    await expect(
+      page.getByRole("option", { name: "Game", exact: true }),
+    ).toHaveCount(0);
+    await page.getByRole("option", { name, exact: true }).click();
+    await expect(page.getByRole("article")).toHaveCount(1);
+    await expect(page.getByRole("article")).toContainText("Sample 09");
+    await expect(page.getByRole("article")).toContainText("Browser Extension");
+  }
+  await page.reload();
+  await expect(filter).toHaveText("Browser Extension");
 });

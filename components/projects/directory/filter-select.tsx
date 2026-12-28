@@ -19,7 +19,7 @@ export const FilterSelect = memo(function FilterSelect({
   value: string;
   items: readonly string[];
   icons?: Record<string, LucideIcon>;
-  name: "category" | "campus" | "format" | "sort";
+  name: "category" | "campus" | "platform" | "sort";
 }) {
   const [pointer, setPointer] = useState(false);
   const isSort = name === "sort";
@@ -55,7 +55,7 @@ export const FilterSelect = memo(function FilterSelect({
               className="max-lg:min-h-11 max-lg:text-sm"
             >
               {Icon && <Icon aria-hidden="true" />}
-              {displayLabel(item)}
+              {name === "platform" ? item : displayLabel(item)}
             </SelectItem>
           );
         })}

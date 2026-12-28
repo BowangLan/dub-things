@@ -5,11 +5,13 @@ import {
   Sparkles,
   Star,
 } from "lucide-react";
+import { projectPlatforms } from "@/lib/project-platforms";
 import { projectCampuses } from "@/lib/project-campuses";
 
 export const allCampuses = "All Campuses";
 export const campuses = [allCampuses, ...projectCampuses] as const;
-export const allFormats = "All formats";
+export const allPlatforms = "All Platforms";
+export const platforms = [allPlatforms, ...projectPlatforms] as const;
 export const sortIcons = {
   Featured: Sparkles,
   Newest: Clock,

@@ -1,18 +1,11 @@
-import { Globe, Smartphone, Puzzle, Monitor } from "lucide-react";
-import { displayLabel } from "@/lib/utils";
+import { platformIcons, type ProjectPlatform } from "@/lib/project-platforms";
 
-export function ProjectPlatform({ format }: { format: string }) {
-  const Platform = /web/i.test(format)
-    ? Globe
-    : /mobile|iOS/i.test(format)
-      ? Smartphone
-      : format === "Chrome"
-        ? Puzzle
-        : Monitor;
+export function PlatformLabel({ platform }: { platform: ProjectPlatform }) {
+  const Icon = platformIcons[platform];
   return (
-    <span className="flex items-center gap-1.5">
-      <Platform size={14} className="shrink-0" />
-      {displayLabel(format)}
+    <span className="inline-flex items-center gap-1.5">
+      <Icon size={14} className="shrink-0" aria-hidden="true" />
+      {platform}
     </span>
   );
 }

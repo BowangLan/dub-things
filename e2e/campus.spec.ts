@@ -39,7 +39,7 @@ test("projects without a campus appear only under All Campuses", async ({
     project.getByRole("heading", { name: "Sample 07" }),
   ).toBeVisible();
   await expect(project.getByText("Housing", { exact: true })).toBeVisible();
-  await expect(project.getByText("iOS", { exact: true })).toBeVisible();
+  await expect(project.getByText("Mobile", { exact: true })).toBeVisible();
   await expect(project.getByText("Published · 2026-01")).toBeVisible();
   await expect(project.getByText(/Seattle|Bothell|Tacoma/)).toHaveCount(0);
 });
