@@ -1,3 +1,4 @@
+import { displayLabel } from "@/lib/utils";
 import {
   BookOpen,
   GraduationCap,
@@ -215,7 +216,7 @@ export function Tag({ category }: { category: string }) {
         background: `light-dark(${background}, color-mix(in srgb, ${color} 22%, var(--card)))`,
       }}
     >
-      {category}
+      {displayLabel(category)}
     </Badge>
   );
 }

@@ -21,14 +21,8 @@ import {
 import { Button } from "./ui/button";
 import { categories } from "./marks";
 import { Card } from "./card";
+import { displayLabel } from "@/lib/utils";
 import type { Summary } from "@/lib/services/projects";
-
-function filterLabel(value: string) {
-  return value.replace(
-    /\b[a-z]+\b/g,
-    (word) => word[0].toUpperCase() + word.slice(1),
-  );
-}
 
 function Choice({
   label,
@@ -52,7 +46,7 @@ function Choice({
       <SelectContent position="popper">
         {items.map((item) => (
           <SelectItem key={item} value={item}>
-            {filterLabel(item)}
+            {displayLabel(item)}
           </SelectItem>
         ))}
       </SelectContent>
@@ -165,7 +159,7 @@ export function Directory({ projects }: { projects: Summary[] }) {
               onClick={() => change("category", idx ? name : "")}
             >
               <Icon size={15} />
-              {filterLabel(name)}
+              {displayLabel(name)}
               <span>
                 {idx
                   ? matching.filter((p) => p.category === name).length

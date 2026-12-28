@@ -1,3 +1,4 @@
+import { displayLabel } from "@/lib/utils";
 import { connection } from "next/server";
 import { revalidatePath } from "next/cache";
 import { revokeProject } from "@/lib/db/revoke";
@@ -48,7 +49,7 @@ export default async function ProjectPage(props: Props) {
       </div>
       <div className="mt-5 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
         <Tag category={p.category} />
-        {p.campus} · {p.format} · {p.date_basis} ({p.date_shown})
+        {p.campus} · {displayLabel(p.format)} · {p.date_basis} ({p.date_shown})
         {p.scope === "Extra" && " · " + p.evidence_group}
       </div>
       <p className="text-lg">{p.description}</p>

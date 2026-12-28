@@ -1,3 +1,4 @@
+import { displayLabel } from "@/lib/utils";
 import { Card as Panel, CardContent, CardFooter } from "./ui/card";
 import Link from "next/link";
 import { ArrowUpRight, Globe, Smartphone, Puzzle, Monitor } from "lucide-react";
@@ -40,7 +41,7 @@ export function Card({ p }: { p: Summary }) {
         <Tag category={p.category} />
         <span className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground">
           <Platform size={14} />
-          {p.format}
+          {displayLabel(p.format)}
         </span>
         {p.repo && (
           <a

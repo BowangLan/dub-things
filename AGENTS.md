@@ -18,7 +18,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## UI copy
 
-Always capitalize the first letter of every word in action labels and titles, including short words such as “To” and “And”. Apply this to buttons, action links, menu items, headings, and their accessible labels. Examples include “Submit Project”, “Switch To Dark Mode”, and “Credits And Corrections”. Preserve the original casing of brand names, acronyms, and user-provided names.
+Always capitalize the first letter of every word in action labels, titles, tags, and category labels, including short words such as “To” and “And”. Apply this to buttons, action links, menu items, headings, and their accessible labels. Examples include “Submit Project”, “Switch To Dark Mode”, “Credits And Corrections”, and “Courses & Registration”. Preserve the original casing of brand names, acronyms, and user-provided names.
 
 ## Git workflow
 

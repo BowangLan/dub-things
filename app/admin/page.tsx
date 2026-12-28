@@ -1,3 +1,4 @@
+import { displayLabel } from "@/lib/utils";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ChevronRight, Plus, Search } from "lucide-react";
@@ -85,7 +86,9 @@ function Editor({ data }: { data: Data }) {
             />
             <datalist id="categories">
               {categories.slice(1).map(([c]) => (
-                <option key={c}>{c}</option>
+                <option key={c} value={c}>
+                  {displayLabel(c)}
+                </option>
               ))}
             </datalist>
             <Field name="campus" label="Campus" value={p?.campus} />
@@ -421,7 +424,7 @@ export default async function Page({
                 <div>
                   <strong>{r.name}</strong>
                   <p className="text-muted-foreground">
-                    {r.campus} · {r.format}
+                    {r.campus} · {displayLabel(r.format)}
                   </p>
                 </div>
                 <div className="hidden md:block">

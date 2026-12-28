@@ -49,9 +49,20 @@ test("mobile category and format filters fit the viewport", async ({
   ).toBeVisible();
   await page.getByRole("option", { name: "Chrome", exact: true }).click();
   await expect(page.locator("h3").first()).toHaveText("NoBadProfessors");
+  const tag = "Courses & Registration";
+  await expect(
+    page.locator("article").first().getByText(tag, { exact: true }),
+  ).toBeVisible();
+  expect(new URL(page.url()).searchParams.get("category")).toBe(
+    "Courses & registration",
+  );
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     360,
   );
+  await page
+    .getByRole("link", { name: "NoBadProfessors", exact: true })
+    .click();
+  await expect(page.getByText(tag, { exact: true })).toBeVisible();
 });
 
 test("starts dark and remembers a visitor's theme across page loads", async ({
