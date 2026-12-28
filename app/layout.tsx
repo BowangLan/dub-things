@@ -1,3 +1,4 @@
+import { homeUrl } from "@/lib/seo";
 import { ExternalLink } from "@/components/shared/navigation/external-link";
 import { ClerkProvider } from "@clerk/nextjs";
 import { Suspense } from "react";
@@ -7,6 +8,7 @@ import "./styles.css";
 import { Header } from "@/components/shared/navigation/header";
 import { source } from "@/lib/site";
 export const metadata = {
+  metadataBase: new URL(homeUrl),
   title: {
     default: "dub-things — UW Student Projects",
     template: "%s · dub-things",

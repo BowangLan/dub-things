@@ -29,6 +29,24 @@ export const unclaimed = notExists(
 const { revoke_code_hash, revoked, source_order, ...publicFields } =
   getTableColumns(projects);
 
+const publicListing = and(eq(revoked, false), isNotNull(source_order));
+
+export function publicProjectIds() {
+  return orm().select({ id: projects.id }).from(projects).where(publicListing);
+}
+
+export async function projectPreview(id: string) {
+  return orm()
+    .select({
+      name: projects.name,
+      category: projects.category,
+      campus: projects.campus,
+    })
+    .from(projects)
+    .where(and(publicListing, eq(projects.id, id)))
+    .get();
+}
+
 function groupByOwner<T>(rows: { ownerId: string; item: T }[]) {
   const groups = new Map<string, T[]>();
   for (const { ownerId, item } of rows) {
@@ -106,7 +124,7 @@ export async function readDirectory() {
           ),
       })
       .from(projects)
-      .where(and(eq(revoked, false), isNotNull(source_order)))
+      .where(publicListing)
       .orderBy(source_order),
   ]);
   const builders = groupByOwner(builderRows);

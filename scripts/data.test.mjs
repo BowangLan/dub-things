@@ -10,7 +10,8 @@ afterAll(() => db.close());
 await seedDirectory(db);
 const { listProjects, getProject, getBuilder, listBuilders, listGroups } =
   await import("../lib/services/projects");
-const { readDirectory } = await import("../lib/db/directory");
+const { readDirectory, publicProjectIds, projectPreview } =
+  await import("../lib/db/directory");
 const { projects: data } = await readDirectory();
 
 test("directory preserves listing order, credits, date precision, links and repository details", () => {
@@ -91,6 +92,8 @@ test("only unclaimed projects accept their current code", async () => {
   assert.equal(await revokeProject(a.id, "replacement"), true);
   assert.equal(await revokeProject(a.id, "replacement"), false);
   assert.equal(await getProject(a.id), undefined);
+  assert.equal(await projectPreview(a.id), undefined);
+  assert.ok(!(await publicProjectIds()).some(({ id }) => id === a.id));
   assert.deepEqual(
     (await listGroups("clubs")).map((c) => c.id),
     ["code"],

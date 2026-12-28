@@ -10,6 +10,7 @@ import { revokeProject } from "@/lib/db/revoke";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, CalendarDays } from "lucide-react";
+import { homeUrl, JsonLd, pageMetadata, projectUrl } from "@/lib/seo";
 import { getProject } from "@/lib/services/projects";
 import { ProjectMark } from "@/components/projects/cards/project-mark";
 import { Input } from "@/components/ui/controls/input";
@@ -27,7 +28,8 @@ async function projectFor({ params }: Props) {
 }
 export async function generateMetadata(props: Props) {
   const p = await projectFor(props);
-  return { title: p.name, description: p.description };
+  const campus = p.campus ? `UW ${p.campus}` : "UW Student Project";
+  return pageMetadata(projectUrl(p.id), `${p.name} · ${campus}`, p.description);
 }
 export default async function ProjectPage(props: Props) {
   const p = await projectFor(props);
@@ -59,6 +61,39 @@ export default async function ProjectPage(props: Props) {
 
   return (
     <article className="mx-auto min-h-[80vh] w-[91%] max-w-[1080px] pt-2 pb-10 sm:pt-12 sm:pb-16">
+      <JsonLd
+        data={{
+          "@type": "WebPage",
+          name: p.name,
+          url: projectUrl(id),
+          isPartOf: { "@type": "WebSite", name: "dub-things", url: homeUrl },
+          mainEntity: {
+            "@type": "CreativeWork",
+            name: p.name,
+            description: p.description,
+            url: p.url ?? undefined,
+            keywords: [p.category, p.format],
+            creator: p.people.map(({ name }) => ({ "@type": "Person", name })),
+          },
+          breadcrumb: {
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              {
+                "@type": "ListItem",
+                position: 1,
+                name: "All Projects",
+                item: homeUrl,
+              },
+              {
+                "@type": "ListItem",
+                position: 2,
+                name: p.name,
+                item: projectUrl(id),
+              },
+            ],
+          },
+        }}
+      />
       <Link
         href="/"
         className="mb-3 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary hover:underline sm:mb-7 sm:min-h-0"
