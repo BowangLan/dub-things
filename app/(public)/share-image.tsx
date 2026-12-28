@@ -7,7 +7,11 @@ export const size = { width: 1200, height: 630 };
 const campus = readFile(join(process.cwd(), "public/campus.png"), "base64");
 const icon = readFile(join(process.cwd(), "app/icon.svg"), "base64");
 
-export async function shareImage(title: string, subtitle: string) {
+export async function shareImage(
+  title: string,
+  subtitle: string,
+  label?: string,
+) {
   return new ImageResponse(
     <div
       style={{
@@ -55,6 +59,22 @@ export async function shareImage(title: string, subtitle: string) {
           alt=""
         />
         dub-things
+        {label && (
+          <div
+            style={{
+              marginLeft: 12,
+              padding: "6px 16px",
+              borderRadius: 6,
+              background: "#5525ad",
+              color: "#fff",
+              fontSize: 32,
+              letterSpacing: "-0.02em",
+              WebkitTextStroke: "0.5px #fff",
+            }}
+          >
+            {label}
+          </div>
+        )}
       </div>
       <div
         style={{

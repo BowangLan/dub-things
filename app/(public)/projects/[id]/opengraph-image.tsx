@@ -22,5 +22,6 @@ export default async function Image({
   return shareImage(
     project.name,
     `${displayLabel(project.category)} · ${campus}`,
+    "UW Student Project",
   );
 }
