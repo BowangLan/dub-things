@@ -1,5 +1,6 @@
+import { ArrowUpRight } from "lucide-react";
 import { CommitDate } from "../commit-date";
-import { cn } from "@/lib/utils";
+import { cn, displayUrl } from "@/lib/utils";
 import { memo } from "react";
 import { ExternalLink } from "@/components/shared/navigation/external-link";
 import { Card } from "@/components/ui/card/card";
@@ -21,6 +22,7 @@ export const ProjectCard = memo(function ProjectCard({
   list: boolean;
   showCommit?: boolean;
 }) {
+  const website = p.url ? displayUrl(p.url) : "";
   return (
     <Card
       as="article"
@@ -56,11 +58,24 @@ export const ProjectCard = memo(function ProjectCard({
       </CardContent>
       <CardContent
         className={cn(
-          "text-[13px] wrap-anywhere text-description",
-          list && "compact:hidden",
+          "min-w-0 text-[13px] wrap-anywhere text-description",
+          list && !website && "compact:hidden",
         )}
       >
-        {p.description}
+        <p className={cn(list && "compact:hidden")}>{p.description}</p>
+        {website && p.url && (
+          <ExternalLink
+            className={cn(
+              "transition-link relative z-10 mt-2 inline-flex max-w-full items-center gap-1 text-xs text-muted-foreground hover:text-primary",
+              list && "compact:mt-0",
+            )}
+            href={p.url}
+            title={website}
+          >
+            <span className="truncate">{website}</span>
+            <ArrowUpRight size={13} className="shrink-0" aria-hidden="true" />
+          </ExternalLink>
+        )}
       </CardContent>
       <CardFooter
         className={cn(

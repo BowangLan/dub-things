@@ -50,6 +50,7 @@ export function Directory({ projects }: { projects: Summary[] }) {
               p.description,
               p.credits,
               p.category,
+              p.url,
               p.repo,
               ...p.platforms,
               p.campus,

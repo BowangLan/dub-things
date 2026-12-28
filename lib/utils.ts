@@ -10,3 +10,18 @@ export function displayLabel(value: string) {
     (word) => word[0].toUpperCase() + word.slice(1),
   );
 }
+
+export function displayUrl(value: string) {
+  const trimmed = value.trim();
+  if (!trimmed) return "";
+  try {
+    const { host, pathname } = new URL(trimmed);
+    const path = pathname.replace(/\/+$/, "");
+    return host + path;
+  } catch {
+    return trimmed
+      .replace(/^https?:\/\//i, "")
+      .replace(/[?#].*$/, "")
+      .replace(/\/+$/, "");
+  }
+}

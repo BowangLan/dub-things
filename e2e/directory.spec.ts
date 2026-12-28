@@ -8,6 +8,16 @@ test("external links open in a new tab and keep the project page open", async ({
     route.fulfill({ body: "Sample project" }),
   );
   await page.goto("/projects");
+  const cardLink = page
+    .getByRole("article")
+    .first()
+    .getByRole("link", { name: "example.org/1", exact: true });
+  await expect(cardLink).toHaveAttribute("href", "https://example.org/1");
+  const cardPopup = page.waitForEvent("popup");
+  await cardLink.click();
+  await expect(await cardPopup).toHaveURL("https://example.org/1");
+  await expect(page).toHaveURL(/\/projects$/);
+
   await page.getByRole("link", { name: "Sample 01", exact: true }).click();
   await expect(page).toHaveURL(/\/projects\/sample-1$/);
 
