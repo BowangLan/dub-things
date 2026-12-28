@@ -9,6 +9,10 @@ try {
   const url = "file:" + join(dir, "test.db");
   const db = createClient({ url });
   await seedDirectory(db);
+  await db.executeMultiple(`
+    INSERT INTO teams VALUES ('sample-team', 'Sample Team');
+    INSERT INTO project_teams VALUES ('sample-2', 'sample-team');
+  `);
   db.close();
   const mode = process.env.CLERK_ADMIN_TEST_EMAIL ? "dev" : "start";
   const server = Bun.spawn(

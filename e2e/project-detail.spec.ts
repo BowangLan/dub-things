@@ -6,6 +6,7 @@ test("project details keep credits and repository stats separate from actions", 
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/projects/sample-1");
   const project = page.getByRole("article");
+  await expect(project.getByText("Unclaimed", { exact: true })).toBeVisible();
   await expect(project.getByText("Example Builder")).toHaveCount(1);
   await expect(
     project.getByRole("link", { name: "Another Builder" }),
@@ -33,6 +34,7 @@ test("sparse listings omit empty sections and retain unavailable code notices", 
   ).toBeVisible();
   await expect(project.getByRole("heading", { level: 2 })).toHaveCount(0);
   await page.goto("/projects/sample-2");
+  await expect(project.getByText("Claimed", { exact: true })).toBeVisible();
   await expect(
     project.getByText("The original code link was marked unavailable."),
   ).toBeVisible();

@@ -118,10 +118,8 @@ export async function readDirectory() {
     db
       .select({
         ...publicFields,
-        canRevoke:
-          sql<boolean>`${revoke_code_hash} IS NOT NULL AND ${unclaimed}`.mapWith(
-            Boolean,
-          ),
+        isUnclaimed: sql<boolean>`${unclaimed}`.mapWith(Boolean),
+        hasCode: sql<boolean>`${revoke_code_hash} IS NOT NULL`.mapWith(Boolean),
       })
       .from(projects)
       .where(publicListing)
@@ -134,8 +132,10 @@ export async function readDirectory() {
   return {
     clubsByPerson: groupByOwner(clubRows),
     eventsByPerson: groupByOwner(attendanceRows),
-    projects: listings.map((p) => ({
+    projects: listings.map(({ isUnclaimed, hasCode, ...p }) => ({
       ...p,
+      claimed: !isUnclaimed,
+      canRevoke: isUnclaimed && hasCode,
       events: appearances.get(p.id) ?? [],
       people: builders.get(p.id) ?? [],
       repos: repos.get(p.id) ?? [],

@@ -115,6 +115,7 @@ export default async function ProjectPage(props: Props) {
             </h1>
             <ProjectMetadata
               project={p}
+              showClaimStatus
               className="col-span-full sm:col-span-1"
             />
           </div>

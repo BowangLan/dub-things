@@ -1,4 +1,4 @@
-import { MapPin } from "lucide-react";
+import { CircleCheck, CircleDashed, MapPin } from "lucide-react";
 import type { Project } from "@/lib/services/projects";
 import { cn } from "@/lib/utils";
 import { CategoryTag } from "./categories/category-tag";
@@ -7,10 +7,13 @@ import { ProjectPlatform } from "./project-platform";
 export function ProjectMetadata({
   project,
   className,
+  showClaimStatus = false,
 }: {
   project: Project;
   className?: string;
+  showClaimStatus?: boolean;
 }) {
+  const ClaimIcon = project.claimed ? CircleCheck : CircleDashed;
   return (
     <div
       className={cn(
@@ -26,6 +29,12 @@ export function ProjectMetadata({
         </span>
       )}
       <ProjectPlatform format={project.format} />
+      {showClaimStatus && (
+        <span className="flex items-center gap-1.5">
+          <ClaimIcon size={14} aria-hidden="true" />
+          {project.claimed ? "Claimed" : "Unclaimed"}
+        </span>
+      )}
     </div>
   );
 }

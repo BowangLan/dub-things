@@ -83,6 +83,9 @@ test("only unclaimed projects accept their current code", async () => {
   await link(c.id, "one");
   await assert.rejects(link(b.id, "one"));
   await assert.rejects(link(a.id, "missing"));
+  assert.equal((await getProject(a.id)).claimed, false);
+  assert.equal((await getProject(b.id)).claimed, true);
+  assert.equal((await getProject(c.id)).claimed, true);
   assert.equal((await getProject(a.id)).canRevoke, true);
   assert.equal("revoke_code_hash" in (await getProject(a.id)), false);
   assert.equal((await getProject(b.id)).canRevoke, false);
