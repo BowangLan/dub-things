@@ -91,6 +91,29 @@ test("commit activity uses the latest dated repo per project independently of li
   await expect(page.locator("article h3").first()).toHaveText("Sample 03");
 });
 
+test("home search aligns with the headline and Escape preserves the query", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.evaluate(() => document.fonts.ready);
+  const heading = await page.getByRole("heading", { level: 1 }).boundingBox();
+  const form = page.getByRole("search");
+  const box = await form.boundingBox();
+  expect(box!.y + box!.height / 2).toBeCloseTo(
+    heading!.y + heading!.height / 2,
+    0,
+  );
+
+  const search = form.getByRole("textbox");
+  await search.fill("Sample");
+  await search.press("Escape");
+  await expect(search).not.toBeFocused();
+  await expect(search).toHaveValue("Sample");
+  await page.keyboard.press("/");
+  await expect(search).toBeFocused();
+  expect(await form.boundingBox()).toEqual(box);
+});
+
 test("search goes to Projects and clearing the last query stays there", async ({
   page,
 }) => {
