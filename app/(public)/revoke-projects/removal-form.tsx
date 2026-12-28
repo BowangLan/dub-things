@@ -35,8 +35,10 @@ export function RemovalForm({
       {requesting ? (
         <>
           <p>
-            Tell us how to reach you. If an admin approves your request, you’ll
-            receive a code by email to take down this listing.
+            Want this project removed from Dub Things? Share how we can reach
+            you below. Our team will review your request and email you a revoke
+            code once it’s approved—then you can use that code to take the
+            listing down.
           </p>
           <label className="block font-medium">
             Name
@@ -68,7 +70,7 @@ export function RemovalForm({
               name="additional_info"
               defaultValue={String(state.fields?.get("additional_info") ?? "")}
               maxLength={2000}
-              placeholder="How are you connected to this project? Why should it be removed?"
+              placeholder="Anything you can provide to verify your identity or ownership, or anything else you’d like us to know."
             />
           </label>
         </>
