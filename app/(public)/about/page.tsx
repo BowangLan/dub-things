@@ -1,4 +1,5 @@
 import { Link } from "@/components/shared/navigation/link";
+import { submitProjectUrl } from "@/lib/site";
 
 export const metadata = { title: "About" };
 
@@ -19,80 +20,80 @@ export default function Page() {
         by, or endorsed by the University of Washington.
       </p>
 
-      <h2>What’s Included?</h2>
+      <h2>How We Find Projects</h2>
       <p>
-        The 2026 collection includes 150+ projects, ranging from course
-        prototypes to published apps.
+        Dub Things currently lists 150+ projects, ranging from course prototypes
+        and hackathon experiments to published apps.
       </p>
       <p>
-        We find projects through public sources and community submissions. We
-        sometimes list projects without first contacting their creators. A
-        listing doesn’t imply that the creators participate in or endorse Dub
-        Things.
-      </p>
-
-      <h2>How It Works</h2>
-      <p>
-        Each project page shows where its date comes from. A repository’s
-        creation date may differ from the project’s launch date.
+        We find projects through a combination of manual research and
+        AI-assisted searches across public sources such as Reddit, Devpost,
+        GitHub, personal portfolios, and university websites. We also welcome
+        community submissions.
       </p>
       <p>
-        The Featured sort in the directory follows the original collection
-        order. The homepage features a daily selection. Featured placement
-        doesn’t imply a quality ranking or endorsement.
+        <Link
+          className="font-medium text-primary hover:underline"
+          href={submitProjectUrl}
+        >
+          Submit Project
+        </Link>
       </p>
       <p>
-        Recent Projects lists projects by their displayed dates, newest first.
-        Recently Updated uses the latest commit across the default branches of a
-        project’s linked GitHub repositories. Commit dates and star counts
-        reflect the last successful GitHub sync.
-      </p>
-
-      <h2>Accuracy And Safety</h2>
-      <p>
-        We make reasonable efforts to keep listings accurate, but we can’t
-        guarantee that project descriptions, credits, university affiliations,
-        or other details are complete or correct.
+        We use publicly available information to credit builders by name or
+        handle. When individual contributions are unclear, we list team links
+        together.
       </p>
       <p>
-        Creators operate their projects independently. We don’t audit their
-        security, privacy practices, functionality, or availability. Please use
-        caution when sharing personal information or university credentials with
-        third-party applications.
+        Some projects may be listed without prior contact with their creators.
+        Inclusion does not imply that their creators participate in or endorse
+        Dub Things.
       </p>
 
-      <h2>Ownership And Credits</h2>
+      <h2>For Creators And Rights Holders</h2>
       <p>
-        Projects, trademarks, logos, screenshots, and other third-party
-        materials belong to their respective owners. We include them to help
-        people identify and discover projects.
-      </p>
-      <p>
-        We credit builders by name or handle using publicly available
-        information. When individual contributions are unclear, we list team
-        links together.
-      </p>
-      <p>
-        If you’re a project creator or rights holder, find your listing in the{" "}
+        If your project is already listed, open its page in the{" "}
         <Link
           className="font-medium text-primary hover:underline"
           href="/projects"
         >
           Project Directory
         </Link>
-        . Unclaimed listings have two options at the bottom of the project page.
+        . At the bottom of an unclaimed listing, you’ll find two options.
       </p>
       <ul className="mt-2.5 list-disc space-y-2 pl-5 leading-[1.7] text-prose">
         <li>
-          Choose <strong>Claim Project</strong> to provide proof of ownership.
-          Once we approve your claim, your team can edit the listing.
+          <strong>Request Removal</strong> — No account is required. If your
+          request is approved, we’ll email you a removal code. Your listing
+          remains public until you use the code.
         </li>
         <li>
-          Choose <strong>Request Removal</strong> to ask us to take down the
-          listing. If approved, we’ll email you a code. The listing stays public
-          until you use the code.
+          <strong>Claim Project</strong> — Sign in and provide proof of
+          ownership. Once approved, any member of your team can edit the listing
+          and its credits. Directory administrators manage linked builder
+          profiles.
         </li>
       </ul>
+      <p>
+        All projects, trademarks, logos, screenshots, and other third-party
+        materials belong to their respective owners. Their inclusion is for
+        identification and discovery purposes.
+      </p>
+
+      <h2>Accuracy And Safety</h2>
+      <p>
+        Projects are independently operated by their creators. We do not audit
+        their security, privacy practices, functionality, or availability.
+      </p>
+      <p>
+        Please exercise caution when sharing personal information and never
+        enter your UW password directly into a third-party application.
+      </p>
+      <p>
+        We make reasonable efforts to keep listings accurate, but cannot
+        guarantee the completeness or accuracy of project descriptions,
+        authorship, university affiliations, or other information.
+      </p>
     </article>
   );
 }
