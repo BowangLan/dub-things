@@ -37,7 +37,7 @@ export function RemovalForm({
           <p>
             Want this project removed from Dub Things? Share how we can reach
             you below. Our team will review your request and email you a revoke
-            code once it’s approved—then you can use that code to take the
+            code once it’s approved. You can then use that code to take the
             listing down.
           </p>
           <label className="block font-medium">
