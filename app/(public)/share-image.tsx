@@ -11,65 +11,74 @@ export async function shareImage(title: string, subtitle: string) {
   return new ImageResponse(
     <div
       style={{
-        width: "100%",
-        height: "100%",
+        ...size,
         display: "flex",
         flexDirection: "column",
-        background: "#faf8ff",
+        padding: "54px 68px",
+        background: "#fff",
         color: "#281946",
       }}
     >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={`data:image/png;base64,${await campus}`}
+        width={size.width}
+        height={398}
+        style={{ position: "absolute", bottom: 0, left: 0 }}
+        alt=""
+      />
       <div
         style={{
-          height: 216,
-          backgroundImage: `url(data:image/png;base64,${await campus})`,
-          backgroundSize: "cover",
-          backgroundPosition: "center",
+          position: "absolute",
+          top: 0,
+          left: 0,
+          ...size,
+          backgroundImage:
+            "linear-gradient(180deg, #eee9ff 0%, #fdfaff 41%, rgba(255,255,255,0) 55%)",
         }}
       />
       <div
         style={{
           display: "flex",
-          flexDirection: "column",
-          padding: "40px 64px",
+          alignItems: "center",
+          gap: 14,
+          fontSize: 36,
+          letterSpacing: "-0.03em",
+          WebkitTextStroke: "0.6px #281946",
         }}
       >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 14,
-            fontSize: 36,
-            fontWeight: 700,
-          }}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={`data:image/svg+xml;base64,${await icon}`}
-            width={52}
-            height={47}
-            alt=""
-          />
-          dub-things
-        </div>
-        <div
-          style={{
-            marginTop: 28,
-            maxWidth: 900,
-            fontSize: title.length > 26 ? 68 : 84,
-            lineHeight: 1.08,
-            fontWeight: 700,
-            letterSpacing: "-0.04em",
-            display: "block",
-            lineClamp: 2,
-            wordBreak: "break-word",
-          }}
-        >
-          {title}
-        </div>
-        <div style={{ marginTop: 24, fontSize: 34, color: "#6437bc" }}>
-          {subtitle}
-        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={`data:image/svg+xml;base64,${await icon}`}
+          width={52}
+          height={47}
+          alt=""
+        />
+        dub-things
+      </div>
+      <div
+        style={{
+          marginTop: 26,
+          maxWidth: 876,
+          fontSize: title.length > 42 ? 64 : title.length > 26 ? 76 : 86,
+          lineHeight: 1.04,
+          letterSpacing: "-0.045em",
+          WebkitTextStroke: "2px #281946",
+          display: "block",
+          lineClamp: 2,
+          wordBreak: "break-word",
+        }}
+      >
+        {title}
+      </div>
+      <div
+        style={{
+          marginTop: 20,
+          fontSize: subtitle.length > 38 ? 27 : 32,
+          color: "#6437bc",
+        }}
+      >
+        {subtitle}
       </div>
     </div>,
     size,
