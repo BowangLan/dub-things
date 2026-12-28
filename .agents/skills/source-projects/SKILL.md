@@ -1,11 +1,11 @@
 ---
 name: source-projects
-description: Find, verify, and deduplicate new University of Washington student software for Dub Things. Use when asked to source projects, scout GitHub or UW showcases, vet leads, or prepare evidence-backed directory listings.
+description: Find, verify, and deduplicate new University of Washington student software for Dub Things. Use when asked to source projects, scout GitHub or UW showcases, vet leads, prepare evidence-backed listings, or ingest and reconcile people, clubs, events, and their relationships.
 ---
 
 # Source Projects For Dub Things
 
-Default to a research report. Publish only when the user asks to add listings. Keep working files outside the checkout and never commit credentials, exports, or lead lists.
+Default to a research report. Write to the directory only when the user authorizes the corresponding publication or import. Keep working files outside the checkout and never commit credentials, exports, or lead lists.
 
 ## 1. Set The Search Scope
 
@@ -58,9 +58,13 @@ bun "$scripts/check.ts" --directory < "$work/leads.json"
 - Withhold unresolved `nonpublic` matches. Never recreate a removed listing under a fresh ID or disclose hidden details.
 - Empty matches cover only normalized names, IDs and URLs. Search the public directory for alternate names and builders too. If available, MCP `list_projects` and `get_project` cover hidden and visible **unclaimed** listings only. State which checks ran and any gaps.
 
-## 5. Return A Reviewable Shortlist
+## 5. Reconcile People, Clubs, And Events
 
-For each recommended project give its name, primary link, one-sentence use case, public credits, evidence for the UW connection, date and basis, category, platforms, campus, duplicate findings, and uncertainties. Cite sources alongside claims. Separate unresolved leads from recommendations. Summarize exclusions and give the next useful query or page for a follow-up session.
+For each finalist, trace builder credits, club affiliations, and event participation using [the community sourcing procedure](references/community.md). Verify each link independently. Run `match.ts` before assigning shared IDs. Use `ingest.ts` to preview or apply additive merges and sourced relationships after project creation. Keep ambiguous identities separate for review.
+
+## 6. Return A Reviewable Shortlist
+
+For each recommended project give its name, primary link, one-sentence use case, public credits, evidence for the UW connection, date and basis, category, platforms, campus, duplicate findings, and uncertainties. Cite sources alongside claims. Include proposed new and reused IDs, club and event links, their evidence, and unresolved matches. Separate unresolved leads from recommendations. Summarize exclusions and give the next useful query or page for a follow-up session.
 
 Use exact stored values from [categories](../../../lib/project-categories.ts), [platforms](../../../lib/project-platforms.ts), and [campuses](../../../lib/project-campuses.ts). Choose platforms where people use the product. A landing page alone does not establish Web. Leave campus null unless the project's origin is supported.
 

@@ -1,6 +1,6 @@
 import type { Client } from "@libsql/client";
 import { z } from "zod";
-import { database } from "../../../../lib/db/client";
+import { directory, nameKey, urlKey } from "./directory";
 import { url } from "../../../../lib/db/edit";
 
 const batch = z.array(
@@ -9,35 +9,6 @@ const batch = z.array(
     urls: z.array(z.string().transform(url)).min(1),
   }),
 );
-
-function nameKey(name: string) {
-  return name
-    .normalize("NFKC")
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]/gu, "");
-}
-
-function urlKey(value: string) {
-  const u = new URL(value);
-  const host = u.host.replace(/^www\./, "");
-  const path = u.pathname.replace(/\/+$/, "");
-  if (host === "github.com") {
-    return (
-      host +
-      path
-        .split("/")
-        .slice(0, 3)
-        .join("/")
-        .toLowerCase()
-        .replace(/\.git$/, "")
-    );
-  }
-  // Keep meaningful IDs on shared hosts such as app stores.
-  for (const key of [...u.searchParams.keys()])
-    if (/^(utm_.*|fbclid|gclid)$/i.test(key)) u.searchParams.delete(key);
-  u.searchParams.sort();
-  return host + path + u.search + u.hash;
-}
 
 export async function check(input: unknown, db?: Client) {
   const leads = batch.parse(input);
@@ -85,14 +56,7 @@ if (import.meta.main) {
   if (args.length && args.join(" ") !== "--directory")
     throw new Error("Usage: bun check.ts [--directory] < leads.json");
   const input = await Bun.stdin.json();
-  const target = process.env.TURSO_DATABASE_URL;
-  if (
-    args.length &&
-    target?.startsWith("file:") &&
-    !(await Bun.file(target.slice(5)).exists())
-  )
-    throw new Error("Directory database file does not exist.");
-  const db = args.length ? database() : undefined;
+  const db = args.length ? await directory() : undefined;
   try {
     console.log(JSON.stringify(await check(input, db), null, 2));
   } finally {
