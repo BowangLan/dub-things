@@ -13,6 +13,8 @@
 :root {
   color-scheme: light;
   --nav-height: 4rem;
+  --sidebar-width: 220px;
+  --catalog-gap: 32px;
   --sky-height: 148px;
   scroll-padding-top: var(--nav-height);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -110,6 +112,16 @@
   width: min(92%, 1280px);
   margin: auto;
 }
+@media (width >= 1024px) {
+  header .wrap {
+    display: grid;
+    grid-template-columns: var(--sidebar-width) 1fr auto;
+    gap: var(--catalog-gap);
+  }
+  header .logo {
+    justify-self: start;
+  }
+}
 .logo {
   font-weight: 700;
   font-size: 21px;
@@ -170,6 +182,13 @@ nav .selection {
 }
 [data-slot="select-content"][data-motion="false"] {
   animation-name: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-vaul-drawer],
+  [data-vaul-overlay] {
+    animation-duration: 0s !important;
+    transition-duration: 0s !important;
+  }
 }
 .theme-icon {
   display: grid;
@@ -563,13 +582,13 @@ body:has(.public-backdrop) > header .ml-auto > a:not([data-slot]),
 }
 @media (max-width: 740px) {
   :root {
-    --nav-height: calc(12px + 2rem + 4px + 42px);
-    --sky-height: 158px;
+    --nav-height: 3.5rem;
+    --sky-height: 134px;
   }
   .seattle-sky {
     --center: 71%;
     --scale: 0.65;
-    --sky-top: 52px;
+    --sky-top: 28px;
     --corner-radius: 7;
   }
   .seattle-sky::after {
@@ -585,11 +604,12 @@ body:has(.public-backdrop) > header .ml-auto > a:not([data-slot]),
 }
 
 .catalog {
-  --toolbar-height: 56px;
+  --control-height: 2rem;
+  --toolbar-height: calc(24px + var(--control-height));
   --controls-bottom: calc(var(--nav-height) + var(--toolbar-height));
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-  gap: 32px;
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  gap: var(--catalog-gap);
   padding-block: 24px 60px;
   min-height: 70vh;
 }
@@ -603,7 +623,7 @@ body:has(.public-backdrop) > header .ml-auto > a:not([data-slot]),
   bottom: 0;
   left: 0;
   /* Cover the outer margin, category column and grid gap. */
-  width: calc(max(4%, 50% - 640px) + 220px + 32px);
+  width: calc(max(4%, 50% - 640px) + var(--sidebar-width) + var(--catalog-gap));
   height: clamp(206px, 17vw, 340px);
   transform: scaleX(-1);
   mask-image:
@@ -674,29 +694,23 @@ aside button[aria-pressed="true"] span {
 .toolbar .searchbox {
   flex: 1;
   min-width: 0;
-  height: 32px;
+  height: var(--control-height);
   gap: 8px;
   padding-inline: 10px;
 }
 .toolbar input {
   font-size: 13px;
 }
-.toolbar h2 {
-  font-size: 13px;
-  letter-spacing: -0.015em;
-  color: var(--muted-foreground);
-}
 .views {
   display: flex;
 }
 .views button {
+  width: var(--control-height);
+  height: var(--control-height);
   background: transparent;
 }
 .views button + button {
   margin-left: -1px;
-}
-.mobile-category {
-  display: none;
 }
 
 .cards {
@@ -842,12 +856,12 @@ footer a {
   .wrap {
     width: 93%;
   }
-  .catalog {
-    gap: 22px;
-    grid-template-columns: 212px minmax(0, 1fr);
+  :root {
+    --catalog-gap: 22px;
+    --sidebar-width: 212px;
   }
   .public-backdrop::after {
-    width: calc(3.5% + 212px + 22px);
+    width: calc(3.5% + var(--sidebar-width) + var(--catalog-gap));
   }
   .cards {
     gap: 12px;
@@ -866,39 +880,11 @@ footer a {
     display: none;
   }
   .catalog {
-    --toolbar-height: 140px;
+    --control-height: 2.5rem;
     display: block;
   }
   .public-backdrop::after {
     display: none;
-  }
-  .mobile-category {
-    display: block;
-  }
-  .toolbar {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .toolbar .searchbox {
-    grid-column: 1 / -1;
-    width: 100%;
-    height: 36px;
-  }
-  .toolbar h2 {
-    grid-column: 1 / -2;
-  }
-  .views {
-    justify-self: end;
-  }
-  .toolbar [data-slot="select-trigger"] {
-    width: 100%;
-    min-width: 0;
-    gap: 5px;
-  }
-  .toolbar [data-slot="select-value"] {
-    margin-right: auto;
-    display: block;
-    text-overflow: ellipsis;
   }
   .searchbox {
     width: 50%;
@@ -909,16 +895,7 @@ footer a {
     width: 91%;
   }
   header .wrap {
-    flex-wrap: wrap;
-    gap: 0;
-    height: auto;
-    padding-top: 12px;
-  }
-  header nav {
-    order: 3;
-    width: 100%;
-    height: 42px;
-    margin-top: 4px;
+    gap: 4px;
   }
   header .logo {
     font-size: 19px;
@@ -940,11 +917,7 @@ footer a {
     font-size: 13px;
   }
   .catalog {
-    --toolbar-height: 180px;
     padding-top: 20px;
-  }
-  .toolbar {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .cards {
     grid-template-columns: minmax(0, 1fr);

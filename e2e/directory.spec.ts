@@ -115,12 +115,16 @@ test("filter, sort and switch layouts", async ({ page }) => {
   );
   await expect(page.locator("h3").first()).toContainText("Sample 01");
 });
-test("mobile category and format filters fit the viewport", async ({
-  page,
-}) => {
+
+test("mobile filters and sorting share a bottom drawer", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 760 });
   await page.goto("/");
   await expect(page.getByRole("article").first()).toBeInViewport({ ratio: 1 });
+  const filters = page.getByRole("button", { name: /Filters And Sort/ });
+  await filters.click();
+  const drawer = page.getByRole("dialog", { name: "Filters And Sort" });
+  await expect(drawer).toBeInViewport({ ratio: 1 });
+  await expect(drawer).toHaveCSS("bottom", "0px");
   await page.getByRole("combobox", { name: "Category" }).click();
   await page.getByRole("option", { name: "Courses & Registration" }).click();
   await page.getByRole("combobox", { name: "Format" }).click();
@@ -128,6 +132,12 @@ test("mobile category and format filters fit the viewport", async ({
     page.getByRole("option", { name: "iOS", exact: true }),
   ).toBeVisible();
   await page.getByRole("option", { name: "Chrome", exact: true }).click();
+  await drawer.getByRole("button", { name: "Newest" }).click();
+  await drawer.getByRole("button", { name: "Show 1 Project" }).click();
+  await expect(drawer).toBeHidden();
+  await expect(filters).toBeFocused();
+  await expect(filters).toHaveAccessibleName(/3 Active/);
+  await expect(page).toHaveURL(/sort=Newest/);
   await expect(page.locator("h3").first()).toHaveText("Sample 09");
   const tag = "Courses & Registration";
   await expect(
@@ -144,6 +154,75 @@ test("mobile category and format filters fit the viewport", async ({
     page.getByRole("heading", { level: 1, name: "Sample 09" }),
   ).toBeVisible();
   await expect(page.getByText(tag, { exact: true })).toBeVisible();
+});
+
+test("resetting the mobile drawer preserves search and layout", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 640, height: 360 });
+  await page.goto("/?q=Sample&campus=Seattle&sort=Newest&view=list&page=2");
+  const filters = page.getByRole("button", { name: /Filters And Sort/ });
+  await filters.click();
+  await page.getByRole("combobox", { name: "Campus" }).click();
+  await page.getByRole("option", { name: "Tacoma" }).click();
+  await expect(
+    page.getByRole("button", { name: "Show 0 Projects" }),
+  ).toBeInViewport();
+  await page.getByRole("button", { name: "Reset" }).click();
+  await page.getByRole("button", { name: "Show 40 Projects" }).click();
+  await expect(page).toHaveURL("/?q=Sample&view=list");
+  await expect(filters).toHaveAccessibleName("Filters And Sort");
+  await expect(page.getByLabel("List View")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+});
+
+test("mobile menu keeps navigation and theme controls accessible", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/");
+  const menu = page.getByRole("button", { name: "Open Menu" });
+  await menu.click();
+  const drawer = page.getByRole("dialog", { name: "Menu" });
+  await expect(drawer.getByRole("link", { name: "Projects" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await drawer.getByRole("button", { name: "Switch To Light Mode" }).click();
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
+  await drawer.getByRole("link", { name: "Builders" }).click();
+  await expect(page).toHaveURL("/builders");
+  await expect(drawer).toBeHidden();
+  await menu.click();
+  await drawer.getByRole("link", { name: "Projects" }).click();
+  await expect(page).toHaveURL("/");
+  await expect(drawer).toBeHidden();
+});
+
+test("navbar and toolbar each stay on a single row at mobile widths", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [320, 390, 640, 768, 1023]) {
+    await page.setViewportSize({ width, height: 760 });
+    for (const bar of [page.getByRole("banner"), page.locator(".toolbar")]) {
+      const centers = await bar
+        .locator("a:visible, button:visible, input:visible")
+        .evaluateAll((elements) =>
+          elements.map((element) => {
+            const { y, height } = element.getBoundingClientRect();
+            return Math.round(y + height / 2);
+          }),
+        );
+      expect(new Set(centers).size).toBe(1);
+    }
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(width);
+  }
 });
 
 test("starts dark and remembers a visitor's theme across page loads", async ({

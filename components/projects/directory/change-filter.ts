@@ -1,7 +1,19 @@
+function replaceParams(next: URLSearchParams) {
+  window.history.replaceState(null, "", next.size ? "?" + next : "/");
+}
+
+export function resetFilters() {
+  const next = new URLSearchParams(window.location.search);
+  for (const key of ["category", "campus", "format", "sort", "page"]) {
+    next.delete(key);
+  }
+  replaceParams(next);
+}
+
 export function changeFilter(key: string, value: string) {
   const next = new URLSearchParams(window.location.search);
   if (value) next.set(key, value);
   else next.delete(key);
   if (key !== "view") next.delete("page");
-  window.history.replaceState(null, "", next.size ? "?" + next : "/");
+  replaceParams(next);
 }

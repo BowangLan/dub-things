@@ -2,38 +2,19 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import {
-  ArrowDownAZ,
-  Clock,
-  Grid2X2,
-  List,
-  Search,
-  Sparkles,
-  Star,
-  X,
-} from "lucide-react";
+import { Grid2X2, List, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/controls/button";
 import { categories } from "@/components/projects/categories/categories";
 import { Selection } from "@/components/shared/motion/selection";
-import { projectCampuses } from "@/lib/project-campuses";
 import type { Summary } from "@/lib/services/projects";
 import { ProjectCard } from "@/components/projects/cards/project-card";
 import { MoreProjects } from "./more-projects";
-import { FilterSelect } from "./filter-select";
+import { allCampuses, allFormats, campuses, sorts } from "./filter-options";
+import { DirectoryFilters } from "./directory-filters";
 import { CategoryFilter } from "./category-filter";
 import { changeFilter } from "./change-filter";
 
 const pageSize = 18;
-const allCampuses = "All Campuses";
-const campuses = [allCampuses, ...projectCampuses] as const;
-const allFormats = "All formats";
-const sortIcons = {
-  Featured: Sparkles,
-  Newest: Clock,
-  "Name A–Z": ArrowDownAZ,
-  "Most stars": Star,
-};
-const sorts = Object.keys(sortIcons);
 
 export function Directory({ projects }: { projects: Summary[] }) {
   const params = useSearchParams();
@@ -98,6 +79,7 @@ export function Directory({ projects }: { projects: Summary[] }) {
     if (sort === "Most stars") filtered.sort((a, b) => b.stars - a.stars);
     return filtered;
   }, [matching, category, sort]);
+  const resultLabel = `${results.length} ${results.length === 1 ? "Project" : "Projects"}`;
   const page = Math.max(1, Math.floor(Number(params.get("page"))) || 1);
   const limit = pageSize * page;
   function clear() {
@@ -111,12 +93,13 @@ export function Directory({ projects }: { projects: Summary[] }) {
         <CategoryFilter category={category} matching={matching} />
         <section className="min-w-0">
           <div className="toolbar">
-            <div className="searchbox glass-surface">
+            <div className="searchbox glass-surface relative">
               <Search size={15} />
               <input
                 ref={search}
                 aria-label="Search Projects"
                 placeholder="Search projects or builders…"
+                className="max-[440px]:placeholder:!text-transparent"
                 value={query}
                 onChange={(e) => {
                   setQuery(e.target.value);
@@ -134,38 +117,30 @@ export function Directory({ projects }: { projects: Summary[] }) {
                   <X size={15} />
                 </button>
               ) : (
-                <kbd>/</kbd>
+                <>
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute left-8 text-[13px] min-[440px]:hidden"
+                  >
+                    Search projects
+                  </span>
+                  <kbd>/</kbd>
+                </>
               )}
             </div>
-            <div className="mobile-category">
-              <FilterSelect
-                label="Category"
-                value={category}
-                items={categories}
-                name="category"
-              />
-            </div>
-            <FilterSelect
-              label="Campus"
-              value={campus}
-              items={campuses}
-              name="campus"
+            <DirectoryFilters
+              category={category}
+              campus={campus}
+              format={format}
+              formats={formats}
+              sort={sort}
+              resultLabel={resultLabel}
             />
-            <FilterSelect
-              label="Format"
-              value={format}
-              items={formats}
-              name="format"
-            />
-            <FilterSelect
-              label="Sort By"
-              value={sort}
-              items={sorts}
-              icons={sortIcons}
-              name="sort"
-            />
-            <h2 className="min-[1024px]:sr-only" aria-live="polite">
-              {results.length} {results.length === 1 ? "Project" : "Projects"}
+            <h2
+              className="text-xs font-medium whitespace-nowrap text-muted-foreground max-sm:sr-only lg:sr-only"
+              aria-live="polite"
+            >
+              {resultLabel}
             </h2>
             <div className="views glass-surface">
               <Button

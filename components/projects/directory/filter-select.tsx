@@ -34,7 +34,9 @@ export const FilterSelect = memo(function FilterSelect({
         onKeyDownCapture={() => setPointer(false)}
         className={cn(
           "glass-surface hover:border-primary data-[state=open]:border-primary",
-          isSort && "w-8 justify-center p-0",
+          isSort
+            ? "w-8 justify-center p-0"
+            : "max-lg:w-full max-lg:text-sm max-lg:data-[size=default]:h-11",
         )}
       >
         {isSort ? <ArrowUpDown aria-hidden="true" /> : <SelectValue />}
@@ -47,7 +49,11 @@ export const FilterSelect = memo(function FilterSelect({
         {items.map((item) => {
           const Icon = icons?.[item];
           return (
-            <SelectItem key={item} value={item}>
+            <SelectItem
+              key={item}
+              value={item}
+              className="max-lg:min-h-11 max-lg:text-sm"
+            >
               {Icon && <Icon aria-hidden="true" />}
               {displayLabel(item)}
             </SelectItem>

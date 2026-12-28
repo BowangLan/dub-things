@@ -1,47 +1,66 @@
 "use client";
-import { ExternalLink } from "@/components/shared/navigation/external-link";
+
 import { SignInButton, UserButton, useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
-import { Moon, Plus, Sun } from "lucide-react";
+import { Grid2X2, Info, Menu, Moon, Plus, Sun, Users } from "lucide-react";
 import { Button } from "@/components/ui/controls/button";
+import { DrawerClose } from "@/components/ui/drawer/drawer-close";
 import { Selection } from "@/components/shared/motion/selection";
 import { Github } from "@/components/shared/icons/github";
+import { MobileDrawer } from "@/components/shared/mobile-drawer";
+import { ExternalLink } from "./external-link";
+
+const links = [
+  { label: "Projects", href: "/", icon: Grid2X2 },
+  { label: "Builders", href: "/builders", icon: Users },
+  { label: "About", href: "/about", icon: Info },
+];
 
 export function Header({ source }: { source: string }) {
   const { isLoaded, isSignedIn } = useAuth();
   const { setTheme, theme } = useTheme();
   const path = usePathname();
+  const active = (href: string) =>
+    href === "/"
+      ? path === "/" || path.startsWith("/projects/")
+      : path.startsWith(href);
+  const themeButton = (
+    <Button
+      variant="ghost"
+      className="h-11 justify-start gap-3 text-sm min-[741px]:size-8 min-[741px]:justify-center min-[741px]:p-0"
+      onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+    >
+      <span className="theme-icon" aria-hidden>
+        <Sun />
+        <Moon />
+      </span>
+      <span className="min-[741px]:sr-only">
+        <span className="dark:hidden">Switch To Dark Mode</span>
+        <span className="hidden dark:block">Switch To Light Mode</span>
+      </span>
+    </Button>
+  );
   return (
     <header className="border-b">
-      <div className="wrap flex h-(--nav-height) items-center gap-5 lg:gap-10">
-        <Link href="/" className="logo flex items-center gap-2">
+      <div className="wrap flex h-(--nav-height) items-center gap-5">
+        <Link href="/" className="logo flex shrink-0 items-center gap-2">
           <Image src="/icon.svg" width={34} height={31} alt="" />
           dub-things
         </Link>
-        <nav className="flex h-full items-stretch gap-4 lg:gap-7">
-          {[
-            ["Projects", "/"],
-            ["Builders", "/builders"],
-            ["About", "/about"],
-          ].map(([label, href]) => {
-            const active =
-              href === "/"
-                ? path === "/" || path.startsWith("/projects/")
-                : path.startsWith(href);
-            return (
-              <Link
-                key={href}
-                href={href}
-                aria-current={active ? "page" : undefined}
-              >
-                {label}
-                {active && <Selection group="nav" />}
-              </Link>
-            );
-          })}
+        <nav className="hidden h-full items-stretch gap-4 min-[741px]:flex lg:gap-7">
+          {links.map(({ label, href }) => (
+            <Link
+              key={href}
+              href={href}
+              aria-current={active(href) ? "page" : undefined}
+            >
+              {label}
+              {active(href) && <Selection group="nav" />}
+            </Link>
+          ))}
         </nav>
         <div className="ml-auto flex items-center gap-2">
           <ExternalLink
@@ -51,38 +70,72 @@ export function Header({ source }: { source: string }) {
           >
             <Github size={18} />
           </ExternalLink>
+          <div className="hidden min-[741px]:flex">{themeButton}</div>
           <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+            asChild
+            className="max-[741px]:h-10 max-[460px]:w-10 max-[460px]:p-0"
           >
-            <span className="theme-icon" aria-hidden>
-              <Sun />
-              <Moon />
-            </span>
-            <span className="sr-only dark:hidden">Switch To Dark Mode</span>
-            <span className="sr-only hidden dark:block">
-              Switch To Light Mode
-            </span>
-          </Button>
-          <Button asChild>
             <ExternalLink
               aria-label="Submit Project"
               href={source + "/issues/new?template=project.yml"}
             >
               <Plus strokeWidth={2.5} />
-              <span className="max-[540px]:sr-only">Submit Project</span>
+              <span className="max-[460px]:sr-only">Submit Project</span>
             </ExternalLink>
           </Button>
           {isSignedIn ? (
             <UserButton />
           ) : (
             <SignInButton mode="modal">
-              <Button variant="outline" disabled={!isLoaded}>
+              <Button
+                variant="outline"
+                disabled={!isLoaded}
+                className="max-[741px]:h-10"
+              >
                 Sign In
               </Button>
             </SignInButton>
           )}
+          <MobileDrawer
+            title="Menu"
+            trigger={
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-10 min-[741px]:hidden"
+                aria-label="Open Menu"
+              >
+                <Menu className="size-5" />
+              </Button>
+            }
+          >
+            <div className="flex flex-col overflow-y-auto px-4 pb-4">
+              <nav className="mb-2 border-b pb-2">
+                {links.map(({ label, href, icon: Icon }) => (
+                  <DrawerClose key={href} asChild>
+                    <Link
+                      href={href}
+                      aria-current={active(href) ? "page" : undefined}
+                      className="h-11 gap-3 px-3 text-sm aria-[current=page]:bg-accent"
+                    >
+                      <Icon size={16} />
+                      {label}
+                    </Link>
+                  </DrawerClose>
+                ))}
+              </nav>
+              {themeButton}
+              <DrawerClose asChild>
+                <ExternalLink
+                  href={source}
+                  className="flex h-11 shrink-0 items-center gap-3 px-3 text-sm font-medium"
+                >
+                  <Github />
+                  GitHub Repository
+                </ExternalLink>
+              </DrawerClose>
+            </div>
+          </MobileDrawer>
         </div>
       </div>
     </header>
