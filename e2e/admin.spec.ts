@@ -115,10 +115,27 @@ test("admin approves removal requests and can also issue codes directly", async 
   await expect(code).toHaveText(/^[0-9a-f]{8}$/);
   await expect(name).toHaveValue("Unsaved Name");
   const first = await code.innerText();
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  const copyMessage = page.getByRole("button", { name: "Copy Message" });
+  await copyMessage.click();
+  await expect(
+    page.getByRole("button", { name: "Message Copied" }),
+  ).toBeVisible();
+  const message = await page.evaluate(() => navigator.clipboard.readText());
+  expect(message).toContain("Sample 40");
+  expect(message).toContain(
+    "https://dubthings.fyi/revoke-projects?projectId=sample-40",
+  );
+  expect(message).toContain(first);
+  await page.getByRole("button", { name: "Copy", exact: true }).click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe(first);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.reload();
   await expect(name).toHaveValue("Sample 40");
   await expect(code).toHaveCount(0);
+  await expect(copyMessage).toHaveCount(0);
   await expect(page.getByText("A code is active.")).toBeVisible();
   await generate.click();
   await expect(code).toHaveText(/^[0-9a-f]{8}$/);

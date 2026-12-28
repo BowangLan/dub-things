@@ -73,7 +73,7 @@ export function ProjectEditor({
       >
         <div className="group/access grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_21rem] lg:grid-rows-[auto_1fr] lg:gap-6">
           {p && !p.revoked && !assigned.length && (
-            <RevokeCode id={p.id} hasCode={!!p.has_code} />
+            <RevokeCode id={p.id} project={p.name} hasCode={!!p.has_code} />
           )}
           <div className="min-w-0 divide-y border bg-card lg:col-start-1 lg:row-span-2 lg:row-start-1">
             <section className={section}>

@@ -3,11 +3,22 @@
 import { useState, useTransition } from "react";
 import { Check, Copy, KeyRound, LoaderCircle } from "lucide-react";
 import { updateRevokeCode } from "@/app/admin/actions";
+import { revokeMessage } from "../revoke-message";
 import { Button } from "@/components/ui/controls/button";
 
-export function RevokeCode({ id, hasCode }: { id: string; hasCode: boolean }) {
+export function RevokeCode({
+  id,
+  project,
+  hasCode,
+}: {
+  id: string;
+  project: string;
+  hasCode: boolean;
+}) {
   const [code, setCode] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<"code" | "message" | null>(null);
+  const [manual, setManual] = useState(false);
+  const message = code ? revokeMessage(id, project, code, "editor") : "";
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
 
@@ -15,7 +26,8 @@ export function RevokeCode({ id, hasCode }: { id: string; hasCode: boolean }) {
     if (action === "clear" && !window.confirm("Clear the current revoke code?"))
       return;
     setError("");
-    setCopied(false);
+    setCopied(null);
+    setManual(false);
     start(async () => {
       try {
         const result = await updateRevokeCode(id, action);
@@ -29,14 +41,17 @@ export function RevokeCode({ id, hasCode }: { id: string; hasCode: boolean }) {
     });
   }
 
-  async function copy() {
+  async function copy(target: "code" | "message") {
     if (!code) return;
     try {
-      await navigator.clipboard.writeText(code);
-      setCopied(true);
+      await navigator.clipboard.writeText(target === "code" ? code : message);
+      setCopied(target);
+      setManual(false);
       setError("");
     } catch {
-      setError("Select the code and copy it manually.");
+      setCopied(null);
+      setManual(target === "message");
+      setError(`Select the ${target} and copy it manually.`);
     }
   }
 
@@ -80,16 +95,30 @@ export function RevokeCode({ id, hasCode }: { id: string; hasCode: boolean }) {
               <Button
                 type="button"
                 variant="ghost"
-                onClick={copy}
+                onClick={() => copy("code")}
                 disabled={pending}
               >
-                {copied ? <Check /> : <Copy />}
-                {copied ? "Copied" : "Copy"}
+                {copied === "code" ? <Check /> : <Copy />}
+                {copied === "code" ? "Copied" : "Copy"}
               </Button>
             </div>
+            <Button
+              type="button"
+              variant="outline"
+              className="mt-2 h-10 w-full text-sm"
+              onClick={() => copy("message")}
+            >
+              {copied === "message" ? <Check /> : <Copy />}
+              {copied === "message" ? "Message Copied" : "Copy Message"}
+            </Button>
+            {manual && (
+              <p className="mt-2 text-sm whitespace-pre-wrap wrap-anywhere select-all">
+                {message}
+              </p>
+            )}
             <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-              Copy this code now. It won’t be shown again after you leave or
-              reload.
+              Copy the code or message now. It won’t be shown again after you
+              leave or reload.
             </p>
           </>
         ) : hasCode ? (

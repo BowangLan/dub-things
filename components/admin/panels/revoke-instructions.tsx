@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/controls/button";
-import { revokePath } from "@/lib/revoke-path";
-import { homeUrl } from "@/lib/seo";
+import { revokeMessage } from "../revoke-message";
 import { panel, type AdminData } from "./shared";
 
 type Request = AdminData["revokeRequests"][number];
@@ -14,8 +13,12 @@ export function RevokeInstructions({
   code: string;
 }) {
   const [copyLabel, setCopyLabel] = useState("Copy Message");
-  const url = new URL(revokePath(request.project_id), homeUrl).href;
-  const message = `Your request to remove ${request.project} was approved. Open ${url} and enter the revoke code ${code} to take down the listing.`;
+  const message = revokeMessage(
+    request.project_id,
+    request.project,
+    code,
+    "approval",
+  );
 
   async function copy() {
     try {
@@ -33,7 +36,9 @@ export function RevokeInstructions({
         Email this message to <strong>{request.email}</strong> before leaving.
         The code won’t be shown again.
       </p>
-      <p className="bg-accent p-4 leading-relaxed select-all">{message}</p>
+      <p className="bg-accent p-4 leading-relaxed whitespace-pre-wrap select-all">
+        {message}
+      </p>
       <Button onClick={copy}>{copyLabel}</Button>
     </article>
   );
