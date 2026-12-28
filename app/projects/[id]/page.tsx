@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, Star, GitFork } from "lucide-react";
 import { getProject, summarize } from "@/lib/services/projects";
 import { Mark, Tag } from "@/components/marks";
+import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Github } from "@/components/github";
 
@@ -75,7 +76,7 @@ export default async function ProjectPage(props: Props) {
       <div className="mt-3 flex flex-wrap gap-3">
         {p.people.map((person) => (
           <Link
-            className="rounded-lg border bg-white px-3 py-2 text-sm"
+            className="border bg-card px-3 py-2 text-xs hover:bg-accent"
             key={person.id}
             href={"/builders?person=" + person.id}
           >
@@ -134,8 +135,8 @@ export default async function ProjectPage(props: Props) {
           >
             <label>
               Revoke code{" "}
-              <input
-                className="rounded-md border p-2"
+              <Input
+                className="mt-1.5"
                 type="password"
                 name="code"
                 required
@@ -148,7 +149,7 @@ export default async function ProjectPage(props: Props) {
             </Button>
           </form>
           {failed === "1" && (
-            <p role="alert">
+            <p role="alert" className="text-destructive">
               Couldn’t take down this project. Check the code and try again.
             </p>
           )}

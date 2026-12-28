@@ -38,10 +38,7 @@ function Choice({
 }) {
   return (
     <Select value={value} onValueChange={set}>
-      <SelectTrigger
-        aria-label={label}
-        className="gap-2 rounded-lg bg-white font-medium"
-      >
+      <SelectTrigger aria-label={label}>
         {children}
         <SelectValue />
       </SelectTrigger>
@@ -124,11 +121,11 @@ export function Directory({ projects }: { projects: Summary[] }) {
           </h1>
           <p>Discover software built by University of Washington students.</p>
           <div className="searchbox">
-            <Search size={20} />
+            <Search size={17} />
             <input
               ref={search}
               aria-label="Search projects"
-              placeholder="Search projects, builders, or keywords..."
+              placeholder="Search projects or builders…"
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
@@ -160,7 +157,7 @@ export function Directory({ projects }: { projects: Summary[] }) {
               aria-pressed={category === name}
               onClick={() => change("category", idx ? name : "")}
             >
-              <Icon size={17} />
+              <Icon size={15} />
               {name}
               <span>
                 {idx
@@ -210,20 +207,24 @@ export function Directory({ projects }: { projects: Summary[] }) {
               <ArrowDownWideNarrow />
             </Choice>
             <div className="views">
-              <button
+              <Button
+                variant="outline"
+                size="icon"
                 aria-label="Grid view"
                 aria-pressed={!list}
                 onClick={() => change("view", "")}
               >
-                <Grid2X2 size={17} />
-              </button>
-              <button
+                <Grid2X2 />
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
                 aria-label="List view"
                 aria-pressed={list}
                 onClick={() => change("view", "list")}
               >
-                <List size={19} />
-              </button>
+                <List />
+              </Button>
             </div>
           </div>
           <div className={list ? "cards rows" : "cards"}>

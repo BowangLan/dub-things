@@ -50,3 +50,18 @@ test("mobile category and format filters fit the viewport", async ({
     360,
   );
 });
+
+test("starts dark and remembers a visitor's theme across page loads", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+  const root = page.locator("html");
+  await expect(root).toHaveCSS("color-scheme", "dark");
+  await page.getByRole("button", { name: "Switch to light mode" }).click();
+  await expect(root).toHaveCSS("color-scheme", "light");
+  await page.goto("/builders");
+  await expect(root).toHaveCSS("color-scheme", "light");
+  await page.getByRole("button", { name: "Switch to dark mode" }).click();
+  await expect(root).toHaveCSS("color-scheme", "dark");
+});

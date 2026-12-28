@@ -44,14 +44,11 @@ export function AdminForm({
     >
       {children}
       {error && (
-        <p role="alert" className="text-red-700">
+        <p role="alert" className="text-destructive">
           {error}
         </p>
       )}
-      <Button
-        disabled={pending}
-        className={danger ? "bg-red-700 hover:bg-red-800" : ""}
-      >
+      <Button disabled={pending} variant={danger ? "destructive" : "default"}>
         {pending ? "Saving…" : label}
       </Button>
     </form>

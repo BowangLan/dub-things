@@ -1,4 +1,5 @@
 import { ClerkProvider } from "@clerk/nextjs";
+import { ThemeProvider } from "next-themes";
 import "./globals.css";
 import { Header } from "@/components/header";
 import { source } from "@/lib/site";
@@ -12,20 +13,42 @@ export const metadata = {
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <ClerkProvider>
-      <html lang="en">
+    <ClerkProvider
+      appearance={{
+        variables: {
+          fontFamily: "Inter, sans-serif",
+          borderRadius: "0px",
+          colorBackground: "var(--card)",
+          colorForeground: "var(--foreground)",
+          colorNeutral: "var(--foreground)",
+          colorMuted: "var(--muted)",
+          colorMutedForeground: "var(--muted-foreground)",
+          colorInput: "var(--background)",
+          colorInputForeground: "var(--foreground)",
+          colorPrimary: "var(--primary)",
+          colorPrimaryForeground: "var(--primary-foreground)",
+        },
+      }}
+    >
+      <html lang="en" className="dark" suppressHydrationWarning>
         <body>
-          <Header source={source} />
-          <main>{children}</main>
-          <footer className="wrap flex flex-wrap justify-between gap-2 border-t py-7 text-sm text-muted-foreground">
-            <span>
-              dub-things · An independent University of Washington project
-              directory
-            </span>
-            <a href={source} className="hover:underline">
-              View on GitHub ↗
-            </a>
-          </footer>
+          <ThemeProvider
+            attribute="class"
+            defaultTheme="dark"
+            enableSystem={false}
+          >
+            <Header source={source} />
+            <main>{children}</main>
+            <footer className="wrap flex flex-wrap justify-between gap-2 border-t py-6 text-xs text-muted-foreground">
+              <span>
+                dub-things · An independent University of Washington project
+                directory
+              </span>
+              <a href={source} className="hover:underline">
+                View on GitHub ↗
+              </a>
+            </footer>
+          </ThemeProvider>
         </body>
       </html>
     </ClerkProvider>

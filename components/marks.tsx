@@ -12,6 +12,7 @@ import {
   LibraryBig,
   LayoutGrid,
 } from "lucide-react";
+import { Badge } from "./ui/badge";
 import type { Summary } from "@/lib/services/projects";
 
 export const categories = [
@@ -154,13 +155,19 @@ export function Mark({ p }: { p: Summary }) {
   const sprite = sprites[p.id] ?? sprites[defaults[p.category]];
   if (!sprite)
     return (
-      <div className="mark" style={{ background: bg, color }}>
+      <div
+        className="mark"
+        style={{
+          background: `light-dark(${bg}, color-mix(in srgb, ${color} 25%, var(--card)))`,
+          color: `light-dark(${color}, ${bg})`,
+        }}
+      >
         <Icon size={25} />
       </div>
     );
   const [background, r, pattern] = sprite;
   const palette: Record<string, string> = {
-    k: "#2b2146",
+    k: "light-dark(#2b2146, #100e1d)",
     b: "#46529c",
     w: "#fffef3",
     h: "color-mix(in srgb," + r + " 56%,white)",
@@ -178,7 +185,12 @@ export function Mark({ p }: { p: Summary }) {
       }),
     );
   return (
-    <div className="mark" style={{ background }}>
+    <div
+      className="mark"
+      style={{
+        background: `light-dark(${background}, color-mix(in srgb, ${r} 22%, var(--card)))`,
+      }}
+    >
       <svg
         width="28"
         height="28"
@@ -197,11 +209,13 @@ export function Tag({ category }: { category: string }) {
   const [, , color, background] =
     categories.find((c) => c[0] === category) ?? categories[0];
   return (
-    <span
-      style={{ color, background }}
-      className="inline-block rounded-md px-2 py-1 text-xs font-medium"
+    <Badge
+      style={{
+        color: `light-dark(${color}, color-mix(in srgb, ${color} 30%, ${background}))`,
+        background: `light-dark(${background}, color-mix(in srgb, ${color} 22%, var(--card)))`,
+      }}
     >
       {category}
-    </span>
+    </Badge>
   );
 }

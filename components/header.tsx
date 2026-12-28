@@ -3,18 +3,20 @@ import { SignInButton, UserButton, useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Plus } from "lucide-react";
+import { useTheme } from "next-themes";
+import { Moon, Plus, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Github } from "./github";
 
 export function Header({ source }: { source: string }) {
   const { isLoaded, isSignedIn } = useAuth();
+  const { setTheme, theme } = useTheme();
   const path = usePathname();
   return (
-    <header className="border-b bg-white">
-      <div className="wrap flex h-[72px] items-center gap-5 lg:gap-10">
+    <header className="border-b bg-background">
+      <div className="wrap flex h-16 items-center gap-5 lg:gap-10">
         <Link href="/" className="logo flex items-center gap-2">
-          <Image src="/icon.svg" width={40} height={36} alt="" />
+          <Image src="/icon.svg" width={34} height={31} alt="" />
           dub-things
         </Link>
         <nav className="flex h-full items-stretch gap-4 lg:gap-7">
@@ -40,21 +42,33 @@ export function Header({ source }: { source: string }) {
             </Link>
           ))}
         </nav>
-        <div className="ml-auto flex items-center gap-5">
+        <div className="ml-auto flex items-center gap-2">
           <a
             href={source}
             aria-label="GitHub repository"
-            className="hidden min-[900px]:block hover:text-primary"
+            className="hidden min-[900px]:grid size-8 place-items-center text-muted-foreground hover:text-foreground"
           >
-            <Github size={22} />
+            <Github size={18} />
           </a>
-          <Button asChild className="rounded-lg px-4 font-semibold">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+          >
+            <Sun className="hidden dark:block" />
+            <Moon className="dark:hidden" />
+            <span className="sr-only dark:hidden">Switch to dark mode</span>
+            <span className="sr-only hidden dark:block">
+              Switch to light mode
+            </span>
+          </Button>
+          <Button asChild>
             <a
               aria-label="Submit project"
               href={source + "/issues/new?template=project.yml"}
             >
               <Plus strokeWidth={2.5} />
-              <span className="max-[510px]:sr-only">Submit project</span>
+              <span className="max-[540px]:sr-only">Submit project</span>
             </a>
           </Button>
           {isSignedIn ? (

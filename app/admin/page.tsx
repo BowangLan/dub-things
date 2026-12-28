@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ChevronRight, Plus, Search } from "lucide-react";
 import { categories, Tag } from "@/components/marks";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { adminData } from "@/lib/db/admin";
 import { adminAccess } from "./access";
@@ -9,10 +11,9 @@ import { AdminForm } from "./form";
 
 export const metadata = { title: "Admin", robots: { index: false } };
 type Data = ReturnType<typeof adminData>;
-const panel = "rounded-xl border bg-white p-5 sm:p-7 space-y-5";
+const panel = "border bg-card p-5 sm:p-7 space-y-5";
 const grid = "grid gap-4 sm:grid-cols-2";
-const input =
-  "block w-full mt-1.5 rounded-md border bg-white px-3 py-2 font-normal outline-primary";
+const input = "mt-1.5 font-normal";
 function Field({
   name,
   label,
@@ -33,9 +34,9 @@ function Field({
     <label className="block min-w-0 font-medium">
       {label}
       {multi ? (
-        <textarea {...props} rows={3} />
+        <Textarea {...props} rows={3} />
       ) : (
-        <input
+        <Input
           {...props}
           type={type}
           list={name === "category" ? "categories" : undefined}
@@ -216,7 +217,7 @@ function Editor({ data }: { data: Data }) {
             label={p.revoked ? "Restore project" : "Take down project"}
           />
           <details>
-            <summary className="cursor-pointer text-red-700">
+            <summary className="cursor-pointer text-destructive">
               Permanently delete
             </summary>
             <AdminForm action="delete" id={p.id} label="Delete project" danger>
@@ -369,10 +370,7 @@ export default async function Page({
         ))}
       </div>
       {saved === "1" && (
-        <p
-          role="status"
-          className="rounded-lg bg-emerald-50 p-3 text-emerald-800"
-        >
+        <p role="status" className="bg-success/10 p-3 text-success">
           Changes saved.
         </p>
       )}
@@ -385,7 +383,7 @@ export default async function Page({
       ) : (
         <>
           <form className="flex flex-wrap items-center gap-3">
-            <label className="flex flex-1 items-center gap-2 rounded-lg border bg-white px-3 py-2">
+            <label className="searchbox min-w-48 flex-1">
               <Search size={17} />
               <input
                 className="w-full outline-none"
@@ -396,7 +394,7 @@ export default async function Page({
               />
             </label>
             <select
-              className="rounded-lg border bg-white p-2"
+              className="h-8 border border-input bg-card px-2 text-xs"
               name="status"
               aria-label="Filter projects"
               defaultValue={status}
@@ -413,7 +411,7 @@ export default async function Page({
           <p className="text-muted-foreground">
             {rows.length} of {data.rows.length} projects
           </p>
-          <div className="divide-y overflow-hidden rounded-xl border bg-white">
+          <div className="divide-y overflow-hidden border bg-card">
             {rows.map((r) => (
               <Link
                 key={r.id}
@@ -434,7 +432,7 @@ export default async function Page({
                     (r.has_code ? "Unclaimed · code set" : "Unclaimed")}
                 </span>
                 <span
-                  className={r.revoked ? "text-red-700" : "text-emerald-700"}
+                  className={r.revoked ? "text-destructive" : "text-success"}
                 >
                   {r.revoked ? "Hidden" : "Published"}
                 </span>
