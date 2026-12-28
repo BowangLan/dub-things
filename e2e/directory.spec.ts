@@ -329,20 +329,33 @@ for (const width of [390, 1440]) {
     await page.goto("/");
     await expect(page.getByRole("article").first()).toBeVisible();
 
-    for (const y of [250, 500]) {
+    const header = page.getByRole("banner");
+    const toolbar = page.locator(".toolbar");
+    const search = page.getByRole("textbox", { name: "Search Projects" });
+    if (width >= 1024) {
+      await expect(toolbar.getByText("All Campuses")).toBeVisible();
+      await expect(toolbar.getByText("All Formats")).toBeVisible();
+    }
+    await page.evaluate(() => document.fonts.ready);
+    const initial = await toolbar.boundingBox();
+    const initialSearch = await search.boundingBox();
+    const gap = initial!.y - (await header.boundingBox())!.height;
+    expect(gap).toBeGreaterThanOrEqual(0);
+    if (width < 1024) expect(gap).toBeLessThanOrEqual(24);
+
+    for (const y of [1, 50, 125, 250, 500, 20, 0]) {
       await page.evaluate((top) => window.scrollTo(0, top), y);
-      for (const bar of [page.getByRole("banner"), page.locator(".toolbar")]) {
+      expect(await page.evaluate(() => window.scrollY)).toBe(y);
+      for (const bar of [header, toolbar]) {
         await expect(bar).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
         await expect(bar).toHaveCSS("backdrop-filter", "none");
       }
-      const header = await page.getByRole("banner").boundingBox();
-      expect(header?.y).toBe(0);
-      expect((await page.locator(".toolbar").boundingBox())?.y).toBe(
-        header?.height,
-      );
+      expect((await header.boundingBox())?.y).toBe(0);
+      expect(await toolbar.boundingBox()).toEqual(initial);
+      expect(await search.boundingBox()).toEqual(initialSearch);
       if (width >= 1024) {
         const sidebar = page.getByRole("complementary");
-        expect((await sidebar.boundingBox())?.y).toBe(header?.height);
+        expect((await sidebar.boundingBox())?.y).toBe(initial!.y);
         await expect(sidebar).toBeInViewport({ ratio: 1 });
       }
     }

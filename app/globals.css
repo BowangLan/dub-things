@@ -16,6 +16,13 @@
   --sidebar-width: 220px;
   --catalog-gap: 32px;
   --sky-height: 148px;
+  --catalog-inset: 24px;
+  --controls-top: calc(var(--sky-height) + var(--catalog-inset));
+  --control-height: 2rem;
+  --toolbar-gap: 16px;
+  --controls-bottom: calc(
+    var(--controls-top) + var(--control-height) + var(--toolbar-gap)
+  );
   scroll-padding-top: var(--nav-height);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --background: #fafafa;
@@ -300,8 +307,7 @@ body:has(.public-backdrop) > header {
   margin-bottom: calc(var(--sky-height) - var(--nav-height));
   border: 0;
 }
-body > header,
-.toolbar {
+body:not(:has(.catalog)) > header {
   backdrop-filter: blur(18px);
 }
 @keyframes blur-scrolling-content {
@@ -310,8 +316,7 @@ body > header,
   }
 }
 @supports (animation-timeline: scroll()) {
-  body:has(.public-backdrop) > header,
-  .toolbar {
+  body:has(.public-backdrop):not(:has(.catalog)) > header {
     animation: blur-scrolling-content linear both;
     animation-timeline: scroll(root block);
     animation-range: 0px calc(var(--sky-height) - var(--nav-height));
@@ -603,14 +608,30 @@ body:has(.public-backdrop) > header .ml-auto > a:not([data-slot]),
   }
 }
 
+/* Keep the skyline and controls on one fixed plane above the scrolling cards. */
+body:has(.catalog) .public-backdrop {
+  z-index: 1;
+}
+body:has(.catalog) .public-backdrop::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--controls-bottom);
+  z-index: -21;
+  background: var(--background);
+  pointer-events: auto;
+}
+body:has(.catalog) .seattle-sky {
+  mask-image: linear-gradient(
+    black var(--horizon),
+    transparent var(--controls-bottom)
+  );
+}
 .catalog {
-  --control-height: 2rem;
-  --toolbar-height: calc(24px + var(--control-height));
-  --controls-bottom: calc(var(--nav-height) + var(--toolbar-height));
   display: grid;
   grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
   gap: var(--catalog-gap);
-  padding-block: 24px 60px;
+  padding-block: var(--catalog-inset) 60px;
   min-height: 70vh;
 }
 .public-backdrop::after {
@@ -639,13 +660,12 @@ body:has(.public-backdrop) > header .ml-auto > a:not([data-slot]),
 .catalog aside,
 .toolbar {
   position: sticky;
-  top: var(--nav-height);
-  padding-top: 12px;
-  margin-top: -12px;
+  top: var(--controls-top);
+  z-index: 2;
 }
 .catalog aside {
   align-self: start;
-  max-height: calc(100dvh - var(--nav-height));
+  max-height: calc(100dvh - var(--controls-top));
   overflow-y: auto;
 }
 aside h2 {
@@ -684,12 +704,10 @@ aside button[aria-pressed="true"] span {
   color: inherit;
 }
 .toolbar {
-  z-index: 20;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding-bottom: 12px;
-  margin-bottom: 4px;
+  padding-bottom: var(--toolbar-gap);
 }
 .toolbar .searchbox {
   flex: 1;
@@ -723,29 +741,11 @@ aside button[aria-pressed="true"] span {
   min-width: 0;
   transition: border-color 150ms ease;
 }
-/* Clip only the scrolling cards so the skyline stays sharp behind the controls. */
-@keyframes pass-under-controls {
-  from {
-    clip-path: inset(0);
-  }
-  to {
-    clip-path: inset(100% 0 0);
-  }
+.catalog .cards {
+  isolation: isolate;
 }
-@supports (animation-range: exit-crossing) and (animation-timeline: view()) {
-  body:has(.catalog) > header,
-  .toolbar {
-    animation: none;
-    backdrop-filter: none;
-  }
-  .catalog .project-card {
-    animation: pass-under-controls linear both;
-    animation-timeline: view(block var(--controls-bottom) 0px);
-    animation-range: exit-crossing;
-  }
-}
-.catalog .project-card a {
-  scroll-margin-top: var(--toolbar-height);
+:root:has(.catalog) {
+  scroll-padding-top: var(--controls-bottom);
 }
 .project-card:focus-within {
   @apply border-primary/60;
@@ -879,8 +879,24 @@ footer a {
   aside {
     display: none;
   }
-  .catalog {
+  :root {
     --control-height: 2.5rem;
+  }
+  :root:has(.catalog) {
+    --sky-height: var(--nav-height);
+  }
+  body:has(.catalog) .seattle-sky {
+    --center: 62%;
+    --scale: 0.25;
+    --sky-top: calc(var(--nav-height) - 9px);
+  }
+  body:has(.catalog) .seattle-sky::before {
+    background: linear-gradient(
+      var(--background),
+      transparent var(--nav-height)
+    );
+  }
+  .catalog {
     display: block;
   }
   .public-backdrop::after {
@@ -915,9 +931,6 @@ footer a {
   }
   .searchbox input::placeholder {
     font-size: 13px;
-  }
-  .catalog {
-    padding-top: 20px;
   }
   .cards {
     grid-template-columns: minmax(0, 1fr);
