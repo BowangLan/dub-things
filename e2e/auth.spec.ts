@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 test("Clerk offers Google and passwordless email login", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("button", { name: "Sign In", exact: true }).click();
   await expect(page.getByRole("button", { name: /Google/i })).toBeVisible({
     timeout: 15000,
   });
@@ -22,7 +22,7 @@ test("Clerk offers Google and passwordless email login", async ({ page }) => {
   await account.click();
   await page.getByText("Sign out", { exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "Sign in", exact: true }),
+    page.getByRole("button", { name: "Sign In", exact: true }),
   ).toBeEnabled();
 });
 
@@ -31,7 +31,7 @@ test("Google sign-in redirects to Google Accounts", async ({
   context,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("button", { name: "Sign In", exact: true }).click();
   await context.route("https://accounts.google.com/**", (route) =>
     route.fulfill({ status: 200, body: "" }),
   );

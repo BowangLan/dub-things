@@ -18,7 +18,7 @@ export function Builders({
         <Search size={18} />
         <input
           placeholder="Search by name or handle"
-          aria-label="Search builders"
+          aria-label="Search Builders"
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />

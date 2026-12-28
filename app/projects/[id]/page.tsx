@@ -40,7 +40,7 @@ export default async function ProjectPage(props: Props) {
   return (
     <div className="content">
       <Link href="/" className="mb-8 inline-flex items-center gap-2 text-sm">
-        <ArrowLeft size={16} /> All projects
+        <ArrowLeft size={16} /> All Projects
       </Link>
       <div className="flex items-center gap-4">
         <Mark p={summarize(p)} />
@@ -56,7 +56,7 @@ export default async function ProjectPage(props: Props) {
         {p.url && (
           <Button asChild>
             <a href={p.url}>
-              Visit project <ArrowUpRight />
+              Visit Project <ArrowUpRight />
             </a>
           </Button>
         )}
@@ -84,7 +84,7 @@ export default async function ProjectPage(props: Props) {
           </Link>
         ))}
       </div>
-      <h2>Project notes</h2>
+      <h2>Project Notes</h2>
       <p>{p.traction}</p>
       {p.links.some((l) => l.kind === "unavailable") && (
         <p>The original code link was marked unavailable.</p>
@@ -103,7 +103,7 @@ export default async function ProjectPage(props: Props) {
           links.length > 0 && (
             <section key={kind}>
               <h2>
-                {kind === "profile" ? "Profiles & team links" : "Sources"}
+                {kind === "profile" ? "Profiles & Team Links" : "Sources"}
               </h2>
               <ul className="space-y-2 text-sm">
                 {links.map((l) => (
@@ -124,7 +124,7 @@ export default async function ProjectPage(props: Props) {
           open={failed === "1"}
           className="mt-8 border-t pt-5 text-sm"
         >
-          <summary className="cursor-pointer">Take down this project</summary>
+          <summary className="cursor-pointer">Take Down This Project</summary>
           <p>
             Anyone with the revoke code can remove this unclaimed project from
             the directory.
@@ -145,7 +145,7 @@ export default async function ProjectPage(props: Props) {
               />
             </label>
             <Button type="submit" variant="destructive">
-              Take down project
+              Take Down Project
             </Button>
           </form>
           {failed === "1" && (

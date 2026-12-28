@@ -45,7 +45,7 @@ export function Header({ source }: { source: string }) {
         <div className="ml-auto flex items-center gap-2">
           <a
             href={source}
-            aria-label="GitHub repository"
+            aria-label="GitHub Repository"
             className="hidden min-[900px]:grid size-8 place-items-center text-muted-foreground hover:text-foreground"
           >
             <Github size={18} />
@@ -57,18 +57,18 @@ export function Header({ source }: { source: string }) {
           >
             <Sun className="hidden dark:block" />
             <Moon className="dark:hidden" />
-            <span className="sr-only dark:hidden">Switch to dark mode</span>
+            <span className="sr-only dark:hidden">Switch To Dark Mode</span>
             <span className="sr-only hidden dark:block">
-              Switch to light mode
+              Switch To Light Mode
             </span>
           </Button>
           <Button asChild>
             <a
-              aria-label="Submit project"
+              aria-label="Submit Project"
               href={source + "/issues/new?template=project.yml"}
             >
               <Plus strokeWidth={2.5} />
-              <span className="max-[540px]:sr-only">Submit project</span>
+              <span className="max-[540px]:sr-only">Submit Project</span>
             </a>
           </Button>
           {isSignedIn ? (
@@ -76,7 +76,7 @@ export function Header({ source }: { source: string }) {
           ) : (
             <SignInButton mode="modal">
               <Button variant="outline" disabled={!isLoaded}>
-                Sign in
+                Sign In
               </Button>
             </SignInButton>
           )}

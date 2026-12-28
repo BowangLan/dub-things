@@ -11,12 +11,12 @@ test("search, inspect credits, navigate back and clear", async ({ page }) => {
   await page.goBack();
   await expect(search).toHaveValue("Connor Zacharias");
   await search.fill("zzzzzzzzzzzzzzz");
-  await page.getByText("Clear filters").click();
+  await page.getByText("Clear Filters").click();
   await expect(page.locator("article")).toHaveCount(18);
-  await page.getByText("Show more projects").click();
+  await page.getByText("Show More Projects").click();
   await expect(page.locator("article")).toHaveCount(36);
   await expect(
-    page.getByRole("link", { name: "Submit project" }),
+    page.getByRole("link", { name: "Submit Project" }),
   ).toHaveAttribute("href", /issues\/new\?template=project.yml$/);
 });
 test("filter, sort and switch layouts", async ({ page }) => {
@@ -25,12 +25,12 @@ test("filter, sort and switch layouts", async ({ page }) => {
   await expect(page.locator("article")).toHaveCount(8);
   await page.getByRole("combobox", { name: "Campus" }).click();
   await page.getByRole("option", { name: "Seattle" }).click();
-  await page.getByRole("combobox", { name: "Sort by" }).click();
+  await page.getByRole("combobox", { name: "Sort By" }).click();
   await page.getByRole("option", { name: "Name A–Z" }).click();
   await expect(page.locator("h3").first()).toContainText("AptSift");
-  await page.getByLabel("List view").click();
+  await page.getByLabel("List View").click();
   await page.reload();
-  await expect(page.getByLabel("List view")).toHaveAttribute(
+  await expect(page.getByLabel("List View")).toHaveAttribute(
     "aria-pressed",
     "true",
   );
@@ -42,8 +42,11 @@ test("mobile category and format filters fit the viewport", async ({
   await page.setViewportSize({ width: 360, height: 760 });
   await page.goto("/");
   await page.getByRole("combobox", { name: "Category" }).click();
-  await page.getByRole("option", { name: "Courses & registration" }).click();
+  await page.getByRole("option", { name: "Courses & Registration" }).click();
   await page.getByRole("combobox", { name: "Format" }).click();
+  await expect(
+    page.getByRole("option", { name: "iOS", exact: true }),
+  ).toBeVisible();
   await page.getByRole("option", { name: "Chrome", exact: true }).click();
   await expect(page.locator("h3").first()).toHaveText("NoBadProfessors");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
@@ -58,10 +61,10 @@ test("starts dark and remembers a visitor's theme across page loads", async ({
   await page.goto("/");
   const root = page.locator("html");
   await expect(root).toHaveCSS("color-scheme", "dark");
-  await page.getByRole("button", { name: "Switch to light mode" }).click();
+  await page.getByRole("button", { name: "Switch To Light Mode" }).click();
   await expect(root).toHaveCSS("color-scheme", "light");
   await page.goto("/builders");
   await expect(root).toHaveCSS("color-scheme", "light");
-  await page.getByRole("button", { name: "Switch to dark mode" }).click();
+  await page.getByRole("button", { name: "Switch To Dark Mode" }).click();
   await expect(root).toHaveCSS("color-scheme", "dark");
 });

@@ -13,7 +13,7 @@ export default async function Page() {
         University of Washington students. It covers Seattle, Bothell, Tacoma,
         and projects shared across campuses.
       </p>
-      <h2>What’s included?</h2>
+      <h2>What’s Included?</h2>
       <p>
         The 2026 collection includes {total} projects, from course prototypes to
         published apps. {extra} are related projects, earlier work, or entries
@@ -25,13 +25,14 @@ export default async function Page() {
         availability reflect the source data at collection time. The directory
         does not verify enrollment or endorse the projects.
       </p>
-      <h2>Credits and corrections</h2>
+      <h2>Credits And Corrections</h2>
       <p>
         Builder names and handles follow the supplied public credits. Team links
         are listed together when individual ownership is unclear. To suggest a
-        change or request removal,{" "}
-        <a href={source + "/issues/new"}>open an issue on GitHub</a>. Please
-        share only public information.
+        change or request removal, please share only public information.
+      </p>
+      <p>
+        <a href={source + "/issues/new"}>Open An Issue On GitHub</a>
       </p>
     </div>
   );

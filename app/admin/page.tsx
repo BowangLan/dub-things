@@ -53,20 +53,20 @@ function Editor({ data }: { data: Data }) {
     <>
       <Link className="inline-flex gap-2 text-primary" href="/admin">
         <ArrowLeft size={17} />
-        All projects
+        All Projects
       </Link>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2>{p?.name ?? "New project"}</h2>
+        <h2>{p?.name ?? "New Project"}</h2>
         {p && !p.revoked && (
           <Link className="text-primary" href={"/projects/" + p.id}>
-            View public page ↗
+            View Public Page ↗
           </Link>
         )}
       </div>
       <AdminForm
         action={p ? "save" : "create"}
         id={p?.id}
-        label={p ? "Save changes" : "Create project"}
+        label={p ? "Save Changes" : "Create Project"}
       >
         <section className={panel}>
           <h2>Listing</h2>
@@ -118,9 +118,9 @@ function Editor({ data }: { data: Data }) {
           </p>
         </section>
         <section className={panel}>
-          <h2>Teams and takedowns</h2>
+          <h2>Teams And Takedowns</h2>
           <Link href="/admin?tab=teams" className="text-primary">
-            Manage teams and users ↗
+            Manage Teams And Users ↗
           </Link>
           <div className={grid}>
             {teams.map((t) => (
@@ -142,19 +142,19 @@ function Editor({ data }: { data: Data }) {
               type="password"
               label={
                 p?.has_code
-                  ? "Replace revoke code (leave blank to keep)"
-                  : "Set revoke code for an unclaimed project"
+                  ? "Replace Revoke Code (leave blank to keep)"
+                  : "Set Revoke Code For An Unclaimed Project"
               }
             />
           )}
           {!!p?.has_code && (
             <label>
-              <input type="checkbox" name="clear" /> Clear current code
+              <input type="checkbox" name="clear" /> Clear Current Code
             </label>
           )}
         </section>
         <section className={panel}>
-          <h2>Links and repositories</h2>
+          <h2>Links And Repositories</h2>
           <Field
             name="repos"
             multi
@@ -179,7 +179,7 @@ function Editor({ data }: { data: Data }) {
           ))}
         </section>
         <section className={panel}>
-          <h2>Project notes</h2>
+          <h2>Project Notes</h2>
           <div className={grid}>
             {(
               [
@@ -214,13 +214,13 @@ function Editor({ data }: { data: Data }) {
           <AdminForm
             action={p.revoked ? "restore" : "hide"}
             id={p.id}
-            label={p.revoked ? "Restore project" : "Take down project"}
+            label={p.revoked ? "Restore Project" : "Take Down Project"}
           />
           <details>
             <summary className="cursor-pointer text-destructive">
-              Permanently delete
+              Permanently Delete
             </summary>
-            <AdminForm action="delete" id={p.id} label="Delete project" danger>
+            <AdminForm action="delete" id={p.id} label="Delete Project" danger>
               <Field
                 name="confirm"
                 label={"Type " + p.id + " to confirm"}
@@ -251,7 +251,7 @@ function Teams({ data }: { data: Data }) {
             <AdminForm
               action={t ? "team" : "create-team"}
               id={t?.id}
-              label={t ? "Save team" : "Create team"}
+              label={t ? "Save Team" : "Create Team"}
             >
               {t ? (
                 <strong>{t.id}</strong>
@@ -264,7 +264,7 @@ function Teams({ data }: { data: Data }) {
             {t && (
               <AdminForm
                 action="remove-team"
-                label="Delete team"
+                label="Delete Team"
                 id={t.id}
                 danger
               />
@@ -278,7 +278,7 @@ function Teams({ data }: { data: Data }) {
           Removing a user here only affects local memberships. Clerk accounts
           and admin access are managed separately.
         </p>
-        <AdminForm action="user" label="Add user">
+        <AdminForm action="user" label="Add User">
           <Field name="id" label="Clerk user ID" required />
         </AdminForm>
         {data.users.map((u) => (
@@ -290,7 +290,7 @@ function Teams({ data }: { data: Data }) {
             <AdminForm
               action="remove-user"
               id={u.id}
-              label="Remove user"
+              label="Remove User"
               danger
             />
           </div>
@@ -315,7 +315,7 @@ export default async function Page({
   if (!(await adminAccess()))
     return (
       <div className="content">
-        <h1>Admin access required</h1>
+        <h1>Admin Access Required</h1>
         <p>Sign in with an authorized email address to manage the directory.</p>
       </div>
     );
@@ -342,18 +342,18 @@ export default async function Page({
   return (
     <div className="wrap space-y-6 py-10 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-4xl">Directory admin</h1>
+        <h1 className="text-4xl">Directory Admin</h1>
         <Button asChild>
           <Link href="/admin?create=1">
             <Plus />
-            New project
+            New Project
           </Link>
         </Button>
       </div>
       <div className="flex gap-6 border-b font-semibold">
         {[
           ["Projects", "/admin"],
-          ["Teams & users", "/admin?tab=teams"],
+          ["Teams & Users", "/admin?tab=teams"],
         ].map(([label, href], i) => (
           <Link
             key={label}
@@ -389,19 +389,19 @@ export default async function Page({
                 className="w-full outline-none"
                 name="q"
                 defaultValue={q}
-                aria-label="Search projects"
+                aria-label="Search Projects"
                 placeholder="Search projects, builders or teams"
               />
             </label>
             <select
               className="h-8 border border-input bg-card px-2 text-xs"
               name="status"
-              aria-label="Filter projects"
+              aria-label="Filter Projects"
               defaultValue={status}
             >
               {["", "published", "hidden", "claimed", "unclaimed"].map((s) => (
                 <option value={s} key={s}>
-                  {s ? s[0].toUpperCase() + s.slice(1) : "All statuses"}
+                  {s ? s[0].toUpperCase() + s.slice(1) : "All Statuses"}
                 </option>
               ))}
             </select>

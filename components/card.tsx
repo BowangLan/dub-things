@@ -45,7 +45,7 @@ export function Card({ p }: { p: Summary }) {
         {p.repo && (
           <a
             className="relative z-10 text-muted-foreground hover:text-primary"
-            aria-label={p.name + " on GitHub"}
+            aria-label={p.name + " On GitHub"}
             href={p.repo}
           >
             <Github />

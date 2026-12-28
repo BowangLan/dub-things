@@ -45,7 +45,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 directory
               </span>
               <a href={source} className="hover:underline">
-                View on GitHub ↗
+                View On GitHub ↗
               </a>
             </footer>
           </ThemeProvider>

@@ -23,6 +23,13 @@ import { categories } from "./marks";
 import { Card } from "./card";
 import type { Summary } from "@/lib/services/projects";
 
+function filterLabel(value: string) {
+  return value.replace(
+    /\b[a-z]+\b/g,
+    (word) => word[0].toUpperCase() + word.slice(1),
+  );
+}
+
 function Choice({
   label,
   value,
@@ -45,7 +52,7 @@ function Choice({
       <SelectContent position="popper">
         {items.map((item) => (
           <SelectItem key={item} value={item}>
-            {item}
+            {filterLabel(item)}
           </SelectItem>
         ))}
       </SelectContent>
@@ -124,7 +131,7 @@ export function Directory({ projects }: { projects: Summary[] }) {
             <Search size={17} />
             <input
               ref={search}
-              aria-label="Search projects"
+              aria-label="Search Projects"
               placeholder="Search projects or builders…"
               value={query}
               onChange={(e) => {
@@ -134,7 +141,7 @@ export function Directory({ projects }: { projects: Summary[] }) {
             />
             {query ? (
               <button
-                aria-label="Clear search"
+                aria-label="Clear Search"
                 onClick={() => {
                   setQuery("");
                   change("q", "");
@@ -158,7 +165,7 @@ export function Directory({ projects }: { projects: Summary[] }) {
               onClick={() => change("category", idx ? name : "")}
             >
               <Icon size={15} />
-              {name}
+              {filterLabel(name)}
               <span>
                 {idx
                   ? matching.filter((p) => p.category === name).length
@@ -170,7 +177,7 @@ export function Directory({ projects }: { projects: Summary[] }) {
         <section className="min-w-0">
           <div className="toolbar">
             <h2 aria-live="polite">
-              {results.length} {results.length === 1 ? "project" : "projects"}
+              {results.length} {results.length === 1 ? "Project" : "Projects"}
             </h2>
             <div className="mobile-category">
               <Choice
@@ -199,7 +206,7 @@ export function Directory({ projects }: { projects: Summary[] }) {
               <Layers />
             </Choice>
             <Choice
-              label="Sort by"
+              label="Sort By"
               value={sort}
               items={sorts}
               set={(v) => change("sort", v)}
@@ -210,7 +217,7 @@ export function Directory({ projects }: { projects: Summary[] }) {
               <Button
                 variant="outline"
                 size="icon"
-                aria-label="Grid view"
+                aria-label="Grid View"
                 aria-pressed={!list}
                 onClick={() => change("view", "")}
               >
@@ -219,7 +226,7 @@ export function Directory({ projects }: { projects: Summary[] }) {
               <Button
                 variant="outline"
                 size="icon"
-                aria-label="List view"
+                aria-label="List View"
                 aria-pressed={list}
                 onClick={() => change("view", "list")}
               >
@@ -242,13 +249,13 @@ export function Directory({ projects }: { projects: Summary[] }) {
                 window.history.replaceState(null, "", "?" + next);
               }}
             >
-              Show more projects
+              Show More Projects
             </Button>
           )}
           {!results.length && (
             <div className="py-20 text-center">
-              <h2 className="mb-4">No matching projects</h2>
-              <Button onClick={clear}>Clear filters</Button>
+              <h2 className="mb-4">No Matching Projects</h2>
+              <Button onClick={clear}>Clear Filters</Button>
             </div>
           )}
         </section>

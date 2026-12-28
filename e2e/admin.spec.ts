@@ -10,8 +10,8 @@ test("signed-out visitors cannot see admin data", async ({ page }) => {
     const response = await page.goto(path);
     expect(response?.headers()["x-frame-options"]).toBe("DENY");
     expect(response?.headers()["cache-control"]).toContain("no-store");
-    await expect(page.getByText("Admin access required")).toBeVisible();
-    await expect(page.getByText("New project")).toHaveCount(0);
+    await expect(page.getByText("Admin Access Required")).toBeVisible();
+    await expect(page.getByText("New Project")).toHaveCount(0);
     expect(await response?.text()).not.toContain("Cona · UW floor plans");
   }
 });
@@ -21,7 +21,7 @@ test("verified Clerk test admin can open a project", async ({ page }) => {
   test.skip(!email, "Requires a development admin account");
   expect(email).toMatch(/\+clerk_test@/);
   await page.goto("/admin");
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("button", { name: "Sign In", exact: true }).click();
   await page.getByLabel("Email address").fill(email!);
   await page.getByRole("button", { name: /^Continue$/i }).click();
   await page
@@ -34,6 +34,6 @@ test("verified Clerk test admin can open a project", async ({ page }) => {
   await page.goto("/admin");
   await page.getByRole("link", { name: /Cona · UW floor plans/ }).click();
   await expect(
-    page.getByRole("button", { name: "Save changes" }),
+    page.getByRole("button", { name: "Save Changes" }),
   ).toBeVisible();
 });

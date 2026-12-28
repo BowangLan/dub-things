@@ -20,7 +20,7 @@ export default async function Page({
         href="/builders"
         className="mb-7 inline-flex items-center gap-2 text-sm"
       >
-        <ArrowLeft size={16} /> All builders
+        <ArrowLeft size={16} /> All Builders
       </Link>
       <h1>{builder.name}</h1>
       <h2>Projects ({matches.length})</h2>
