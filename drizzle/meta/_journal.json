@@ -78,6 +78,13 @@
       "when": 1798499980924,
       "tag": "0010_user_name_and_email",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1798502051126,
+      "tag": "0011_project_likes",
+      "breakpoints": true
     }
   ]
 }

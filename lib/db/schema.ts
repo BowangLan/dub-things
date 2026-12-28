@@ -9,6 +9,7 @@ import {
   unique,
   uniqueIndex,
   integer,
+  index,
   primaryKey,
   sqliteTable,
   text,
@@ -163,6 +164,46 @@ export const users = sqliteTable("users", {
   name: text(),
   email: text(),
 });
+
+export const projectLikes = sqliteTable(
+  "project_likes",
+  {
+    project_id: text()
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    user_id: text().references(() => users.id, { onDelete: "cascade" }),
+    anonymous_id: text(),
+    created_at: integer()
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (t) => [
+    check(
+      "one_liker",
+      sql`(${t.user_id} IS NULL) <> (${t.anonymous_id} IS NULL)`,
+    ),
+    unique().on(t.project_id, t.user_id),
+    unique().on(t.project_id, t.anonymous_id),
+  ],
+);
+
+export const likeAttempts = sqliteTable(
+  "like_attempts",
+  {
+    network: text().notNull(),
+    actor: text().notNull(),
+    anonymous_target: text(),
+    attempted_at: integer()
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (t) => [
+    index("attempt_expiry").on(t.attempted_at),
+    index("attempt_actor").on(t.actor, t.attempted_at),
+    index("attempt_network").on(t.network, t.attempted_at),
+    index("attempt_target").on(t.network, t.anonymous_target, t.attempted_at),
+  ],
+);
 
 export const teams = sqliteTable("teams", {
   id: text().primaryKey(),

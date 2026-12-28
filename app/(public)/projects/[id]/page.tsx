@@ -1,3 +1,4 @@
+import { likeViewer } from "@/lib/like-viewer";
 import { Connections } from "@/components/shared/details/connections";
 import { ProjectActions } from "@/components/projects/project-actions";
 import { ProjectMetadata } from "@/components/projects/project-metadata";
@@ -27,7 +28,7 @@ type Props = {
 async function projectFor({ params }: Props) {
   await connection();
   const { id } = await params;
-  return (await getProject(id)) ?? notFound();
+  return (await getProject(id, await likeViewer())) ?? notFound();
 }
 export async function generateMetadata(props: Props) {
   const p = await projectFor(props);

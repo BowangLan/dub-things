@@ -10,9 +10,11 @@ import {
   notExists,
   sql,
 } from "drizzle-orm";
+import type { Liker } from "./likes";
 import { orm } from "./client";
 import {
   projects,
+  projectLikes,
   featuredProjects,
   projectTeams,
   clubs,
@@ -160,7 +162,22 @@ export async function readGroups(kind: "clubs" | "events") {
   return { memberships, appearances };
 }
 
-export async function readSummaries() {
+function likeFields(viewer?: Liker) {
+  const forProject = eq(projectLikes.project_id, projects.id);
+  const mine =
+    viewer?.userId != null
+      ? eq(projectLikes.user_id, viewer.userId)
+      : viewer && eq(projectLikes.anonymous_id, viewer.anonymousId);
+  return {
+    likeCount: sql<number>`(SELECT count(*) FROM ${projectLikes} WHERE ${forProject})`,
+    liked: (mine
+      ? sql<boolean>`EXISTS (SELECT 1 FROM ${projectLikes} WHERE ${forProject} AND ${mine})`
+      : sql<boolean>`false`
+    ).mapWith(Boolean),
+  };
+}
+
+export async function readSummaries(viewer?: Liker) {
   const db = orm();
   const [listings, repoRows] = await db.batch([
     db
@@ -172,6 +189,7 @@ export async function readSummaries() {
         platforms: projects.platforms,
         description: projects.description,
         credits: projects.credits,
+        ...likeFields(viewer),
         date_shown: projects.date_shown,
         url: projects.url,
       })
@@ -202,7 +220,7 @@ export async function readSummaries() {
 
 type Scope = { projectId: string } | { personId: string };
 
-export async function readDirectory(scope?: Scope) {
+export async function readDirectory(scope?: Scope, viewer?: Liker) {
   const db = orm();
   const matchesProject = (column: SQLWrapper) => {
     if (!scope) return;
@@ -284,6 +302,7 @@ export async function readDirectory(scope?: Scope) {
     db
       .select({
         ...publicFields,
+        ...likeFields(viewer),
         isUnclaimed: sql<boolean>`${unclaimed}`.mapWith(Boolean),
         hasCode: sql<boolean>`${revoke_code_hash} IS NOT NULL`.mapWith(Boolean),
       })

@@ -1,3 +1,4 @@
+import { likeViewer } from "@/lib/like-viewer";
 import { Connections } from "@/components/shared/details/connections";
 import { Link } from "@/components/shared/navigation/link";
 import { notFound } from "next/navigation";
@@ -17,14 +18,14 @@ type Props = { searchParams: Promise<{ person?: string }> };
 
 export async function generateMetadata({ searchParams }: Props) {
   const { person } = await searchParams;
-  const builder = person && (await getBuilder(person));
+  const builder = person && (await getBuilder(person, await likeViewer()));
   return { title: builder ? builder.name : "Builders" };
 }
 
 export default async function Page({ searchParams }: Props) {
   const { person } = await searchParams;
   if (!person) return <Builders people={await listBuilders()} />;
-  const builder = (await getBuilder(person)) ?? notFound();
+  const builder = (await getBuilder(person, await likeViewer())) ?? notFound();
   const { projects } = builder;
   const collaborators = new Map(
     projects.flatMap((p) => p.people.map((b) => [b.id, b] as const)),

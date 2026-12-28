@@ -1,3 +1,4 @@
+import { ProjectLike } from "@/components/projects/project-like";
 import { ArrowUpRight, Globe, Star, GitFork, Scale } from "lucide-react";
 import { ExternalLink } from "@/components/shared/navigation/external-link";
 import { Github } from "@/components/shared/icons/github";
@@ -13,6 +14,7 @@ export function ProjectActions({ p }: { p: Project }) {
 
   return (
     <div className="mt-4 flex flex-wrap items-center gap-2 empty:hidden sm:mt-6 sm:gap-3">
+      <ProjectLike project={p} />
       {website && p.url && (
         <Button
           className="min-h-11 h-auto max-w-full min-w-0 shrink gap-2 px-3.5 text-sm sm:min-h-10 sm:px-4"

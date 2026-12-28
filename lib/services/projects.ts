@@ -1,3 +1,4 @@
+import type { Liker } from "../db/likes";
 import { readDirectory, readSummaries, readGroups } from "../db/directory";
 import { cache } from "react";
 export type Project = Awaited<
@@ -27,23 +28,26 @@ function summarize({
   };
 }
 
-export async function listProjects() {
-  return (await readSummaries()).map(summarize);
+export async function listProjects(viewer?: Liker) {
+  return (await readSummaries(viewer)).map(summarize);
 }
 
 export { listBuilders, projectCounts, communityCounts } from "../db/directory";
 
 export const getProject = cache(
-  async (id: string): Promise<Project | undefined> => {
-    const { projects } = await readDirectory({ projectId: id });
+  async (id: string, viewer?: Liker): Promise<Project | undefined> => {
+    const { projects } = await readDirectory({ projectId: id }, viewer);
     return projects[0];
   },
 );
 
-export const getBuilder = cache(async (id: string) => {
-  const { projects, clubsByPerson, eventsByPerson } = await readDirectory({
-    personId: id,
-  });
+export const getBuilder = cache(async (id: string, viewer?: Liker) => {
+  const { projects, clubsByPerson, eventsByPerson } = await readDirectory(
+    {
+      personId: id,
+    },
+    viewer,
+  );
   const builder = projects[0]?.people.find((b) => b.id === id);
   if (!builder) return undefined;
   return {

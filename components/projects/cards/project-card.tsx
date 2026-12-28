@@ -1,3 +1,4 @@
+import { ProjectLike } from "@/components/projects/project-like";
 import { ArrowUpRight } from "lucide-react";
 import { CommitDate } from "../commit-date";
 import { cn, displayUrl } from "@/lib/utils";
@@ -99,6 +100,7 @@ export const ProjectCard = memo(function ProjectCard({
             <Github />
           </ExternalLink>
         )}
+        <ProjectLike project={p} compact />
       </CardFooter>
     </Card>
   );

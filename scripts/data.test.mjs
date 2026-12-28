@@ -21,6 +21,100 @@ const { readDirectory, publicProjectIds, projectPreview } =
   await import("../lib/db/directory");
 const { projects: data } = await readDirectory();
 
+test("project likes are private, idempotent and scoped to a public project and viewer", async () => {
+  const { setProjectLike } = await import("../lib/db/likes");
+  const guest = { anonymousId: "browser", userId: null };
+  const member = { anonymousId: null, userId: "user_liker" };
+  const project = "sample-1";
+  const save = (viewer, liked) =>
+    setProjectLike(project, liked, viewer, "test");
+  try {
+    assert.equal(await save(guest, true), "saved");
+    assert.equal(await save(guest, true), "saved");
+    assert.equal(await save(member, true), "saved");
+    assert.equal(await save(member, true), "saved");
+    const listing = (await listProjects(guest)).find((p) => p.id === project);
+    assert.equal(listing.likeCount, 2);
+    assert.equal(listing.liked, true);
+    assert.equal((await getProject(project, member)).liked, true);
+    assert.equal((await getProject(project)).liked, false);
+    assert.equal((await getProject("sample-2", guest)).likeCount, 0);
+    assert.equal(await save(guest, false), "saved");
+    assert.equal(await save(guest, false), "saved");
+    assert.equal((await getProject(project, guest)).liked, false);
+    assert.equal((await getProject(project, member)).likeCount, 1);
+    assert.equal(
+      (await db.execute("SELECT user_id FROM project_likes")).rows[0].user_id,
+      member.userId,
+    );
+    await db.execute("UPDATE projects SET revoked=1 WHERE id='sample-1'");
+    assert.equal(await save(member, false), "missing");
+    assert.equal(await save(guest, true), "missing");
+    assert.equal(
+      await setProjectLike("missing", true, member, "test"),
+      "missing",
+    );
+    assert.equal(
+      (await db.execute("SELECT * FROM project_likes")).rows.length,
+      1,
+    );
+    await db.execute("DELETE FROM users WHERE id='user_liker'");
+    assert.equal(
+      (await db.execute("SELECT * FROM project_likes")).rows.length,
+      0,
+    );
+  } finally {
+    await db.executeMultiple(`
+      UPDATE projects SET revoked=0 WHERE id='sample-1';
+      DELETE FROM project_likes;
+      DELETE FROM like_attempts;
+      DELETE FROM users WHERE id='user_liker';
+    `);
+  }
+});
+
+test("like limits survive cookie rotation, network changes, and concurrent requests", async () => {
+  const { setProjectLike } = await import("../lib/db/likes");
+  const attempt = (i, network, liked = true) =>
+    setProjectLike(
+      "sample-1",
+      liked,
+      { userId: null, anonymousId: String(i) },
+      network,
+    );
+  try {
+    const results = await Promise.all(
+      Array.from({ length: 15 }, (_, i) => attempt(i, "shared")),
+    );
+    assert.equal(results.filter((r) => r === "saved").length, 10);
+    assert.equal((await getProject("sample-1")).likeCount, 10);
+    assert.equal(await attempt(15, "other"), "saved");
+    for (let i = 0; i < 20; i++)
+      assert.equal(await attempt(130, String(i), false), "saved");
+    assert.equal(await attempt(130, "another", false), "limited");
+    for (let i = 0; i < 50; i++)
+      assert.equal(await attempt(i, "shared", false), "saved");
+    assert.equal(await attempt(90, "shared", false), "limited");
+    await db.execute(
+      "UPDATE like_attempts SET attempted_at = unixepoch() - 61",
+    );
+    assert.equal(await attempt(130, "shared", false), "saved");
+    assert.equal(await attempt(99, "shared"), "limited");
+    await db.execute(
+      "UPDATE like_attempts SET attempted_at = unixepoch() - 3601",
+    );
+    assert.equal(await attempt(99, "shared"), "saved");
+    assert.equal(
+      (await db.execute("SELECT * FROM like_attempts")).rows.length,
+      1,
+    );
+  } finally {
+    await db.executeMultiple(
+      "DELETE FROM project_likes; DELETE FROM like_attempts;",
+    );
+  }
+});
+
 test("directory preserves listing order, credits, date precision, links and repository details", () => {
   assert.equal(data.length, 40);
   const [first, second] = data;
@@ -262,6 +356,7 @@ test("admin edits, memberships, visibility and deletions persist", async () => {
 let primary = null;
 let oauth = null;
 mock.module("@clerk/nextjs/server", () => ({
+  auth: async () => ({ userId: primary ? "user_session" : null }),
   clerkClient: async () => ({
     authenticateRequest: async (_, options) => {
       assert.deepEqual(options, {
@@ -280,6 +375,30 @@ mock.module("@clerk/nextjs/server", () => ({
   currentUser: async () =>
     primary ? { id: "user_session", primaryEmailAddress: primary } : null,
 }));
+test("signed-in likes use the Clerk session and ignore extra client arguments", async () => {
+  const request = await import("next/headers");
+  const cache = await import("next/cache");
+  const headers = spyOn(request, "headers").mockResolvedValue(new Headers());
+  const refresh = spyOn(cache, "revalidatePath").mockImplementation(() => {});
+  try {
+    primary = { emailAddress: "liker@example.org" };
+    const { saveLike } = await import("../app/(public)/projects/like");
+    assert.equal(await saveLike("sample-12", true, "user_other"), undefined);
+    const { rows } = await db.execute(
+      "SELECT user_id, anonymous_id FROM project_likes WHERE project_id='sample-12'",
+    );
+    assert.equal(rows[0].user_id, "user_session");
+    assert.equal(rows[0].anonymous_id, null);
+  } finally {
+    primary = null;
+    headers.mockRestore();
+    refresh.mockRestore();
+    await db.executeMultiple(
+      "DELETE FROM users WHERE id='user_session'; DELETE FROM like_attempts;",
+    );
+  }
+});
+
 test("admin views and actions deny guests, unverified admins and verified non-admins before database access", async () => {
   const storage = await import("../lib/db/admin");
   const read = spyOn(storage, "adminData").mockImplementation(() => {

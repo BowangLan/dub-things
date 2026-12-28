@@ -25,6 +25,12 @@ Browsing stays public. Select **Sign in** to use Google or an email verification
 
 For production, configure a Clerk production instance with email codes for verification and sign-in, passwords disabled, and [Google OAuth credentials](https://clerk.com/docs/guides/configure/auth-strategies/social-connections/google). Set the production keys before building and keep the secret key server-side.
 
+### Project Likes
+
+Use the heart on a project card or detail page to like or unlike a public project. Signed-in likes use the Clerk user ID across devices. Anonymous likes use a random, HTTP-only browser cookie that lasts one year. The database stores a hash of the cookie. Signing in keeps the two identities separate. Deleting a project or a synced user removes its associated likes.
+
+Turso enforces rolling limits of 20 changes per minute per account or browser and 60 per minute per network, including retries and unlikes. Anonymous like requests also have a limit of 10 per project per network per hour. The next request clears attempts older than an hour. On Vercel the server hashes the platform-provided IPv4 address or IPv6 /64 with a key. Outside Vercel or without a valid platform address, all visitors share one network budget.
+
 ### My Dashboard
 
 Open **My Dashboard** in the account menu with a verified primary email. A team creator becomes its owner. Owners can rename the team, invite or remove members, transfer ownership, and delete a team with no linked projects. Members can leave at any time. Transferring ownership cancels outstanding invitations and claims.

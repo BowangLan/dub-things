@@ -1,3 +1,4 @@
+import { likeViewer } from "@/lib/like-viewer";
 import { connection } from "next/server";
 import { Directory } from "@/components/projects/directory/directory";
 import { listProjects } from "@/lib/services/projects";
@@ -26,7 +27,7 @@ export default async function Projects() {
           isPartOf: { "@type": "WebSite", name: "Dub Things", url: homeUrl },
         }}
       />
-      <Directory projects={await listProjects()} />
+      <Directory projects={await listProjects(await likeViewer())} />
     </>
   );
 }
