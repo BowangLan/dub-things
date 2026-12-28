@@ -27,8 +27,10 @@ test("search, inspect credits, navigate back and clear", async ({ page }) => {
   await page.getByRole("link", { name: "Sample 01", exact: true }).click();
   await page.getByRole("link", { name: "Example Builder" }).click();
   await expect(page.locator("article")).toHaveCount(3);
-  await page.goBack();
-  await page.goBack();
+  const back = page.getByRole("button", { name: "Back", exact: true });
+  await back.click();
+  await expect(page).toHaveURL("/projects/sample-1");
+  await back.click();
   await expect(search).toHaveValue("Example Builder");
   await search.fill("zzzzzzzzzzzzzzz");
   await page.getByText("Clear Filters").click();
@@ -343,7 +345,7 @@ test("public navigation preserves the sky and accumulated petals", async ({
     ["Projects", "/projects"],
     ["Sample 01", "/projects/sample-1"],
     ["Example Builder", "/builders?person=example"],
-    ["All Builders", "/builders"],
+    ["Builders", "/builders"],
     ["About", "/about"],
     ["Home", "/"],
   ]) {

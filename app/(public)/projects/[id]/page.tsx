@@ -9,7 +9,8 @@ import { revalidatePath } from "next/cache";
 import { revokeProject } from "@/lib/db/revoke";
 import { notFound, redirect } from "next/navigation";
 import { Link } from "@/components/shared/navigation/link";
-import { ArrowLeft, CalendarDays } from "lucide-react";
+import { BackButton } from "@/components/shared/navigation/back-button";
+import { CalendarDays } from "lucide-react";
 import {
   directoryUrl,
   homeUrl,
@@ -100,12 +101,7 @@ export default async function ProjectPage(props: Props) {
           },
         }}
       />
-      <Link
-        href="/projects"
-        className="mb-3 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary hover:underline sm:mb-7 sm:min-h-0"
-      >
-        <ArrowLeft size={16} /> All Projects
-      </Link>
+      <BackButton />
       <div
         className={cn(
           "grid items-start gap-y-6 sm:gap-y-8 lg:gap-x-16",

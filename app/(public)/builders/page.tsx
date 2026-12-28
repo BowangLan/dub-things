@@ -1,7 +1,8 @@
 import { Connections } from "@/components/shared/details/connections";
 import { Link } from "@/components/shared/navigation/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight, FolderOpen, Users } from "lucide-react";
+import { BackButton } from "@/components/shared/navigation/back-button";
+import { ArrowRight, FolderOpen, Users } from "lucide-react";
 import { listBuilders, getBuilder } from "@/lib/services/projects";
 import { ProjectMark } from "@/components/projects/cards/project-mark";
 import { ProjectMetadata } from "@/components/projects/project-metadata";
@@ -49,12 +50,7 @@ export default async function Page({ searchParams }: Props) {
 
   return (
     <div className="mx-auto min-h-[80vh] w-[91%] max-w-[1080px] pt-2 pb-10 sm:pt-12 sm:pb-16">
-      <Link
-        href="/builders"
-        className="mb-3 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary hover:underline sm:mb-7 sm:min-h-0"
-      >
-        <ArrowLeft size={16} /> All Builders
-      </Link>
+      <BackButton />
       <div
         className={cn(
           "grid items-start gap-y-6 sm:gap-y-8 lg:gap-x-16",

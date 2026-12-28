@@ -31,7 +31,9 @@ test("the overview links to the public directory and community", async ({
     "aria-current",
     "page",
   );
-  await page.getByRole("link", { name: "All Projects" }).click();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(page).toHaveURL("/");
+  await nav.getByRole("link", { name: "Projects" }).click();
   await expect(page).toHaveURL("/projects");
   await expect(page.getByRole("article").first()).toBeVisible();
   await page.getByRole("link", { name: "Dub Things Home" }).click();
