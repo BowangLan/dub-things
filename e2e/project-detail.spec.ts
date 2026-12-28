@@ -12,6 +12,9 @@ test("project details keep credits and repository stats separate from actions", 
     project.getByRole("link", { name: "Another Builder" }),
   ).toBeVisible();
   await expect(
+    project.getByRole("link", { name: "example.org/1", exact: true }),
+  ).toHaveAttribute("href", "https://example.org/1");
+  await expect(
     project.getByRole("link", { name: "GitHub", exact: true }),
   ).toHaveAttribute("href", "https://github.com/example/sample");
   await expect(project.getByText("42 Stars")).toBeVisible();
