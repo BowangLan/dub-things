@@ -1,7 +1,7 @@
 import { displayLabel } from "@/lib/utils";
 import { Card as Panel, CardContent, CardFooter } from "./ui/card";
 import Link from "next/link";
-import { ArrowUpRight, Globe, Smartphone, Puzzle, Monitor } from "lucide-react";
+import { Globe, Smartphone, Puzzle, Monitor } from "lucide-react";
 import type { Summary } from "@/lib/services/projects";
 import { Mark, Tag } from "./marks";
 import { Github } from "./github";
@@ -31,13 +31,9 @@ export function Card({ p }: { p: Summary }) {
             {p.credits}
           </p>
         </div>
-        <ArrowUpRight
-          size={18}
-          className="shrink-0 self-start text-muted-foreground"
-        />
       </CardContent>
       <CardContent className="description">{p.description}</CardContent>
-      <CardFooter className="mt-auto flex-wrap gap-2 py-3">
+      <CardFooter className="mt-auto flex-wrap gap-2 border-0 pt-0">
         <Tag category={p.category} />
         <span className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground">
           <Platform size={14} />

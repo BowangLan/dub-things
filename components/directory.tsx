@@ -1,16 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import {
-  ArrowDownWideNarrow,
-  Grid2X2,
-  List,
-  Search,
-  X,
-  MapPin,
-  Layers,
-  Shapes,
-} from "lucide-react";
+import { Grid2X2, List, Search, X } from "lucide-react";
 import {
   Select,
   SelectTrigger,
@@ -29,18 +20,15 @@ function Choice({
   value,
   items,
   set,
-  children,
 }: {
   label: string;
   value: string;
   items: string[];
   set: (s: string) => void;
-  children: React.ReactNode;
 }) {
   return (
     <Select value={value} onValueChange={set}>
       <SelectTrigger aria-label={label}>
-        {children}
         <SelectValue />
       </SelectTrigger>
       <SelectContent position="popper">
@@ -115,40 +103,7 @@ export function Directory({ projects }: { projects: Summary[] }) {
   }
   return (
     <>
-      <section className="hero border-b">
-        <div className="wrap relative">
-          <h1>
-            UW Student <span className="text-primary">Projects</span>
-          </h1>
-          <p>Discover software built by University of Washington students.</p>
-          <div className="searchbox">
-            <Search size={17} />
-            <input
-              ref={search}
-              aria-label="Search Projects"
-              placeholder="Search projects or builders…"
-              value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                change("q", e.target.value);
-              }}
-            />
-            {query ? (
-              <button
-                aria-label="Clear Search"
-                onClick={() => {
-                  setQuery("");
-                  change("q", "");
-                }}
-              >
-                <X size={17} />
-              </button>
-            ) : (
-              <kbd>/</kbd>
-            )}
-          </div>
-        </div>
-      </section>
+      <h1 className="sr-only">UW Student Projects</h1>
       <div className="wrap catalog">
         <aside>
           <h2>Categories</h2>
@@ -170,43 +125,61 @@ export function Directory({ projects }: { projects: Summary[] }) {
         </aside>
         <section className="min-w-0">
           <div className="toolbar">
-            <h2 aria-live="polite">
-              {results.length} {results.length === 1 ? "Project" : "Projects"}
-            </h2>
+            <div className="searchbox">
+              <Search size={15} />
+              <input
+                ref={search}
+                aria-label="Search Projects"
+                placeholder="Search projects or builders…"
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  change("q", e.target.value);
+                }}
+              />
+              {query ? (
+                <button
+                  aria-label="Clear Search"
+                  onClick={() => {
+                    setQuery("");
+                    change("q", "");
+                  }}
+                >
+                  <X size={15} />
+                </button>
+              ) : (
+                <kbd>/</kbd>
+              )}
+            </div>
             <div className="mobile-category">
               <Choice
                 label="Category"
                 value={category}
                 items={cats}
                 set={(v) => change("category", v)}
-              >
-                <Shapes />
-              </Choice>
+              />
             </div>
             <Choice
               label="Campus"
               value={campus}
               items={camps}
               set={(v) => change("campus", v)}
-            >
-              <MapPin />
-            </Choice>
+            />
             <Choice
               label="Format"
               value={format}
               items={formats}
               set={(v) => change("format", v)}
-            >
-              <Layers />
-            </Choice>
+            />
             <Choice
               label="Sort By"
               value={sort}
               items={sorts}
               set={(v) => change("sort", v)}
-            >
-              <ArrowDownWideNarrow />
-            </Choice>
+            />
+            <h2 className="min-[1024px]:sr-only" aria-live="polite">
+              {results.length} {results.length === 1 ? "Project" : "Projects"}
+            </h2>
             <div className="views">
               <Button
                 variant="outline"

@@ -1,7 +1,9 @@
 import { test, expect } from "@playwright/test";
 test("search, inspect credits, navigate back and clear", async ({ page }) => {
   await page.goto("/");
-  const search = page.getByRole("textbox");
+  const search = page.getByRole("textbox", { name: "Search Projects" });
+  await page.keyboard.press("/");
+  await expect(search).toBeFocused();
   await search.fill("Connor Zacharias");
   await expect(page.locator("article")).toHaveCount(3);
   await page.getByRole("link", { name: "DubCheck", exact: true }).click();
@@ -41,6 +43,7 @@ test("mobile category and format filters fit the viewport", async ({
 }) => {
   await page.setViewportSize({ width: 360, height: 760 });
   await page.goto("/");
+  await expect(page.getByRole("article").first()).toBeInViewport({ ratio: 1 });
   await page.getByRole("combobox", { name: "Category" }).click();
   await page.getByRole("option", { name: "Courses & Registration" }).click();
   await page.getByRole("combobox", { name: "Format" }).click();
@@ -62,6 +65,9 @@ test("mobile category and format filters fit the viewport", async ({
   await page
     .getByRole("link", { name: "NoBadProfessors", exact: true })
     .click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "NoBadProfessors" }),
+  ).toBeVisible();
   await expect(page.getByText(tag, { exact: true })).toBeVisible();
 });
 
