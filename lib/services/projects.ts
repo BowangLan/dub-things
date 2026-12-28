@@ -75,7 +75,9 @@ export async function projectCounts() {
   };
 }
 
-export type Connection = Project["events"][number];
+export type Connection = Project["events"][number] & {
+  husky_search_url?: string | null;
+};
 type Entry = Pick<Project, "id" | "name">;
 export type CommunityGroup = Omit<Connection, "source"> & {
   builders: Entry[];
@@ -85,10 +87,10 @@ export type CommunityGroup = Omit<Connection, "source"> & {
 export async function listGroups(kind: "clubs" | "events") {
   const { builders, byId, clubsByPerson, eventsByPerson } = await directory();
   const groups = new Map<string, CommunityGroup>();
-  function group({ id, name, url }: Connection) {
+  function group({ id, name, url, husky_search_url }: Connection) {
     let entry = groups.get(id);
     if (!entry) {
-      entry = { id, name, url, builders: [], projects: [] };
+      entry = { id, name, url, husky_search_url, builders: [], projects: [] };
       groups.set(id, entry);
     }
     return entry;

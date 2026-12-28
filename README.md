@@ -78,7 +78,7 @@ Use the admin dashboard or the MCP tools to add listings. Development and produc
 
 ### Clubs and events
 
-The [Clubs](http://localhost:3000/clubs) and [Events](http://localhost:3000/events) pages show connections to public builders and listings. Each club or event has a stable ID, a name and an optional HTTPS URL. Give each edition of a recurring event its own ID.
+The [Clubs](http://localhost:3000/clubs) and [Events](http://localhost:3000/events) pages show connections to public builders and listings. Each club or event has a stable ID, a name and an optional HTTPS URL. Clubs also have an optional `husky_search_url` for a verified [Husky Search](https://huskysearch.fyi/clubs) club detail page. Leave it null when no match is confirmed. Give each edition of a recurring event its own ID.
 
 Maintain these relationships directly in Turso. Each pair is unique. Record an HTTPS evidence link in `source_url` so readers can check the connection from the builder or project page.
 

@@ -15,7 +15,8 @@ export async function seedDirectory(db) {
     INSERT INTO people VALUES ('example','Example Builder'), ('another','Another Builder');
     INSERT INTO project_people VALUES ('sample-1','example'),('sample-1','another'),
       ('sample-2','example'),('sample-3','example');
-    INSERT INTO clubs VALUES ('code','Coding Club','https://example.org/club'),('robotics','Robotics Club',NULL);
+    INSERT INTO clubs VALUES ('code','Coding Club','https://example.org/club','https://huskysearch.fyi/clubs/code'),
+      ('robotics','Robotics Club',NULL,NULL);
     INSERT INTO events VALUES ('expo','Campus Expo','https://example.org/expo'),('demo','Demo Day',NULL);
     INSERT INTO person_clubs VALUES ('example','code','https://example.org/roster'),
       ('another','code',NULL),('another','robotics',NULL);

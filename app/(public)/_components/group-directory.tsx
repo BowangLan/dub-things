@@ -19,29 +19,42 @@ export function GroupDirectory({
           : "Explore UW projects and builders by event."}
       </p>
       <div className="grid items-start gap-5 md:grid-cols-2">
-        {groups.map(({ id, name, url, builders, projects }) => (
-          <section
-            key={id}
-            id={id}
-            className="frosted-glass scroll-mt-5 border p-6 wrap-anywhere target:border-primary"
-          >
-            <h2 className="text-xl">
-              {url?.startsWith("https://") ? (
+        {groups.map(
+          ({ id, name, url, husky_search_url, builders, projects }) => (
+            <section
+              key={id}
+              id={id}
+              className="frosted-glass scroll-mt-5 border p-6 wrap-anywhere target:border-primary"
+            >
+              <h2 className="text-xl">
+                {url?.startsWith("https://") ? (
+                  <ExternalLink
+                    className="inline-flex items-center gap-2 hover:text-primary"
+                    href={url}
+                  >
+                    {name}
+                    <ArrowUpRight className="shrink-0 text-primary" size={17} />
+                  </ExternalLink>
+                ) : (
+                  name
+                )}
+              </h2>
+              {husky_search_url?.startsWith(
+                "https://huskysearch.fyi/clubs/",
+              ) && (
                 <ExternalLink
-                  className="inline-flex items-center gap-2 hover:text-primary"
-                  href={url}
+                  className="mt-2 inline-flex items-center gap-1 text-sm text-primary hover:underline"
+                  href={husky_search_url}
+                  aria-label={`View ${name} On Husky Search`}
                 >
-                  {name}
-                  <ArrowUpRight className="shrink-0 text-primary" size={17} />
+                  View On Husky Search <ArrowUpRight size={14} />
                 </ExternalLink>
-              ) : (
-                name
               )}
-            </h2>
-            <RelatedLinks title="Projects" items={projects} />
-            <RelatedLinks title="Builders" items={builders} />
-          </section>
-        ))}
+              <RelatedLinks title="Projects" items={projects} />
+              <RelatedLinks title="Builders" items={builders} />
+            </section>
+          ),
+        )}
       </div>
       {!groups.length && <p>No {title.toLowerCase()} are listed yet.</p>}
     </div>

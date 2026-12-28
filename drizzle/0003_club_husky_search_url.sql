@@ -1,0 +1,1 @@
+ALTER TABLE `clubs` ADD `husky_search_url` text;

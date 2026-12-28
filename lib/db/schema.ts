@@ -139,6 +139,7 @@ export const clubs = sqliteTable("clubs", {
   id: text().primaryKey(),
   name: text().notNull(),
   url: text(),
+  husky_search_url: text(),
 });
 
 export const events = sqliteTable("events", {

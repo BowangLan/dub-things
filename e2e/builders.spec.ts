@@ -63,6 +63,15 @@ test("club and event links lead back to public builders and projects", async ({
   page,
 }) => {
   await page.goto("/clubs");
+  await expect(
+    page.getByRole("link", { name: "Coding Club", exact: true }),
+  ).toHaveAttribute("href", "https://example.org/club");
+  const huskyLinks = page.getByRole("link", { name: /On Husky Search/ });
+  await expect(huskyLinks).toHaveCount(1);
+  await expect(huskyLinks).toHaveAttribute(
+    "href",
+    "https://huskysearch.fyi/clubs/code",
+  );
   await page
     .locator("#code")
     .getByRole("link", { name: "Example Builder" })
