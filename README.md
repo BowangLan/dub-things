@@ -31,7 +31,7 @@ Open **My Dashboard** in the account menu with a verified primary email. A team 
 
 Invitations appear in the recipient’s [dashboard](http://localhost:3000/dashboard) for seven days. Share the dashboard address with them directly. The app does not send invitation emails.
 
-Choose **Claim Project** on an unclaimed listing and provide evidence for admin review. Owners can track or withdraw claims from the dashboard. After approval, all team members can edit the published listing and its GitHub repository links. Shared builder profiles, repository statistics, visibility, and team assignments remain under admin control. Use **Submit Project** to send a new listing for admin review. Track or withdraw it in **My Submissions**. Approval links your selected team or creates a new team for a solo submission. The UW connection note and email stay private.
+Choose **Claim Project** on an unclaimed listing and provide evidence for admin review. Owners can track or withdraw claims from the dashboard. After approval, all team members can edit the published listing and its GitHub repository links. Shared builder profiles, repository statistics, visibility, and team assignments remain under admin control. Choose **Submit Project** and select a team to manage the listing after approval. If you don’t belong to a team, choose **Create Team** first. You can create a team of one. Track or withdraw your submission in **My Submissions**. The UW connection note and email stay private.
 
 ### Clerk User Sync
 

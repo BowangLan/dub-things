@@ -130,6 +130,19 @@ test("mobile submission signs in, returns to the form and publishes only after a
     .first()
     .pressSequentially("424242");
   await check(page).toHaveURL(/\/dashboard\?submit=1$/);
+  const createTeam = page.getByRole("link", { name: "Create Team" });
+  const team = page.getByRole("combobox", { name: "Team" });
+  await check(createTeam.or(team)).toBeVisible();
+  // The claim test may already have created a team for this account.
+  if (await createTeam.isVisible()) {
+    await expect(page.getByLabel("Project Name")).toHaveCount(0);
+    await createTeam.click();
+    await page.getByLabel("Team Name").fill("Sample Owners");
+    await page.getByRole("button", { name: "Create Team" }).click();
+    await check(page).toHaveURL(/dashboard\?submit=1&saved=1$/);
+  }
+  await check(team).toHaveJSProperty("required", true);
+  await check(team.locator("option:checked")).toHaveText("Sample Owners");
   await page.getByLabel("Project Name").fill("Sample Submission");
   await page.getByLabel("Description").fill("Public description");
   await page.getByLabel("Category").selectOption("Housing");
@@ -138,7 +151,7 @@ test("mobile submission signs in, returns to the form and publishes only after a
   await page.getByLabel("UW Connection").fill("Private reviewer note");
   await page.getByRole("button", { name: "Submit Project" }).click();
   await check(page.getByText("Project submitted for review.")).toBeVisible();
-  await check(page.getByText(/Solo · Pending Review/)).toBeVisible();
+  await check(page.getByText(/Sample Owners · Pending Review/)).toBeVisible();
   await page.setViewportSize({ width: 1200, height: 880 });
   await page
     .getByRole("banner")

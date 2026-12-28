@@ -1,12 +1,18 @@
 import { Input } from "@/components/ui/controls/input";
 import { DashboardForm } from "./form";
 
-export function NewTeam({ claim }: { claim?: string }) {
+export function NewTeam({
+  claim,
+  fromSubmission,
+}: {
+  claim?: string;
+  fromSubmission?: boolean;
+}) {
   return (
     <DashboardForm
       action="create-team"
       label="Create Team"
-      fields={{ claim: claim ?? "" }}
+      fields={fromSubmission ? { from: "submit" } : { claim: claim ?? "" }}
     >
       <label className="block font-medium">
         Team Name

@@ -1,3 +1,5 @@
+import { Link } from "@/components/shared/navigation/link";
+import { Button } from "@/components/ui/controls/button";
 import { Input } from "@/components/ui/controls/input";
 import { Textarea } from "@/components/ui/controls/textarea";
 import type { DashboardData } from "@/lib/db/dashboard";
@@ -17,6 +19,19 @@ export function EditProject({
 }:
   | { project: Project; groups?: never }
   | { project?: never; groups: DashboardData["groups"] }) {
+  if (!p && groups.length === 0)
+    return (
+      <div className="space-y-4">
+        <p>
+          Create a team to submit your project. If you’re working solo, you can
+          use your own name and invite teammates later.
+        </p>
+        <Button asChild size="lg" className="min-h-10 sm:min-h-9">
+          <Link href="/dashboard?new=1&from=submit">Create Team</Link>
+        </Button>
+      </div>
+    );
+
   const optional = !p && (
     <span className="text-xs font-normal text-muted-foreground">
       (Optional)
@@ -30,10 +45,32 @@ export function EditProject({
       label={p ? "Save Changes" : "Submit Project"}
     >
       {!p && (
-        <p className="text-muted-foreground">
-          Submit a UW student project for directory review. Include only public
-          links and credits you have permission to share.
-        </p>
+        <>
+          <label className="block font-medium">
+            Team
+            <select
+              name="team"
+              className={field}
+              required
+              defaultValue={groups.length === 1 ? groups[0].id : ""}
+            >
+              {groups.length > 1 && (
+                <option value="" disabled>
+                  Choose A Team
+                </option>
+              )}
+              {groups.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="text-muted-foreground">
+            Everyone on this team can edit the listing after approval. Include
+            only public links and credits you have permission to share.
+          </p>
+        </>
       )}
       <label className="block font-medium">
         Project Name
@@ -147,23 +184,6 @@ export function EditProject({
       ) : (
         <section className="space-y-4 border-t pt-5">
           <h2>For Directory Review</h2>
-          {groups.length > 0 && (
-            <label className="block font-medium">
-              Submitting For {optional}
-              <select name="team" className={field}>
-                <option value="">Just Me</option>
-                {groups.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          <p className="text-muted-foreground">
-            After approval, your selected team can edit the listing. Solo
-            submissions get a new team named after the project.
-          </p>
           <label className="block font-medium">
             UW Connection
             <Textarea

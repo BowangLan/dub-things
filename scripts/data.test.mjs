@@ -808,7 +808,7 @@ test("dashboard actions require a verified Clerk identity and ignore submitted u
   }
 });
 
-test("submissions stay private until review, then belong to the submitting user or team", async () => {
+test("submissions require team membership and stay private until review", async () => {
   const { updateDashboard, dashboardData } =
     await import("../lib/db/dashboard");
   const { manage, adminData } = await import("../lib/db/admin");
@@ -836,6 +836,16 @@ test("submissions stay private until review, then belong to the submitting user 
     updateDashboard(user, formData({ ...input, ...fields }));
   primary = null;
   assert.match(await submit(formData(input)), /verified email/);
+  await assert.rejects(send(owner), /belong/);
+  const destination = await updateDashboard(
+    owner,
+    formData({ action: "create-team", name: "Map Team", from: "submit" }),
+  );
+  assert.equal(destination, "/dashboard?submit=1");
+  const team = (await dashboardData(owner)).groups[0].id;
+  input.team = team;
+  await assert.rejects(send(owner, { team: "" }), /belong/);
+  await assert.rejects(send(outsider), /belong/);
   await assert.rejects(send(owner, { repos: "" }));
   await assert.rejects(send(owner, { url: "javascript:alert(1)" }));
   await assert.rejects(send(owner, { uw_connection: "" }));
@@ -843,6 +853,7 @@ test("submissions stay private until review, then belong to the submitting user 
   await send(owner);
   await assert.rejects(send(owner), /pending/);
   const [pending] = (await adminData()).submissions;
+  assert.equal(pending.team_id, team);
   assert.equal(pending.email, owner.email);
   assert.equal(pending.submitted_by, owner.id);
   assert.equal((await dashboardData(outsider)).submissions.length, 0);
@@ -872,11 +883,9 @@ test("submissions stay private until review, then belong to the submitting user 
   const dashboard = await dashboardData(owner);
   assert.equal(dashboard.submissions.length, 0);
   assert.equal(dashboard.listings[0].id, project.id);
-  const team = dashboard.groups[0].id;
+  assert.deepEqual((await adminData(project.id)).assigned, [team]);
   assert.ok(dashboard.groups[0].owner);
-  await assert.rejects(send(outsider, { team }), /belong/);
   await send(owner, {
-    team,
     name: "Second Project",
     url: "https://example.org",
     repos: "",

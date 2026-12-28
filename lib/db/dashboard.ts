@@ -3,6 +3,7 @@ import { alias } from "drizzle-orm/sqlite-core";
 import { z } from "zod";
 import { projectCampuses } from "../project-campuses";
 import { projectCategories } from "../project-categories";
+import { submitProjectUrl } from "../site";
 import { linkRepositories, repositoryLinks } from "./project-links";
 import { orm } from "./client";
 import { check, edit, url } from "./edit";
@@ -186,6 +187,7 @@ export function updateDashboard(user: Identity, form: FormData) {
       const id = crypto.randomUUID();
       run("INSERT INTO teams(id,name) VALUES (?,?)", id, name);
       join(id, true);
+      if (get("from") === "submit") return submitProjectUrl;
       return get("claim")
         ? home + "?claim=" + encodeURIComponent(get("claim"))
         : home + "?team=" + id;
@@ -285,15 +287,15 @@ export function updateDashboard(user: Identity, form: FormData) {
           connection && connection.length <= 2000,
           "Describe how your project is connected to UW in up to 2,000 characters.",
         );
-        if (team)
-          check(
-            await read(
+        check(
+          team &&
+            (await read(
               "SELECT 1 FROM team_members WHERE team_id=? AND user_id=?",
               team,
               user.id,
-            ),
-            "Choose a team you belong to.",
-          );
+            )),
+          "Choose a team you belong to.",
+        );
         check(
           !(await read(
             "SELECT 1 FROM project_submissions WHERE submitted_by=? AND name=? COLLATE NOCASE AND NOT declined",
@@ -308,7 +310,7 @@ export function updateDashboard(user: Identity, form: FormData) {
           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
           crypto.randomUUID(),
           user.id,
-          team || null,
+          team,
           user.email,
           name,
           get("description"),

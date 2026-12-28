@@ -20,6 +20,7 @@ export const metadata = {
 type Params = {
   team?: string;
   new?: string;
+  from?: string;
   claim?: string;
   edit?: string;
   saved?: string;
@@ -90,7 +91,7 @@ export default async function Page({
     content = <Claim project={project ?? notFound()} data={data} />;
   } else if (params.new) {
     title = "Create Team";
-    content = <NewTeam />;
+    content = <NewTeam fromSubmission={params.from === "submit"} />;
   }
   return (
     <main
