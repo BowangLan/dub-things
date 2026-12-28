@@ -16,25 +16,72 @@ import {
 export const projects = sqliteTable(
   "projects",
   {
+    /** Unique key used in project URLs and related tables, e.g. "course-map". */
     id: text().primaryKey(),
+    /** Public project title, e.g. "Course Map". */
     name: text().notNull(),
+    /** Directory topic that describes the project's purpose, e.g. "Degree planning". */
     category: text({ enum: projectCategories }).notNull(),
+    /** UW campus of origin, e.g. "Bothell", or null if unknown. */
     campus: text({ enum: projectCampuses }),
+    /** Free-form platform or type of software, e.g. "Web" or "Chatbot". */
     format: text().notNull(),
+    /** Public summary of what the project does, e.g. "Explore course prerequisites." */
     description: text().notNull(),
+    /**
+     * Public attribution, e.g. "Alex and the UW Coding Club". Builder profiles link
+     * separately through project_people.
+     */
     credits: text().notNull(),
+    /** Primary project link, e.g. "https://example.org/course-map", or null if unavailable. */
     url: text(),
+    /**
+     * Date displayed and used for newest-first sorting, e.g. "2026-07" if only the month
+     * is known.
+     */
     date_shown: text().notNull(),
+    /** Event that date_shown refers to, e.g. "Repo created", "Reddit post", or "Listed". */
     date_basis: text().notNull(),
+    /**
+     * "Main" for the core collection or "Extra" for related work, earlier projects, or
+     * uncertain dates.
+     */
     scope: text().notNull(),
+    /** Broad source or reason for inclusion, e.g. "Repository" or "Earlier work". */
     evidence_group: text().notNull(),
+    /**
+     * Kind of evidence available, e.g. "Counts" for user totals or "Source only" for code
+     * alone.
+     */
     evidence_type: text().notNull(),
+    /** Snapshot of adoption or engagement, e.g. "The Chrome store showed 210 users." */
     traction: text().notNull(),
+    /**
+     * Confidence recorded for the research assessment, e.g. "High". New approvals start
+     * with an empty string.
+     */
     confidence: text().notNull(),
+    /** Research score out of 10, e.g. 7. New approvals also use 0 for unassessed projects. */
     score: integer().notNull(),
+    /**
+     * Position in the original collection, e.g. 0 for the first entry. New approvals
+     * append to the end. Null excludes the project from public listings.
+     */
     source_order: integer(),
+    /**
+     * Whether the listing was taken down. For example, true hides it while preserving the
+     * row.
+     */
     revoked: integer({ mode: "boolean" }).notNull().default(false),
+    /**
+     * Argon2id hash of an unclaimed project's takedown code, e.g. "$argon2id$…", or null
+     * when no code is active.
+     */
     revoke_code_hash: text(),
+    /**
+     * UTC time of the last edit to core listing details, e.g. "2026-07-01T15:30:00Z".
+     * Null until the trigger records a change.
+     */
     updated_at: text(),
   },
   (t) => [
