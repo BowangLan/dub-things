@@ -1,12 +1,11 @@
 import { Connections } from "@/components/shared/details/connections";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight, FolderOpen, MapPin, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, FolderOpen, Users } from "lucide-react";
 import { listBuilders, getBuilder } from "@/lib/services/projects";
 import { ProjectMark } from "@/components/projects/cards/project-mark";
-import { ProjectPlatform } from "@/components/projects/project-platform";
+import { ProjectMetadata } from "@/components/projects/project-metadata";
 import { ProjectActions } from "@/components/projects/project-actions";
-import { CategoryTag } from "@/components/projects/categories/category-tag";
 import { Builders } from "@/components/builders/directory/builders";
 import { BuilderInitials } from "@/components/builders/builder-initials";
 import { BuilderRow } from "@/components/builders/links/builder-row";
@@ -49,27 +48,27 @@ export default async function Page({ searchParams }: Props) {
     profiles.size > 0;
 
   return (
-    <div className="mx-auto min-h-[80vh] w-[91%] max-w-[1080px] pt-8 pb-16 sm:pt-12">
+    <div className="mx-auto min-h-[80vh] w-[91%] max-w-[1080px] pt-2 pb-10 sm:pt-12 sm:pb-16">
       <Link
         href="/builders"
-        className="mb-7 inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
+        className="mb-3 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary hover:underline sm:mb-7 sm:min-h-0"
       >
         <ArrowLeft size={16} /> All Builders
       </Link>
       <div
         className={cn(
-          "grid items-start gap-y-8 lg:gap-x-16",
+          "grid items-start gap-y-6 sm:gap-y-8 lg:gap-x-16",
           hasPanel && "lg:grid-cols-[minmax(0,1fr)_20rem]",
         )}
       >
         <div className="min-w-0">
-          <div className="mb-8 flex items-center gap-4 sm:gap-5">
+          <div className="mb-5 flex items-center gap-3 sm:mb-8 sm:gap-5">
             <BuilderInitials name={builder.name} large />
             <div className="min-w-0">
-              <h1 className="text-balance text-[clamp(1.75rem,3.25vw,2.625rem)]">
+              <h1 className="text-2xl/7 text-balance sm:text-[clamp(1.75rem,3.25vw,2.625rem)] sm:leading-[1.12]">
                 {builder.name}
               </h1>
-              <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+              <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[0.8125rem] text-muted-foreground sm:mt-2 sm:gap-x-4 sm:text-sm">
                 <span className="flex items-center gap-1.5">
                   <FolderOpen size={15} />
                   {projects.length}{" "}
@@ -88,11 +87,11 @@ export default async function Page({ searchParams }: Props) {
             </div>
           </div>
           {projects.map((p) => (
-            <article key={p.id} className="border-t py-7 last:pb-0">
+            <article key={p.id} className="border-t py-5 last:pb-0 sm:py-7">
               <h2>
                 <Link
                   href={"/projects/" + p.id}
-                  className="flex items-center gap-3 text-xl font-semibold hover:text-primary sm:text-2xl"
+                  className="flex items-center gap-2.5 text-lg/6 font-semibold hover:text-primary sm:gap-3 sm:text-2xl"
                 >
                   <ProjectMark p={p} />
                   {p.name}
@@ -102,17 +101,8 @@ export default async function Page({ searchParams }: Props) {
                   />
                 </Link>
               </h2>
-              <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
-                <CategoryTag category={p.category} />
-                {p.campus && (
-                  <span className="flex items-center gap-1.5">
-                    <MapPin size={14} />
-                    {p.campus}
-                  </span>
-                )}
-                <ProjectPlatform format={p.format} />
-              </div>
-              <p className="mt-4 max-w-prose leading-7 text-pretty wrap-anywhere text-foreground/85">
+              <ProjectMetadata project={p} className="mt-3 sm:mt-4" />
+              <p className="mt-2.5 max-w-prose text-sm/5.5 text-pretty wrap-anywhere text-foreground/85 sm:mt-4 sm:text-base/7">
                 {p.description}
               </p>
               <ProjectActions p={p} />
@@ -120,7 +110,7 @@ export default async function Page({ searchParams }: Props) {
           ))}
         </div>
         {hasPanel && (
-          <div className="frosted-glass min-w-0 divide-y border px-6 [&>section]:py-5">
+          <div className="frosted-glass min-w-0 divide-y border px-4 sm:px-6 [&>section]:py-4 sm:[&>section]:py-5">
             <Connections title="Clubs" items={builder.clubs} />
             <Connections title="Events" items={builder.events} />
             {collaborators.size > 0 && (

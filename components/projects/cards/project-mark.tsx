@@ -131,7 +131,7 @@ export function ProjectMark({
     <div
       className={
         large
-          ? "grid size-14 place-items-center sm:row-span-2 sm:size-20 [&_svg]:size-12 sm:[&_svg]:size-16"
+          ? "grid size-12 place-items-center sm:row-span-2 sm:size-20 [&_svg]:size-10 sm:[&_svg]:size-16"
           : "grid size-10 shrink-0 place-items-center"
       }
       style={{

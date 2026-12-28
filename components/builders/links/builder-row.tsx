@@ -6,7 +6,7 @@ export function BuilderRow({ id, name }: { id: string; name: string }) {
   return (
     <Link
       href={"/builders?person=" + encodeURIComponent(id)}
-      className="mt-4 flex items-center gap-3 text-sm font-medium wrap-anywhere hover:text-primary"
+      className="mt-1 flex min-h-11 items-center gap-3 text-sm font-medium wrap-anywhere hover:text-primary sm:mt-4 sm:min-h-0"
     >
       <BuilderInitials name={name} />
       {name}

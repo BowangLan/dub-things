@@ -20,7 +20,7 @@ export function BuilderInitials({
       aria-hidden
       className={cn(
         "grid shrink-0 place-items-center bg-accent font-semibold text-accent-foreground",
-        large ? "size-14 text-xl sm:size-20 sm:text-3xl" : "size-9 text-xs",
+        large ? "size-12 text-lg sm:size-20 sm:text-3xl" : "size-9 text-xs",
       )}
     >
       {initials}

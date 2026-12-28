@@ -1,6 +1,6 @@
 import { Connections } from "@/components/shared/details/connections";
 import { ProjectActions } from "@/components/projects/project-actions";
-import { ProjectPlatform } from "@/components/projects/project-platform";
+import { ProjectMetadata } from "@/components/projects/project-metadata";
 import { ProjectBuilders } from "./project-builders";
 import { ResourceLinks } from "@/components/shared/details/resource-links";
 import { cn, displayLabel } from "@/lib/utils";
@@ -9,10 +9,9 @@ import { revalidatePath } from "next/cache";
 import { revokeProject } from "@/lib/db/revoke";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, CalendarDays, MapPin } from "lucide-react";
+import { ArrowLeft, CalendarDays } from "lucide-react";
 import { getProject } from "@/lib/services/projects";
 import { ProjectMark } from "@/components/projects/cards/project-mark";
-import { CategoryTag } from "@/components/projects/categories/category-tag";
 import { Input } from "@/components/ui/controls/input";
 import { Button } from "@/components/ui/controls/button";
 
@@ -59,47 +58,41 @@ export default async function ProjectPage(props: Props) {
   const unavailable = p.links.some((link) => link.kind === "unavailable");
 
   return (
-    <article className="mx-auto min-h-[80vh] w-[91%] max-w-[1080px] pt-8 pb-16 sm:pt-12">
+    <article className="mx-auto min-h-[80vh] w-[91%] max-w-[1080px] pt-2 pb-10 sm:pt-12 sm:pb-16">
       <Link
         href="/"
-        className="mb-7 inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
+        className="mb-3 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary hover:underline sm:mb-7 sm:min-h-0"
       >
         <ArrowLeft size={16} /> All Projects
       </Link>
       <div
         className={cn(
-          "grid items-start gap-y-8 lg:gap-x-16",
+          "grid items-start gap-y-6 sm:gap-y-8 lg:gap-x-16",
           hasBuilders &&
             "lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr]",
         )}
       >
         <div className="min-w-0">
-          <div className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-3 sm:gap-x-5 sm:gap-y-2">
+          <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-3 sm:gap-x-5 sm:gap-y-2">
             <ProjectMark p={p} large />
-            <h1 className="text-balance text-[clamp(1.75rem,3.25vw,2.625rem)]">
+            <h1 className="text-2xl/7 text-balance sm:text-[clamp(1.75rem,3.25vw,2.625rem)] sm:leading-[1.12]">
               {p.name}
             </h1>
-            <div className="col-span-full flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground sm:col-span-1">
-              <CategoryTag category={p.category} />
-              {p.campus && (
-                <span className="flex items-center gap-1.5">
-                  <MapPin size={14} />
-                  {p.campus}
-                </span>
-              )}
-              <ProjectPlatform format={p.format} />
-            </div>
+            <ProjectMetadata
+              project={p}
+              className="col-span-full sm:col-span-1"
+            />
           </div>
-          <p className="mt-6 max-w-prose text-lg leading-relaxed text-pretty wrap-anywhere text-foreground/85">
+          <p className="mt-4 max-w-prose text-[0.9375rem]/5.75 text-pretty wrap-anywhere text-foreground/85 sm:mt-6 sm:text-lg/relaxed">
             {p.description}
           </p>
           <ProjectActions p={p} />
         </div>
         {hasBuilders && <ProjectBuilders project={p} profiles={profiles} />}
-        <div className="min-w-0 space-y-7 border-t pt-7 lg:col-start-1">
+        <div className="min-w-0 space-y-5 border-t pt-5 text-sm/5.5 sm:space-y-7 sm:pt-7 sm:text-base lg:col-start-1">
           <section>
             {(p.traction || unavailable) && (
-              <h2 className="mb-3">Project Notes</h2>
+              <h2 className="mb-2 sm:mb-3">Project Notes</h2>
             )}
             <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
               <CalendarDays size={15} />
@@ -109,7 +102,7 @@ export default async function ProjectPage(props: Props) {
               )}
             </div>
             {p.traction && (
-              <p className="mt-3 max-w-prose leading-7 wrap-anywhere text-foreground/80">
+              <p className="mt-2 max-w-prose wrap-anywhere text-foreground/80 sm:mt-3 sm:leading-7">
                 {p.traction}
               </p>
             )}

@@ -7,9 +7,12 @@ import type { Project } from "@/lib/services/projects";
 
 export function ProjectActions({ p }: { p: Project }) {
   return (
-    <div className="mt-6 flex flex-wrap items-center gap-3 empty:hidden">
+    <div className="mt-4 flex flex-wrap items-center gap-2 empty:hidden sm:mt-6 sm:gap-3">
       {p.url && (
-        <Button className="h-10 gap-2 px-4 text-sm" asChild>
+        <Button
+          className="min-h-11 h-auto gap-2 px-3 text-sm sm:min-h-10 sm:px-4"
+          asChild
+        >
           <ExternalLink href={p.url}>
             Visit Project <ArrowUpRight />
           </ExternalLink>
@@ -25,7 +28,7 @@ export function ProjectActions({ p }: { p: Project }) {
           )}
         >
           <Button
-            className="min-h-10 h-auto max-w-full shrink gap-2 px-4 text-sm whitespace-normal wrap-anywhere"
+            className="min-h-11 h-auto max-w-full shrink gap-2 px-3 text-sm whitespace-normal wrap-anywhere sm:min-h-10 sm:px-4"
             variant={p.url ? "outline" : "default"}
             asChild
           >
@@ -34,7 +37,7 @@ export function ProjectActions({ p }: { p: Project }) {
               <ArrowUpRight />
             </ExternalLink>
           </Button>
-          <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground empty:hidden [&>span]:flex [&>span]:items-center [&>span]:gap-1.5">
+          <div className="flex flex-wrap items-center gap-3 text-[0.8125rem] text-muted-foreground empty:hidden sm:text-sm [&>span]:flex [&>span]:items-center [&>span]:gap-1.5">
             {repo.stars != null && (
               <span>
                 <Star size={15} />
