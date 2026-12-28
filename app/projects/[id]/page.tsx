@@ -1,3 +1,4 @@
+import { ExternalLink } from "@/components/external-link";
 import { displayLabel } from "@/lib/utils";
 import { connection } from "next/server";
 import { revalidatePath } from "next/cache";
@@ -56,19 +57,19 @@ export default async function ProjectPage(props: Props) {
       <div className="mt-6 flex flex-wrap gap-3">
         {p.url && (
           <Button asChild>
-            <a href={p.url}>
+            <ExternalLink href={p.url}>
               Visit Project <ArrowUpRight />
-            </a>
+            </ExternalLink>
           </Button>
         )}
         {p.repos.map((r) => (
           <Button variant="outline" key={r.id} asChild>
-            <a href={r.url}>
+            <ExternalLink href={r.url}>
               <Github />
               GitHub <Star />
               {r.stars} <GitFork />
               {r.forks} {r.license}
-            </a>
+            </ExternalLink>
           </Button>
         ))}
       </div>
@@ -109,9 +110,9 @@ export default async function ProjectPage(props: Props) {
               <ul className="space-y-2 text-sm">
                 {links.map((l) => (
                   <li key={l.url}>
-                    <a className="break-all" href={l.url}>
+                    <ExternalLink className="break-all" href={l.url}>
                       {decodeURI(l.url.slice(8))} ↗
-                    </a>
+                    </ExternalLink>
                   </li>
                 ))}
               </ul>

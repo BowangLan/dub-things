@@ -1,4 +1,22 @@
 import { test, expect } from "@playwright/test";
+
+test("external links open in a new tab and keep the project page open", async ({
+  page,
+  context,
+}) => {
+  await context.route("https://example.org/1", (route) =>
+    route.fulfill({ body: "Sample project" }),
+  );
+  await page.goto("/");
+  await page.getByRole("link", { name: "Sample 01", exact: true }).click();
+  await expect(page).toHaveURL(/\/projects\/sample-1$/);
+
+  const popup = page.waitForEvent("popup");
+  await page.getByRole("link", { name: "Visit Project" }).click();
+  await expect(await popup).toHaveURL("https://example.org/1");
+  await expect(page).toHaveURL(/\/projects\/sample-1$/);
+});
+
 test("search, inspect credits, navigate back and clear", async ({ page }) => {
   await page.goto("/");
   const search = page.getByRole("textbox", { name: "Search Projects" });

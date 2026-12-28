@@ -1,3 +1,4 @@
+import { ExternalLink } from "@/components/external-link";
 import { ClerkProvider } from "@clerk/nextjs";
 import { Suspense } from "react";
 import { PageEntrance } from "@/components/page-entrance";
@@ -49,9 +50,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 dub-things · An independent University of Washington project
                 directory
               </span>
-              <a href={source} className="hover:underline">
+              <ExternalLink href={source} className="hover:underline">
                 View On GitHub ↗
-              </a>
+              </ExternalLink>
             </footer>
           </ThemeProvider>
         </body>

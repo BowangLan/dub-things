@@ -1,3 +1,4 @@
+import { ExternalLink } from "@/components/external-link";
 import { connection } from "next/server";
 import { source } from "@/lib/site";
 import { projectCounts } from "@/lib/services/projects";
@@ -32,7 +33,9 @@ export default async function Page() {
         change or request removal, please share only public information.
       </p>
       <p>
-        <a href={source + "/issues/new"}>Open An Issue On GitHub</a>
+        <ExternalLink href={source + "/issues/new"}>
+          Open An Issue On GitHub
+        </ExternalLink>
       </p>
     </div>
   );

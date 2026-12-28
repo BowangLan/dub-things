@@ -1,4 +1,5 @@
 "use client";
+import { ExternalLink } from "@/components/external-link";
 import { SignInButton, UserButton, useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import Image from "next/image";
@@ -43,13 +44,13 @@ export function Header({ source }: { source: string }) {
           })}
         </nav>
         <div className="ml-auto flex items-center gap-2">
-          <a
+          <ExternalLink
             href={source}
             aria-label="GitHub Repository"
             className="hidden min-[900px]:grid size-8 place-items-center text-muted-foreground hover:text-foreground"
           >
             <Github size={18} />
-          </a>
+          </ExternalLink>
           <Button
             variant="ghost"
             size="icon"
@@ -65,13 +66,13 @@ export function Header({ source }: { source: string }) {
             </span>
           </Button>
           <Button asChild>
-            <a
+            <ExternalLink
               aria-label="Submit Project"
               href={source + "/issues/new?template=project.yml"}
             >
               <Plus strokeWidth={2.5} />
               <span className="max-[540px]:sr-only">Submit Project</span>
-            </a>
+            </ExternalLink>
           </Button>
           {isSignedIn ? (
             <UserButton />

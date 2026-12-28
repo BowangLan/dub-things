@@ -1,3 +1,4 @@
+import { ExternalLink } from "@/components/external-link";
 import { displayLabel } from "@/lib/utils";
 import { Card as Panel, CardContent, CardFooter } from "./ui/card";
 import Link from "next/link";
@@ -40,13 +41,13 @@ export function Card({ p }: { p: Summary }) {
           {displayLabel(p.format)}
         </span>
         {p.repo && (
-          <a
+          <ExternalLink
             className="relative z-10 text-muted-foreground hover:text-primary"
             aria-label={p.name + " On GitHub"}
             href={p.repo}
           >
             <Github />
-          </a>
+          </ExternalLink>
         )}
       </CardFooter>
     </Panel>
