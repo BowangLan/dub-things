@@ -50,7 +50,9 @@ test("a verified user can claim, review and edit a listing with the test admin a
     .locator('input[autocomplete="one-time-code"]')
     .first()
     .pressSequentially("424242");
-  await expect(page.locator(".cl-userButtonTrigger")).toBeVisible({
+  await expect(
+    page.getByRole("button", { name: "Open Account Menu" }),
+  ).toBeVisible({
     timeout: 20000,
   });
   await page.getByLabel("Team Name").fill("Sample Owners");
@@ -61,8 +63,8 @@ test("a verified user can claim, review and edit a listing with the test admin a
   await page.goto("/admin?tab=claims");
   await page.getByRole("button", { name: "Approve Claim" }).click();
   await check(page.getByText("No claims to review.")).toBeVisible();
-  await page.locator(".cl-userButtonTrigger").click();
-  await page.getByText("My Dashboard", { exact: true }).click();
+  await page.getByRole("button", { name: "Open Account Menu" }).click();
+  await page.getByRole("menuitem", { name: "My Dashboard" }).click();
   await page.getByRole("link", { name: /Sample Owners/ }).click();
   await page.getByLabel("Email Address").fill("teammate@example.org");
   await page.getByRole("button", { name: "Invite Member" }).click();

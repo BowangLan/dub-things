@@ -1,6 +1,6 @@
 "use client";
 
-import { SignInButton, UserButton, useAuth, useClerk } from "@clerk/nextjs";
+import { SignInButton, useAuth, useClerk } from "@clerk/nextjs";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -19,6 +19,7 @@ import { DrawerClose } from "@/components/ui/drawer/drawer-close";
 import { Selection } from "@/components/shared/motion/selection";
 import { Github } from "@/components/shared/icons/github";
 import { MobileDrawer } from "@/components/shared/mobile-drawer";
+import { AccountMenu } from "./account-menu";
 import { ExternalLink } from "./external-link";
 import { submitProjectUrl } from "@/lib/site";
 import "./header.css";
@@ -117,15 +118,7 @@ export function Header({ source }: { source: string }) {
           {themeButton}
           {submitProject}
           {isSignedIn ? (
-            <UserButton>
-              <UserButton.MenuItems>
-                <UserButton.Link
-                  label="My Dashboard"
-                  href="/dashboard"
-                  labelIcon={<LayoutDashboard size={16} />}
-                />
-              </UserButton.MenuItems>
-            </UserButton>
+            <AccountMenu />
           ) : (
             <SignInButton mode="modal">
               <Button variant="outline" disabled={!isLoaded}>

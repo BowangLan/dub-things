@@ -32,7 +32,9 @@ test("admin generates a revoke code independently of project edits", async ({
     .locator('input[autocomplete="one-time-code"]')
     .first()
     .pressSequentially("424242");
-  await expect(page.locator(".cl-userButtonTrigger")).toBeVisible({
+  await expect(
+    page.getByRole("button", { name: "Open Account Menu" }),
+  ).toBeVisible({
     timeout: 15000,
   });
   await page.goto("/admin");
