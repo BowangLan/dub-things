@@ -63,9 +63,9 @@ export default async function Home() {
               <Link
                 key={href}
                 href={href}
-                className="group inline-flex items-baseline gap-1 text-xs font-medium text-prose hover:text-primary sm:gap-1.5 sm:text-sm"
+                className="group inline-flex flex-col items-start text-sm font-medium text-prose hover:text-primary sm:flex-row sm:items-baseline sm:gap-1.5 sm:text-base"
               >
-                <strong className="text-sm font-bold text-foreground group-hover:text-primary sm:text-base">
+                <strong className="text-xl font-bold text-foreground group-hover:text-primary sm:text-2xl">
                   {count}
                 </strong>
                 {label}
