@@ -1,12 +1,14 @@
 import "./animated-project-mark.css";
 import type { CSSProperties } from "react";
 import type { Summary } from "@/lib/services/projects";
+import { cn } from "@/lib/utils";
 import { projectPatterns } from "./project-patterns";
 import { categoryLoops, projectLoops } from "./sprite-loops";
 import {
   resolveSprite,
   spriteCells,
   spritePaths,
+  type MarkVariant,
   type SpriteCell,
 } from "./sprite";
 
@@ -20,8 +22,10 @@ function landingGroup(x: number, y: number) {
 
 export function AnimatedProjectMark({
   p,
+  variant = "default",
 }: {
   p: Pick<Summary, "id" | "category">;
+  variant?: MarkVariant;
 }) {
   const { rows, palette, background } = resolveSprite(p);
   const loop = projectPatterns.has(p.id)
@@ -59,30 +63,38 @@ export function AnimatedProjectMark({
       </g>
     ));
 
+  const bare = variant === "bare";
+  const art = (
+    <svg
+      className={cn(
+        "animated-sprite size-8 shrink-0 overflow-hidden sm:size-12",
+        bare && "sm:row-span-2",
+      )}
+      shapeRendering="crispEdges"
+      viewBox="0 0 16 16"
+      aria-hidden
+    >
+      {layer(still)}
+      <g
+        className="animated-sprite-strip"
+        style={
+          {
+            "--sprite-steps": steps.length,
+            "--sprite-step": `${loop?.stepMs ?? 0}ms`,
+          } as CSSProperties
+        }
+      >
+        {layer(moving)}
+      </g>
+    </svg>
+  );
+  if (bare) return art;
   return (
     <div
       className="grid size-12 place-items-center sm:row-span-2 sm:size-20"
       style={{ background }}
     >
-      <svg
-        className="animated-sprite size-8 overflow-hidden sm:size-12"
-        shapeRendering="crispEdges"
-        viewBox="0 0 16 16"
-        aria-hidden
-      >
-        {layer(still)}
-        <g
-          className="animated-sprite-strip"
-          style={
-            {
-              "--sprite-steps": steps.length,
-              "--sprite-step": `${loop?.stepMs ?? 0}ms`,
-            } as CSSProperties
-          }
-        >
-          {layer(moving)}
-        </g>
-      </svg>
+      {art}
     </div>
   );
 }

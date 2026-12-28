@@ -87,3 +87,15 @@ test("animated marks differ for every category", () => {
   );
   expect(new Set(marks).size).toBe(projectCategories.length);
 });
+
+test("the bare variant is only the art, without the tile", () => {
+  const p = { id: "sample", category: "Housing" } as const;
+  for (const Mark of [ProjectMark, AnimatedProjectMark]) {
+    const tile = renderToStaticMarkup(<Mark p={p} />);
+    const bare = renderToStaticMarkup(<Mark p={p} variant="bare" />);
+    expect(tile).toMatch(/^<div[^>]*background/);
+    expect(bare).toMatch(/^<svg.*<\/svg>$/);
+    expect(bare).not.toContain("background");
+    expect(bare.match(/<path/g)).toEqual(tile.match(/<path/g));
+  }
+});

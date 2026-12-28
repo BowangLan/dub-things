@@ -3,6 +3,9 @@ import type { Summary } from "@/lib/services/projects";
 import { categorySprites } from "./category-sprites";
 import { projectPatterns } from "./project-patterns";
 
+// "default" sits on a tile in the category's color. "bare" is only the art.
+export type MarkVariant = "default" | "bare";
+
 export type SpriteCell = [x: number, y: number, letter: string];
 
 export function resolveSprite({
