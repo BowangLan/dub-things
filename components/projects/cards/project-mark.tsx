@@ -1,21 +1,12 @@
 import { categoryStyles } from "@/components/projects/categories/categories";
-import type { ProjectCategory } from "@/lib/project-categories";
 import type { Summary } from "@/lib/services/projects";
-import { categorySprites, type Sprite } from "./category-sprites";
+import { categorySprites } from "./category-sprites";
 
-const projectCategoryMarks = new Map<string, ProjectCategory>([
-  ["cona-uw-floor-plans", "Housing"],
-  ["nobadprofessors", "Courses & registration"],
-  ["husky-degree-planner", "Degree planning"],
-]);
-
-const projectSprites = new Map<string, Sprite & { background: string }>([
+// Custom shapes only: colors always come from the project's category.
+const projectPatterns = new Map<string, string>([
   [
     "uw-course-lookup",
-    {
-      background: "#def7e8",
-      accent: "#53d69b",
-      pattern: `
+    `
 ................
 ................
 ....kkkkkk......
@@ -33,14 +24,10 @@ const projectSprites = new Map<string, Sprite & { background: string }>([
 ................
 ................
 `,
-    },
   ],
   [
     "uwmathfinder",
-    {
-      background: "#fff1c8",
-      accent: "#ffbb45",
-      pattern: `
+    `
 ................
 ...kkkkkkkkkk...
 ...krrrrrrrrk...
@@ -58,14 +45,10 @@ const projectSprites = new Map<string, Sprite & { background: string }>([
 ................
 ................
 `,
-    },
   ],
   [
     "can-i-swim-at-the-cut",
-    {
-      background: "#dcf4ff",
-      accent: "#36adff",
-      pattern: `
+    `
 ................
 ................
 ........kkkk....
@@ -83,7 +66,6 @@ const projectSprites = new Map<string, Sprite & { background: string }>([
 ................
 ................
 `,
-    },
   ],
 ]);
 
@@ -94,13 +76,8 @@ export function ProjectMark({
   p: Pick<Summary, "id" | "category">;
   large?: boolean;
 }) {
-  const category = projectCategoryMarks.get(p.id) ?? p.category;
-  const projectSprite = projectSprites.get(p.id);
-  const { accent, pattern } = projectSprite ?? categorySprites[category];
-  // Category marks share their tile colors with the matching CategoryTag.
-  const [, tint, background] = projectSprite
-    ? [null, accent, projectSprite.background]
-    : categoryStyles[category];
+  const { accent, pattern } = categorySprites[p.category];
+  const [, tint, background] = categoryStyles[p.category];
   const palette: Record<string, string> = {
     k: "light-dark(#2b2146, #100e1d)",
     w: "#fffef3",
@@ -118,7 +95,7 @@ export function ProjectMark({
     p: "#f0567a",
   };
   const paths: Record<string, string> = {};
-  pattern
+  (projectPatterns.get(p.id) ?? pattern)
     .trim()
     .split("\n")
     .forEach((row, y) =>
@@ -131,7 +108,7 @@ export function ProjectMark({
     <div
       className={
         large
-          ? "grid size-12 place-items-center sm:row-span-2 sm:size-20 [&_svg]:size-10 sm:[&_svg]:size-16"
+          ? "grid size-12 place-items-center sm:row-span-2 sm:size-20 [&_svg]:size-8 sm:[&_svg]:size-12"
           : "grid size-10 shrink-0 place-items-center"
       }
       style={{
@@ -139,8 +116,8 @@ export function ProjectMark({
       }}
     >
       <svg
-        width="32"
-        height="32"
+        width="24"
+        height="24"
         shapeRendering="crispEdges"
         viewBox="0 0 16 16"
         aria-hidden

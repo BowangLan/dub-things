@@ -1,29 +1,30 @@
 import type { ProjectCategory } from "@/lib/project-categories";
 
-export type Sprite = { accent: `#${string}`; pattern: string };
+type Sprite = { accent: `#${string}`; pattern: string };
 
 // Every sprite is a 16x16 grid with one letter per square and "." for
 // transparent. Letters are resolved to colors by the palette in ProjectMark.
+// Accents share the hue of the category's color in categoryStyles.
 export const categorySprites: Record<ProjectCategory, Sprite> = {
   "Campus life": {
-    accent: "#f579ac",
+    accent: "#35b384",
     pattern: `
-....kkkkk.......
-...khhhhhkkkk...
-..khwwhhhrhhrkk.
-.kkhwhhhrrhhhrrk
-khhhhhhrrrhhrrrk
-khwwhhrrdrrrrrdk
-khwhhrrddrrrrddk
-khhrrrrrrrrddddk
-.kkrrddrrrdddkk.
-...kkoddddmkk...
-.....kokkmk.....
-.r....kommk.....
-......kommk..r..
-......kommk.....
-.....koommmk....
-.....kkkkkkk....
+.......kk.......
+......khrk......
+.....khhrrk.....
+....khhrrrdk....
+...khhrrrrddk...
+...kkkhrrdkkk...
+....khhrrrdk....
+...khhrrrrddk...
+..khhrrrrrrddk..
+..kkkhhrrrdkkk..
+...khhrrrrddk...
+..khhrrrrrrddk..
+.khhrrrrrrrdddk.
+.kkkkkkkkkkkkkk.
+......kmmk......
+......kkkk......
 `,
   },
   "Campus services": {
@@ -48,7 +49,7 @@ kkkkkkkkkkkkkkkk
 `,
   },
   "Careers & research": {
-    accent: "#c9713a",
+    accent: "#d6952f",
     pattern: `
 ................
 .....kkkkkk.....
@@ -78,13 +79,13 @@ krdddddddddddddk
 .krrrrrrrrrrddk.
 .kkkkkkkkkkkkkk.
 .kwwwwwwwwwwwkk.
-.kwrrrwyyywwkggk
-.kwrrrwyyywkggek
-.kwwwwwkwwkggek.
-.kwpppkgkkggekk.
-.kwpppkggggeksk.
-.kwwwwwkggekwsk.
-.ksssssskeksssk.
+.kwhhhwhhhwwkhhk
+.kwhhhwhhhwkhrdk
+.kwwwwwkwwkhrdk.
+.kwhhhkhkkhrdkk.
+.kwhhhkrrhrdksk.
+.kwwwwwkrrdkwsk.
+.ksssssskdksssk.
 .kkkkkkkkkkkkkk.
 ................
 `,
@@ -111,23 +112,23 @@ khhhhhhyyyrrrrrk
 `,
   },
   "Food & dining": {
-    accent: "#f2913d",
+    accent: "#e5484d",
     pattern: `
 ................
+.....r..r..r....
+....r..r..r.....
+.....r..r..r....
+....r..r..r.....
 ....kkkkkkkk....
-..kkhhhhhhhrkk..
-.khhwhhhwhhhrrk.
-.khhhhwhhhwhrrk.
-khhwhhhhwhhrrrrk
-krrrrrrrrrrrrddk
-kggggggggggggggk
-keggeegggeeggeek
-kppppppppppppppk
-kyyyyyyyyyyyyyok
-kmyyymmmmyymmmmk
-kmmymmmmmmmmmmmk
-.khhrrrrrrrrddk.
-..kkkkkkkkkkkk..
+..kkyywwyyrrkk..
+.kyyywoowyrrggk.
+kkkkkkkkkkkkkkkk
+khhrrrrrrrrrrrdk
+khwwrrwwrrwwrrdk
+.khrrrrrrrrrrdk.
+..krrrrrrrrddk..
+...kkddddddkk...
+....kkkkkkkk....
 ................
 `,
   },
@@ -156,16 +157,16 @@ kkkkkkkkkkkkkkkk
     accent: "#1fb5a6",
     pattern: `
 ..kkkkkkkkkkkk..
-.khhhhhhhhhhhrk.
+.krrrrrrrrrrrrk.
 .khkyyyyyyyykdk.
 .krrrrrrrrrrddk.
 .kkkkkkkkkkkkkk.
-kkwwwccwwccccckk
-kkwwccwwcccccckk
-kkwccwwccccccckk
-.kccwwcccccccck.
+kkwwwhhwwhhhhhkk
+kkwwhhwwhhhhhhkk
+kkwhhwwhhhhhhhkk
+.khhwwhhhhhhhhk.
 .kkkkkkkkkkkkkk.
-.khhhhhhhhhhhrk.
+.krrrrrrrrrrrrk.
 .kwyrkkkkkkrwyk.
 .kyyddddddddyyk.
 .kkkkkkkkkkkkkk.
@@ -183,14 +184,14 @@ khhwwrrwwrrwwrrk
 krrwwrrwwrrwwrrk
 kddssddssddssddk
 kddkkddkkddkkddk
-.kkbbkkbbkkbbkk.
-.kwbbbbbbbbbbsk.
-.kwbppbyybggbsk.
-.kwpppyyyygggsk.
+.kkddkkddkkddkk.
+.kwddddddddddsk.
+.kwdhhdyydhhdsk.
+.kwhhhyyyyhhhsk.
 kkkkkkkkkkkkkkkk
-kooooooooooooook
-kmmmmmmmmmmmmmmk
-kmmmmmmmmmmmmmmk
+khhhhhhhhhhhhhrk
+krrrrrrrrrrrrrdk
+krdddddddddddddk
 .kkkkkkkkkkkkkk.
 `,
   },
@@ -220,15 +221,15 @@ kk...krrwwwwwrdk
     pattern: `
 ................
 ..kkkkk..kkkkk..
-kkwwwwwkkwwppwkk
-khwwwwwsswwppwdk
-khwooowsswwppwdk
-khwwwwwsswwppwdk
-khwooowsswwppwdk
+kkwwwwwkkwwrrwkk
+khwwwwwsswwrrwdk
+khwrrrwsswwrrwdk
+khwwwwwsswwrrwdk
+khwrrrwsswwrrwdk
 khwwwwwsswwwwwdk
-khwooowsswooowdk
+khwrrrwsswrrrwdk
 khwwwwwsswwwwwdk
-khwooowsswooowdk
+khwrrrwsswrrrwdk
 khwwwwwsswwwwwdk
 khssssskksssssdk
 krkkkkkrrkkkkkdk
