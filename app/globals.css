@@ -12,6 +12,9 @@
 
 :root {
   color-scheme: light;
+  --nav-height: 4rem;
+  --sky-height: 148px;
+  scroll-padding-top: var(--nav-height);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --background: #fafafa;
   --foreground: #18181b;
@@ -268,11 +271,29 @@ kbd {
   }
 }
 
-/* Keep the controls on the shaded edges of the panorama. */
+body > header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background-color: var(--background);
+}
+/* Let the space reserved for the skyline scroll away beneath the navbar. */
 body:has(.public-backdrop) > header {
-  height: 148px;
+  margin-bottom: calc(var(--sky-height) - var(--nav-height));
   border: 0;
-  background: transparent;
+}
+@keyframes cover-scrolling-content {
+  from {
+    background-color: transparent;
+  }
+}
+@supports (animation-timeline: scroll()) {
+  body:has(.public-backdrop) > header,
+  .toolbar {
+    animation: cover-scrolling-content linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0px calc(var(--sky-height) - var(--nav-height));
+  }
 }
 body:has(.public-backdrop) > header nav a:not([aria-current]),
 body:has(.public-backdrop) > header .ml-auto > a:not([data-slot]),
@@ -538,8 +559,9 @@ body:has(.public-backdrop) > header .ml-auto > a:not([data-slot]),
   }
 }
 @media (max-width: 740px) {
-  body:has(.public-backdrop) > header {
-    height: 158px;
+  :root {
+    --nav-height: calc(12px + 2rem + 4px + 42px);
+    --sky-height: 158px;
   }
   .seattle-sky {
     --center: 71%;
@@ -589,6 +611,18 @@ body:has(.public-backdrop) > header .ml-auto > a:not([data-slot]),
     opacity: 0.16;
   }
 }
+.catalog aside,
+.toolbar {
+  position: sticky;
+  top: var(--nav-height);
+  padding-top: 12px;
+  margin-top: -12px;
+}
+.catalog aside {
+  align-self: start;
+  max-height: calc(100dvh - var(--nav-height));
+  overflow-y: auto;
+}
 aside h2 {
   font-size: 13px;
   letter-spacing: -0.015em;
@@ -625,10 +659,13 @@ aside button[aria-pressed="true"] span {
   color: inherit;
 }
 .toolbar {
+  z-index: 20;
+  background-color: var(--background);
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 16px;
+  padding-bottom: 12px;
+  margin-bottom: 4px;
 }
 .toolbar .searchbox {
   flex: 1;

@@ -243,6 +243,28 @@ test("petals resume after the hidden backdrop is resized in print preview", asyn
 });
 
 for (const width of [390, 1440]) {
+  test(`directory controls stay below the navbar at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 480 });
+    await page.goto("/");
+    await expect(page.getByRole("article").first()).toBeVisible();
+
+    for (const y of [250, 500]) {
+      await page.evaluate((top) => window.scrollTo(0, top), y);
+      const header = await page.getByRole("banner").boundingBox();
+      expect(header?.y).toBe(0);
+      expect((await page.locator(".toolbar").boundingBox())?.y).toBe(
+        header?.height,
+      );
+      if (width >= 1024) {
+        const sidebar = page.getByRole("complementary");
+        expect((await sidebar.boundingBox())?.y).toBe(header?.height);
+        await expect(sidebar).toBeInViewport({ ratio: 1 });
+      }
+    }
+  });
+
   test(`the backdrop stays in place while projects scroll at ${width}px`, async ({
     page,
   }) => {
