@@ -1,3 +1,4 @@
+import { Connections } from "@/components/shared/details/connections";
 import { ProjectActions } from "@/components/projects/project-actions";
 import { ProjectPlatform } from "@/components/projects/project-platform";
 import { ProjectBuilders } from "./project-builders";
@@ -118,6 +119,7 @@ export default async function ProjectPage(props: Props) {
               </p>
             )}
           </section>
+          <Connections title="Events" items={p.events} />
           <ResourceLinks title="Sources" links={sources} />
           {p.canRevoke && (
             <details

@@ -58,3 +58,26 @@ test("builder profiles connect projects, contributors and deduplicated links on 
   await page.getByRole("link", { name: "Sample 01" }).click();
   await expect(page).toHaveURL(/\/projects\/sample-1$/);
 });
+
+test("club and event links lead back to public builders and projects", async ({
+  page,
+}) => {
+  await page.goto("/clubs");
+  await page
+    .locator("#code")
+    .getByRole("link", { name: "Example Builder" })
+    .click();
+  await expect(
+    page.getByRole("link", { name: "Source For Coding Club" }),
+  ).toHaveAttribute("href", "https://example.org/roster");
+  await page.getByRole("link", { name: "Campus Expo", exact: true }).click();
+  await expect(page).toHaveURL(/\/events#expo$/);
+  await expect(page.locator("#expo")).not.toContainText("Another Builder");
+  await page.locator("#expo").getByRole("link", { name: "Sample 01" }).click();
+  await expect(
+    page.getByRole("link", { name: "Demo Day", exact: true }),
+  ).toHaveAttribute("href", "/events#demo");
+  await expect(
+    page.getByRole("link", { name: "Source For Campus Expo" }),
+  ).toHaveAttribute("href", "https://example.org/submission");
+});

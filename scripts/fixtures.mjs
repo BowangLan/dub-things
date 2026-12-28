@@ -15,6 +15,14 @@ export async function seedDirectory(db) {
     INSERT INTO people VALUES ('example','Example Builder'), ('another','Another Builder');
     INSERT INTO project_people VALUES ('sample-1','example'),('sample-1','another'),
       ('sample-2','example'),('sample-3','example');
+    INSERT INTO clubs VALUES ('code','Coding Club','https://example.org/club'),('robotics','Robotics Club',NULL);
+    INSERT INTO events VALUES ('expo','Campus Expo','https://example.org/expo'),('demo','Demo Day',NULL);
+    INSERT INTO person_clubs VALUES ('example','code','https://example.org/roster'),
+      ('another','code',NULL),('another','robotics',NULL);
+    INSERT INTO person_events VALUES ('example','expo','https://example.org/team'),
+      ('example','demo',NULL),('another','demo',NULL);
+    INSERT INTO project_events VALUES ('sample-1','expo','https://example.org/submission'),
+      ('sample-1','demo',NULL),('sample-2','demo',NULL);
     INSERT INTO repositories VALUES ('example/sample','https://github.com/example/sample','MIT',42,3,NULL);
     INSERT INTO project_repositories VALUES ('sample-1','example/sample');
     INSERT INTO links VALUES ('sample-1','source','https://example.org/source'),

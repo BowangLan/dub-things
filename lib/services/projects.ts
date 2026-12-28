@@ -1,6 +1,8 @@
 import { readDirectory } from "../db/directory";
 import { cache } from "react";
-export type Project = Awaited<ReturnType<typeof readDirectory>>[number];
+export type Project = Awaited<
+  ReturnType<typeof readDirectory>
+>["projects"][number];
 export type Summary = ReturnType<typeof summarize>;
 export function summarize(p: Project) {
   const {
@@ -30,7 +32,7 @@ export function summarize(p: Project) {
 }
 
 const directory = cache(async () => {
-  const projects = await readDirectory();
+  const { projects, clubsByPerson, eventsByPerson } = await readDirectory();
   const byId = new Map(projects.map((p) => [p.id, p]));
   const summaries = projects.map(summarize);
   const builders = [
@@ -41,7 +43,7 @@ const directory = cache(async () => {
     ).values(),
   ].sort((a, b) => a.name.localeCompare(b.name, "en"));
 
-  return { byId, summaries, builders };
+  return { byId, summaries, builders, clubsByPerson, eventsByPerson };
 });
 export async function listProjects() {
   return (await directory()).summaries;
@@ -53,11 +55,13 @@ export async function listBuilders() {
   return (await directory()).builders;
 }
 export async function getBuilder(id: string) {
-  const { builders, byId } = await directory();
+  const { builders, byId, clubsByPerson, eventsByPerson } = await directory();
   const builder = builders.find((b) => b.id === id);
   if (!builder) return undefined;
   return {
     ...builder,
+    clubs: clubsByPerson.get(id) ?? [],
+    events: eventsByPerson.get(id) ?? [],
     projects: [...byId.values()].filter((p) =>
       p.people.some((b) => b.id === id),
     ),
@@ -69,4 +73,40 @@ export async function projectCounts() {
     total: projects.length,
     extra: projects.filter((p) => p.scope === "Extra").length,
   };
+}
+
+export type Connection = Project["events"][number];
+type Entry = Pick<Project, "id" | "name">;
+export type CommunityGroup = Omit<Connection, "source"> & {
+  builders: Entry[];
+  projects: Entry[];
+};
+
+export async function listGroups(kind: "clubs" | "events") {
+  const { builders, byId, clubsByPerson, eventsByPerson } = await directory();
+  const groups = new Map<string, CommunityGroup>();
+  function group({ id, name, url }: Connection) {
+    let entry = groups.get(id);
+    if (!entry) {
+      entry = { id, name, url, builders: [], projects: [] };
+      groups.set(id, entry);
+    }
+    return entry;
+  }
+
+  // Only surface relationships reachable from public listings.
+  const connections = kind === "clubs" ? clubsByPerson : eventsByPerson;
+  for (const builder of builders) {
+    for (const item of connections.get(builder.id) ?? []) {
+      group(item).builders.push(builder);
+    }
+  }
+  if (kind === "events") {
+    for (const { id, name, events } of byId.values()) {
+      for (const event of events) group(event).projects.push({ id, name });
+    }
+  }
+  return [...groups.values()].sort((a, b) =>
+    a.name.localeCompare(b.name, "en"),
+  );
 }

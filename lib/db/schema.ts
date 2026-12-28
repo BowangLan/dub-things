@@ -134,3 +134,59 @@ export const projectTeams = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.project_id, t.team_id] })],
 );
+
+export const clubs = sqliteTable("clubs", {
+  id: text().primaryKey(),
+  name: text().notNull(),
+  url: text(),
+});
+
+export const events = sqliteTable("events", {
+  id: text().primaryKey(),
+  name: text().notNull(),
+  url: text(),
+});
+
+const eventId = () =>
+  text()
+    .notNull()
+    .references(() => events.id, { onDelete: "cascade" });
+
+const personId = () =>
+  text()
+    .notNull()
+    .references(() => people.id, { onDelete: "cascade" });
+
+export const personClubs = sqliteTable(
+  "person_clubs",
+  {
+    person_id: personId(),
+    club_id: text()
+      .notNull()
+      .references(() => clubs.id, { onDelete: "cascade" }),
+    source_url: text(),
+  },
+  (t) => [primaryKey({ columns: [t.person_id, t.club_id] })],
+);
+
+export const personEvents = sqliteTable(
+  "person_events",
+  {
+    person_id: personId(),
+    event_id: eventId(),
+    source_url: text(),
+  },
+  (t) => [primaryKey({ columns: [t.person_id, t.event_id] })],
+);
+
+export const projectEvents = sqliteTable(
+  "project_events",
+  {
+    project_id: text()
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    event_id: eventId(),
+    source_url: text(),
+  },
+  (t) => [primaryKey({ columns: [t.project_id, t.event_id] })],
+);

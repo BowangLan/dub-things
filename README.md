@@ -76,6 +76,20 @@ To change the schema, edit [lib/db/schema.ts](lib/db/schema.ts) and run `bun run
 
 Use the admin dashboard or the MCP tools to add listings. Development and production builds never seed or overwrite the database. Do not commit database exports or credentials. Featured order follows `source_order`. Scores, confidence, traction and repository activity are source observations.
 
+### Clubs and events
+
+The [Clubs](http://localhost:3000/clubs) and [Events](http://localhost:3000/events) pages show connections to public builders and listings. Each club or event has a stable ID, a name and an optional HTTPS URL. Give each edition of a recurring event its own ID.
+
+Maintain these relationships directly in Turso. Each pair is unique. Record an HTTPS evidence link in `source_url` so readers can check the connection from the builder or project page.
+
+| Table | Relationship |
+| --- | --- |
+| `person_clubs` | A builder's current or past affiliation with a student organization |
+| `person_events` | A builder's documented participation in an event |
+| `project_events` | A project built for or presented at an event |
+
+Verify each relationship independently. A project credit alone does not establish event participation, and attending a club event does not establish membership. Deleting a project removes its event links and preserves the events and builder affiliations.
+
 ### Teams and takedowns
 
 Use Clerk user IDs in `users.id`. Public builder credits in `people` are independent of accounts. Link users to teams through `team_members` and projects to teams through `project_teams`. Any team link makes a project claimed.

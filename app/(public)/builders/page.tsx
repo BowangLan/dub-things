@@ -1,3 +1,4 @@
+import { Connections } from "@/components/shared/details/connections";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, FolderOpen, MapPin, Users } from "lucide-react";
@@ -41,7 +42,11 @@ export default async function Page({ searchParams }: Props) {
         .map((link) => [link.url, link] as const),
     ),
   );
-  const hasPanel = collaborators.size > 0 || profiles.size > 0;
+  const hasPanel =
+    builder.clubs.length > 0 ||
+    builder.events.length > 0 ||
+    collaborators.size > 0 ||
+    profiles.size > 0;
 
   return (
     <div className="mx-auto min-h-[80vh] w-[91%] max-w-[1080px] pt-8 pb-16 sm:pt-12">
@@ -116,6 +121,8 @@ export default async function Page({ searchParams }: Props) {
         </div>
         {hasPanel && (
           <div className="frosted-glass min-w-0 divide-y border px-6 [&>section]:py-5">
+            <Connections title="Clubs" items={builder.clubs} />
+            <Connections title="Events" items={builder.events} />
             {collaborators.size > 0 && (
               <section>
                 <h2>Collaborators</h2>

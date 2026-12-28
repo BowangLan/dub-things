@@ -15,6 +15,13 @@
       "when": 1798442386309,
       "tag": "0001_project_campuses",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798463996029,
+      "tag": "0002_clubs_and_events",
+      "breakpoints": true
     }
   ]
 }

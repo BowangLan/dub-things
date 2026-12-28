@@ -5,7 +5,17 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
-import { Grid2X2, Info, Menu, Moon, Plus, Sun, Users } from "lucide-react";
+import {
+  CalendarDays,
+  ContactRound,
+  Grid2X2,
+  Info,
+  Menu,
+  Moon,
+  Plus,
+  Sun,
+  Users,
+} from "lucide-react";
 import { Button } from "@/components/ui/controls/button";
 import { DrawerClose } from "@/components/ui/drawer/drawer-close";
 import { Selection } from "@/components/shared/motion/selection";
@@ -20,6 +30,8 @@ const navLink =
 const links = [
   { label: "Projects", href: "/", icon: Grid2X2 },
   { label: "Builders", href: "/builders", icon: Users },
+  { label: "Clubs", href: "/clubs", icon: ContactRound },
+  { label: "Events", href: "/events", icon: CalendarDays },
   { label: "About", href: "/about", icon: Info },
 ];
 
@@ -87,14 +99,16 @@ export function Header({ source }: { source: string }) {
           <div className="hidden min-[741px]:flex">{themeButton}</div>
           <Button
             asChild
-            className="max-[741px]:h-10 max-[460px]:w-10 max-[460px]:p-0"
+            className="max-[741px]:h-10 max-[460px]:w-10 max-[460px]:p-0 min-[741px]:max-[940px]:w-10 min-[741px]:max-[940px]:p-0"
           >
             <ExternalLink
               aria-label="Submit Project"
               href={source + "/issues/new?template=project.yml"}
             >
               <Plus strokeWidth={2.5} />
-              <span className="max-[460px]:sr-only">Submit Project</span>
+              <span className="max-[460px]:sr-only min-[741px]:max-[940px]:sr-only">
+                Submit Project
+              </span>
             </ExternalLink>
           </Button>
           {isSignedIn ? (

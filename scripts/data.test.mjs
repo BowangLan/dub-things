@@ -8,10 +8,10 @@ const { database } = await import("../lib/db/client");
 const db = database();
 afterAll(() => db.close());
 await seedDirectory(db);
-const { listProjects, getProject, getBuilder, listBuilders } =
+const { listProjects, getProject, getBuilder, listBuilders, listGroups } =
   await import("../lib/services/projects");
 const { readDirectory } = await import("../lib/db/directory");
-const data = await readDirectory();
+const { projects: data } = await readDirectory();
 
 test("directory preserves listing order, credits, date precision, links and repository details", () => {
   assert.equal(data.length, 40);
@@ -44,6 +44,26 @@ test("builder and project lookups preserve the directory relationships", async (
   }
 });
 
+test("clubs and events have independent builder and project lists", async () => {
+  const ids = (rows) => rows.map((row) => row.id);
+  const another = await getBuilder("another");
+  assert.deepEqual(ids(another.clubs), ["code", "robotics"]);
+  assert.deepEqual(ids(another.events), ["demo"]);
+  assert.deepEqual(ids((await getProject("sample-1")).events), [
+    "expo",
+    "demo",
+  ]);
+  assert.deepEqual(ids((await getProject("sample-3")).events), []);
+  const [expo, demo] = await listGroups("events");
+  assert.deepEqual(ids(expo.builders), ["example"]);
+  assert.deepEqual(ids(demo.builders), ["another", "example"]);
+  assert.deepEqual(ids(demo.projects), ["sample-1", "sample-2"]);
+  assert.deepEqual(ids((await listGroups("clubs"))[0].builders), [
+    "another",
+    "example",
+  ]);
+});
+
 test("only unclaimed projects accept their current code", async () => {
   const { setRevokeCode, revokeProject } = await import("../lib/db/revoke");
   const [a, b, c] = data;
@@ -71,6 +91,14 @@ test("only unclaimed projects accept their current code", async () => {
   assert.equal(await revokeProject(a.id, "replacement"), true);
   assert.equal(await revokeProject(a.id, "replacement"), false);
   assert.equal(await getProject(a.id), undefined);
+  assert.deepEqual(
+    (await listGroups("clubs")).map((c) => c.id),
+    ["code"],
+  );
+  for (const event of await listGroups("events")) {
+    assert.ok(!event.projects.some((p) => p.id === a.id));
+    assert.ok(!event.builders.some((b) => b.id === "another"));
+  }
   assert.equal((await listProjects()).length, data.length - 1);
   for (const person of a.people) {
     assert.ok(

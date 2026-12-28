@@ -35,6 +35,12 @@ test("migrations preserve strict tables, checks, foreign keys and repository ide
     `);
     expect(rows).toEqual([]);
     for (const sql of [
+      "INSERT INTO person_clubs VALUES ('example','code',NULL)",
+      "INSERT INTO person_clubs VALUES ('missing','code',NULL)",
+      "INSERT INTO person_events VALUES ('example','demo',NULL)",
+      "INSERT INTO person_events VALUES ('example','missing',NULL)",
+      "INSERT INTO project_events VALUES ('sample-1','expo',NULL)",
+      "INSERT INTO project_events VALUES ('missing','demo',NULL)",
       "UPDATE projects SET campus = 'UW'",
       "UPDATE projects SET campus = 'Tri-campus'",
       "UPDATE projects SET campus = 'seattle'",
