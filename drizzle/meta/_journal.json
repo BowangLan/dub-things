@@ -29,6 +29,13 @@
       "when": 1798466072084,
       "tag": "0003_club_husky_search_url",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1798475089382,
+      "tag": "0004_github_repository_stats",
+      "breakpoints": true
     }
   ]
 }

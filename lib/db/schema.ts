@@ -59,6 +59,11 @@ export const repositories = sqliteTable("repositories", {
   stars: integer(),
   forks: integer(),
   created: text(),
+  latest_commit_at: text(),
+  default_branch: text(),
+  primary_language: text(),
+  archived: integer({ mode: "boolean" }),
+  github_synced_at: text(),
 });
 
 const projectId = () =>

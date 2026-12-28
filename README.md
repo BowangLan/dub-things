@@ -76,6 +76,21 @@ To change the schema, edit [lib/db/schema.ts](lib/db/schema.ts) and run `bun run
 
 Use the admin dashboard or the MCP tools to add listings. Development and production builds never seed or overwrite the database. Do not commit database exports or credentials. Featured order follows `source_order`. Scores, confidence, traction and repository activity are source observations.
 
+### Refresh GitHub Repository Stats
+
+Run `bun run db:migrate` once for the target database. Set `GITHUB_TOKEN` or `GH_TOKEN` in the server environment or ignored `.env.local` to a token with read access to public repositories. You can also use an authenticated GitHub CLI session for one run with `GITHUB_TOKEN="$(gh auth token)" bun run github:sync`.
+
+```sh
+bun run github:sync --dry-run
+bun run github:sync
+```
+
+The preview queries GitHub and prints the proposed values without writing to Turso. The sync reads every row in `repositories` once, including unlinked repositories. It updates `stars`, `forks`, `default_branch`, `primary_language`, `archived`, and `github_synced_at`. The UTC timestamp in `latest_commit_at` comes from the commit at the tip of the default branch. Empty repositories have no commit time. License, creation date, URLs and project links stay unchanged.
+
+A skipped repository keeps its previous values, including its last successful sync time. The command reports skips and exits nonzero so scheduled callers can detect incomplete runs. Request failures and rate limits abort the run before any writes. Rerun the same command after resolving the error.
+
+To reuse the sync from another server-side entry point, call `syncGitHub(client, { token, dryRun })` from `lib/services/sync-github.ts`. The GitHub client and queries live in `lib/github/`, and database operations live in `lib/db/repositories.ts`.
+
 ### Clubs and events
 
 The [Clubs](http://localhost:3000/clubs) and [Events](http://localhost:3000/events) pages show connections to public builders and listings. Each club or event has a stable ID, a name and an optional HTTPS URL. Clubs also have an optional `husky_search_url` for a verified [Husky Search](https://huskysearch.fyi/clubs) club detail page. Leave it null when no match is confirmed. Give each edition of a recurring event its own ID.

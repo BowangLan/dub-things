@@ -6,6 +6,7 @@
   "scripts": {
     "db:generate": "drizzle-kit generate",
     "db:migrate": "bun scripts/migrate.ts",
+    "github:sync": "bun scripts/sync-github.ts",
     "test": "bun test",
     "dev": "bun --bun next dev",
     "build": "bun --bun next build",

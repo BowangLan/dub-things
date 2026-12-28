@@ -328,7 +328,7 @@ export async function manage(
           "Cannot edit a repository on a claimed project.",
         );
       run(
-        "INSERT INTO repositories VALUES (?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET url=excluded.url,license=excluded.license,stars=excluded.stars,forks=excluded.forks,created=excluded.created",
+        "INSERT INTO repositories (id, url, license, stars, forks, created) VALUES (?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET url=excluded.url,license=excluded.license,stars=excluded.stars,forks=excluded.forks,created=excluded.created",
         key,
         link,
         license || null,

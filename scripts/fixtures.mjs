@@ -24,7 +24,7 @@ export async function seedDirectory(db) {
       ('example','demo',NULL),('another','demo',NULL);
     INSERT INTO project_events VALUES ('sample-1','expo','https://example.org/submission'),
       ('sample-1','demo',NULL),('sample-2','demo',NULL);
-    INSERT INTO repositories VALUES ('example/sample','https://github.com/example/sample','MIT',42,3,NULL);
+    INSERT INTO repositories (id, url, license, stars, forks, created) VALUES ('example/sample','https://github.com/example/sample','MIT',42,3,NULL);
     INSERT INTO project_repositories VALUES ('sample-1','example/sample');
     INSERT INTO links VALUES ('sample-1','source','https://example.org/source'),
       ('sample-2','unavailable','https://example.org/old'),
