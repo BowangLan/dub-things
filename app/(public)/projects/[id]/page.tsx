@@ -3,13 +3,12 @@ import { ProjectActions } from "@/components/projects/project-actions";
 import { ProjectMetadata } from "@/components/projects/project-metadata";
 import { ProjectBuilders } from "./project-builders";
 import { ResourceLinks } from "@/components/shared/details/resource-links";
-import { cn, displayLabel, displayUrl } from "@/lib/utils";
+import { cn, displayLabel } from "@/lib/utils";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
-import { ExternalLink } from "@/components/shared/navigation/external-link";
 import { Link } from "@/components/shared/navigation/link";
 import { BackButton } from "@/components/shared/navigation/back-button";
-import { ArrowUpRight, CalendarDays } from "lucide-react";
+import { CalendarDays } from "lucide-react";
 import {
   directoryUrl,
   homeUrl,
@@ -52,7 +51,6 @@ export default async function ProjectPage(props: Props) {
   );
   const hasBuilders = Boolean(p.people.length || p.credits || profiles.length);
   const unavailable = p.links.some((link) => link.kind === "unavailable");
-  const website = p.url ? displayUrl(p.url) : "";
 
   return (
     <article className="mx-auto min-h-[80vh] w-[91%] max-w-[1080px] pt-2 pb-10 sm:pt-12 sm:pb-16">
@@ -112,16 +110,6 @@ export default async function ProjectPage(props: Props) {
           <p className="mt-4 max-w-prose text-[0.9375rem]/5.75 text-pretty wrap-anywhere text-foreground/85 sm:mt-6 sm:text-lg/relaxed">
             {p.description}
           </p>
-          {website && p.url && (
-            <ExternalLink
-              className="transition-link mt-3 inline-flex max-w-full items-center gap-1 text-sm text-muted-foreground hover:text-primary sm:mt-4"
-              href={p.url}
-              title={website}
-            >
-              <span className="truncate">{website}</span>
-              <ArrowUpRight size={14} className="shrink-0" aria-hidden="true" />
-            </ExternalLink>
-          )}
           <ProjectActions p={p} />
         </div>
         {hasBuilders && <ProjectBuilders project={p} profiles={profiles} />}
