@@ -13,7 +13,7 @@ export function Header({ source }: { source: string }) {
   const { setTheme, theme } = useTheme();
   const path = usePathname();
   return (
-    <header className="border-b bg-background">
+    <header className="border-b bg-background/45">
       <div className="wrap flex h-16 items-center gap-5 lg:gap-10">
         <Link href="/" className="logo flex items-center gap-2">
           <Image src="/icon.svg" width={34} height={31} alt="" />

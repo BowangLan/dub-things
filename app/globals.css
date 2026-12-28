@@ -165,11 +165,48 @@ kbd {
 }
 
 .catalog {
+  --campus: url(/campus.png);
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr);
   gap: 32px;
   padding-block: 24px 60px;
   min-height: 70vh;
+}
+.dark .catalog {
+  --campus: url(/campus-night.webp);
+}
+.catalog::before,
+.catalog aside::after {
+  content: "";
+  pointer-events: none;
+  z-index: -1;
+  background: var(--campus) right top / cover no-repeat;
+  filter: saturate(0.75);
+  opacity: 0.34;
+}
+.catalog::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: min(100%, 1240px);
+  height: clamp(264px, 31vw, 410px);
+  mask-image: radial-gradient(
+    ellipse 70% 94% at top right,
+    black 10%,
+    #000a 48%,
+    transparent
+  );
+}
+.catalog aside::after {
+  position: relative;
+  display: block;
+  height: clamp(206px, 17vw, 340px);
+  margin: -64px -32px 0 min(-4vw, 640px - 50vw);
+  transform: scaleX(-1);
+  mask-image:
+    linear-gradient(transparent, #0003 28%, #000e 52%, black 68%, transparent),
+    linear-gradient(to left, black 70%, transparent);
+  mask-composite: intersect;
 }
 aside h2 {
   font-size: 13px;
@@ -351,6 +388,10 @@ footer a {
   }
   .catalog {
     display: block;
+  }
+  .catalog::before {
+    opacity: 0.28;
+    mask-image: linear-gradient(black, #000a 66%, transparent);
   }
   .mobile-category {
     display: block;

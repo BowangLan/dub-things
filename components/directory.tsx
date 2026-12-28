@@ -28,7 +28,10 @@ function Choice({
 }) {
   return (
     <Select value={value} onValueChange={set}>
-      <SelectTrigger aria-label={label}>
+      <SelectTrigger
+        aria-label={label}
+        className="bg-card/75 hover:bg-muted dark:bg-card/75 dark:hover:bg-muted"
+      >
         <SelectValue />
       </SelectTrigger>
       <SelectContent position="popper">
