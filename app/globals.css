@@ -666,10 +666,10 @@ aside button[aria-pressed="true"] span {
 .project-card {
   position: relative;
   min-width: 0;
-  transition: box-shadow 150ms ease;
+  transition: border-color 150ms ease;
 }
 .project-card:focus-within {
-  @apply ring-primary/60;
+  @apply border-primary/60;
 }
 .mark {
   display: grid;
@@ -710,7 +710,7 @@ aside button,
     }
   }
   .project-card:hover {
-    @apply ring-primary/60;
+    @apply border-primary/60;
   }
   .project-card:hover h3 {
     color: var(--primary);
