@@ -12,7 +12,7 @@ import Link from "next/link";
 import { ArrowLeft, CalendarDays } from "lucide-react";
 import { homeUrl, JsonLd, pageMetadata, projectUrl } from "@/lib/seo";
 import { getProject } from "@/lib/services/projects";
-import { ProjectMark } from "@/components/projects/cards/project-mark";
+import { AnimatedProjectMark } from "@/components/projects/cards/animated-project-mark";
 import { Input } from "@/components/ui/controls/input";
 import { Button } from "@/components/ui/controls/button";
 
@@ -109,7 +109,7 @@ export default async function ProjectPage(props: Props) {
       >
         <div className="min-w-0">
           <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-3 sm:gap-x-5 sm:gap-y-2">
-            <ProjectMark p={p} large />
+            <AnimatedProjectMark p={p} />
             <h1 className="text-2xl/7 text-balance sm:text-[clamp(1.75rem,3.25vw,2.625rem)] sm:leading-[1.12]">
               {p.name}
             </h1>

@@ -1,0 +1,30 @@
+/* Lengths inside the sprite are in viewBox units, so 1px is one square. */
+@keyframes sprite-assemble {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+@keyframes sprite-hop {
+  50% {
+    transform: translateY(-6.25%);
+  }
+}
+@keyframes sprite-loop {
+  to {
+    transform: translateX(calc(var(--sprite-steps) * -16px));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .animated-sprite {
+    animation: sprite-hop 240ms steps(2, jump-none) 700ms;
+  }
+  .animated-sprite-pixels {
+    animation: sprite-assemble 150ms steps(3) backwards;
+    animation-delay: calc(var(--sprite-group) * 50ms);
+  }
+  .animated-sprite-strip {
+    animation: sprite-loop calc(var(--sprite-steps) * var(--sprite-step))
+      steps(var(--sprite-steps)) 1200ms infinite;
+  }
+}

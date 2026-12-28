@@ -2,6 +2,12 @@ import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { categoryStyles } from "../components/projects/categories/categories";
 import { categorySprites } from "../components/projects/cards/category-sprites";
+import { AnimatedProjectMark } from "../components/projects/cards/animated-project-mark";
+import { projectPatterns } from "../components/projects/cards/project-patterns";
+import {
+  categoryLoops,
+  projectLoops,
+} from "../components/projects/cards/sprite-loops";
 import { ProjectMark } from "../components/projects/cards/project-mark";
 import {
   projectCategories,
@@ -56,4 +62,28 @@ test("project-specific artwork keeps its shape and takes its category colors", (
     expect(wave).toContain(categorySprites[category].accent);
     expect(wave).toContain(categoryStyles[category][2]);
   }
+});
+
+test("every sprite has a loop of valid frames that rests on the sprite", () => {
+  const loops = [
+    ...Object.values(categoryLoops),
+    ...[...projectPatterns.keys()].map((id) => projectLoops[id]),
+  ];
+  for (const loop of loops) {
+    expect(loop?.stepMs).toBeGreaterThan(100);
+    expect(loop?.sequence[0]).toBe(0);
+    expect(new Set(loop?.sequence).size).toBe(loop!.frames.length + 1);
+    expect(Math.max(...loop!.sequence)).toBe(loop!.frames.length);
+    for (const [row, letters] of loop!.frames.flatMap(Object.entries)) {
+      expect(Number(row)).toBeLessThan(16);
+      expect(letters).toMatch(/^[.kwsrhdbcyogemp]{16}$/);
+    }
+  }
+});
+
+test("animated marks differ for every category", () => {
+  const marks = projectCategories.map((category) =>
+    renderToStaticMarkup(<AnimatedProjectMark p={{ id: "sample", category }} />),
+  );
+  expect(new Set(marks).size).toBe(projectCategories.length);
 });

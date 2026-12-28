@@ -39,3 +39,21 @@ test("sparse listings omit empty sections and retain unavailable code notices", 
     project.getByText("The original code link was marked unavailable."),
   ).toBeVisible();
 });
+
+test("the project mark assembles, loops, and rests under reduced motion", async ({
+  page,
+}) => {
+  const animations = () =>
+    page
+      .locator(".animated-sprite")
+      .evaluate((sprite) =>
+        sprite
+          .getAnimations({ subtree: true })
+          .map((animation) => (animation as CSSAnimation).animationName),
+      );
+  await page.goto("/projects/sample-1");
+  await expect.poll(animations).toEqual(["sprite-loop"]);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(animations).toEqual([]);
+  await expect(page.locator(".animated-sprite")).toBeVisible();
+});
