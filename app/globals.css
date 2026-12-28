@@ -585,6 +585,8 @@ body:has(.public-backdrop) > header .ml-auto > a:not([data-slot]),
 }
 
 .catalog {
+  --toolbar-height: 56px;
+  --controls-bottom: calc(var(--nav-height) + var(--toolbar-height));
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr);
   gap: 32px;
@@ -706,6 +708,30 @@ aside button[aria-pressed="true"] span {
   position: relative;
   min-width: 0;
   transition: border-color 150ms ease;
+}
+/* Clip only the scrolling cards so the skyline stays sharp behind the controls. */
+@keyframes pass-under-controls {
+  from {
+    clip-path: inset(0);
+  }
+  to {
+    clip-path: inset(100% 0 0);
+  }
+}
+@supports (animation-range: exit-crossing) and (animation-timeline: view()) {
+  body:has(.catalog) > header,
+  .toolbar {
+    animation: none;
+    backdrop-filter: none;
+  }
+  .catalog .project-card {
+    animation: pass-under-controls linear both;
+    animation-timeline: view(block var(--controls-bottom) 0px);
+    animation-range: exit-crossing;
+  }
+}
+.catalog .project-card a {
+  scroll-margin-top: var(--toolbar-height);
 }
 .project-card:focus-within {
   @apply border-primary/60;
@@ -840,6 +866,7 @@ footer a {
     display: none;
   }
   .catalog {
+    --toolbar-height: 140px;
     display: block;
   }
   .public-backdrop::after {
@@ -913,6 +940,7 @@ footer a {
     font-size: 13px;
   }
   .catalog {
+    --toolbar-height: 180px;
     padding-top: 20px;
   }
   .toolbar {
