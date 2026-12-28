@@ -247,7 +247,13 @@ kwhhhrrrrwwhhk
   ],
 ]);
 
-export function ProjectMark({ p }: { p: Pick<Summary, "id" | "category"> }) {
+export function ProjectMark({
+  p,
+  large = false,
+}: {
+  p: Pick<Summary, "id" | "category">;
+  large?: boolean;
+}) {
   const [background, r, pattern] =
     projectSprites.get(p.id) ?? categorySprites[p.category];
   const palette: Record<string, string> = {
@@ -272,7 +278,11 @@ export function ProjectMark({ p }: { p: Pick<Summary, "id" | "category"> }) {
     );
   return (
     <div
-      className="mark"
+      className={
+        large
+          ? "grid size-14 place-items-center sm:row-span-2 sm:size-20 [&_svg]:size-[42px] sm:[&_svg]:size-14"
+          : "mark"
+      }
       style={{
         background: `light-dark(${background}, color-mix(in srgb, ${r} 22%, var(--card)))`,
       }}
