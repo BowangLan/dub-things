@@ -198,6 +198,18 @@ nav .selection {
   transition: none;
 }
 
+.glass-surface {
+  background-color: var(--card);
+
+  @supports (backdrop-filter: blur(1px)) {
+    @media not (prefers-reduced-transparency: reduce) {
+      --muted-foreground: light-dark(#545460, #bdbdc9);
+      background-color: color-mix(in srgb, var(--card) 62%, transparent);
+      backdrop-filter: blur(18px) saturate(145%);
+    }
+  }
+}
+
 .searchbox {
   display: flex;
   align-items: center;
@@ -205,11 +217,11 @@ nav .selection {
   padding-inline: 12px;
   width: min(480px, 46%);
   height: 42px;
-  background: var(--card);
   border: 1px solid var(--input);
   color: var(--muted-foreground);
 }
 form .searchbox {
+  background: var(--card);
   height: 32px;
 }
 .searchbox:focus-within {
@@ -640,49 +652,6 @@ aside button[aria-pressed="true"] span {
 }
 .mobile-category {
   display: none;
-}
-
-.views,
-.directory-filter {
-  background-color: var(--card);
-}
-.directory-filter[data-slot="select-trigger"]:is(:hover, [data-state="open"]) {
-  background-color: color-mix(
-    in srgb,
-    var(--muted) var(--glass-opacity, 100%),
-    transparent
-  );
-}
-@supports (backdrop-filter: blur(1px)) {
-  @media not (prefers-reduced-transparency: reduce) {
-    .catalog .project-card,
-    .toolbar .searchbox,
-    .views,
-    .directory-filter {
-      --glass-opacity: 62%;
-      --muted-foreground: light-dark(#545460, #bdbdc9);
-      background-color: color-mix(
-        in srgb,
-        var(--card) var(--glass-opacity),
-        transparent
-      );
-      backdrop-filter: blur(18px) saturate(145%);
-    }
-    .toolbar .searchbox,
-    .views,
-    .directory-filter {
-      background-image: linear-gradient(
-        145deg,
-        light-dark(#ffffffad, #eeeaff14),
-        transparent 55%,
-        light-dark(#8063bd0d, #af91ff0a)
-      );
-    }
-    /* Open menus sit above card text as well as the sky. */
-    .directory-filter[data-slot="select-content"] {
-      --glass-opacity: 80%;
-    }
-  }
 }
 
 .cards {

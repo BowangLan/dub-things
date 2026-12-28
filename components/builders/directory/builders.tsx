@@ -14,7 +14,7 @@ export function Builders({
   return (
     <div className="wrap py-12 min-h-screen">
       <h1>Builders</h1>
-      <div className="searchbox my-6">
+      <div className="searchbox glass-surface my-6">
         <Search size={18} />
         <input
           placeholder="Search by name or handle"

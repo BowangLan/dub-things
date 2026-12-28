@@ -11,7 +11,7 @@ export const BuilderLink = memo(function BuilderLink({
 }) {
   return (
     <Link
-      className="builder-link flex items-center justify-between gap-2 border bg-card p-4 text-sm font-medium wrap-anywhere hover:border-primary hover:text-primary"
+      className="builder-link glass-surface flex items-center justify-between gap-2 border p-4 text-sm font-medium wrap-anywhere hover:border-primary hover:text-primary"
       href={"/builders?person=" + id}
     >
       {name}

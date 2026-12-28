@@ -98,7 +98,7 @@ export function Directory({ projects }: { projects: Summary[] }) {
         <CategoryFilter category={category} matching={matching} />
         <section className="min-w-0">
           <div className="toolbar">
-            <div className="searchbox">
+            <div className="searchbox glass-surface">
               <Search size={15} />
               <input
                 ref={search}
@@ -153,7 +153,7 @@ export function Directory({ projects }: { projects: Summary[] }) {
             <h2 className="min-[1024px]:sr-only" aria-live="polite">
               {results.length} {results.length === 1 ? "Project" : "Projects"}
             </h2>
-            <div className="views">
+            <div className="views glass-surface">
               <Button
                 variant="outline"
                 size="icon"

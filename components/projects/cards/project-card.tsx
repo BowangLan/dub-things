@@ -20,7 +20,7 @@ export const ProjectCard = memo(function ProjectCard({ p }: { p: Summary }) {
         ? Puzzle
         : Monitor;
   return (
-    <Card as="article" className="project-card">
+    <Card as="article" className="project-card glass-surface">
       <CardContent className="flex min-w-0 items-center gap-3">
         <ProjectMark p={p} />
         <div className="min-w-0 flex-1">
