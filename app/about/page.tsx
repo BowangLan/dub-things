@@ -4,7 +4,7 @@ import { projectCounts } from "@/lib/services/projects";
 export const metadata = { title: "About" };
 export default async function Page() {
   await connection();
-  const { total, extra } = projectCounts();
+  const { total, extra } = await projectCounts();
   return (
     <div className="content">
       <h1>About dub-things</h1>

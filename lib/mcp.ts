@@ -1,8 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { Database } from "bun:sqlite";
+import { database } from "./db/client";
 import { z } from "zod";
 import { Invalid, manage } from "./db/admin";
-import { databasePath } from "./db/directory";
 
 const id = z.string().regex(/^[a-zA-Z0-9_-]+$/);
 const text = z.string().trim();
@@ -49,44 +48,38 @@ const fields = z
 const eligible = `source_order IS NOT NULL AND NOT EXISTS
   (SELECT 1 FROM project_teams WHERE project_id=projects.id)`;
 
-function read(id?: string, search = "", limit = 50, offset = 0) {
-  using db = new Database(databasePath, { readonly: true });
-  return db.transaction(() => {
-    if (!id)
-      return db
-        .query(
-          `SELECT id,name,category,revoked FROM projects WHERE ${eligible}
+async function read(id?: string, search = "", limit = 50, offset = 0) {
+  const db = database();
+  if (!id) {
+    const result = await db.execute({
+      sql: `SELECT id,name,category,revoked FROM projects WHERE ${eligible}
       AND (instr(lower(name),lower(?)) OR instr(lower(id),lower(?)) OR EXISTS
         (SELECT 1 FROM project_people pp JOIN people p ON pp.person_id=p.id
          WHERE pp.project_id=projects.id AND instr(lower(p.name),lower(?))))
       ORDER BY source_order,id LIMIT ? OFFSET ?`,
-        )
-        .all(search, search, search, limit, offset);
-    const project = db
-      .query(
-        `SELECT id,name,category,campus,format,description,credits,url,date_shown,date_basis,
+      args: [search, search, search, limit, offset],
+    });
+    return result.rows;
+  }
+  const [projects, people, repositories, links] = await db.batch(
+    [
+      `SELECT id,name,category,campus,format,description,credits,url,date_shown,date_basis,
       scope,evidence_group,evidence_type,traction,confidence,score,source_order,revoked
       FROM projects WHERE ${eligible} AND id=?`,
-      )
-      .get(id);
-    if (!project) throw new Invalid("Unclaimed project not found.");
-    return {
-      ...project,
-      people: db
-        .query(
-          "SELECT p.id,p.name FROM people p JOIN project_people pp ON p.id=pp.person_id WHERE pp.project_id=? ORDER BY pp.rowid",
-        )
-        .all(id),
-      repositories: db
-        .query(
-          "SELECT r.url,r.license,r.stars,r.forks,r.created FROM repositories r JOIN project_repositories pr ON r.id=pr.repository_id WHERE pr.project_id=? ORDER BY pr.rowid",
-        )
-        .all(id),
-      links: db
-        .query("SELECT kind,url FROM links WHERE project_id=? ORDER BY rowid")
-        .all(id),
-    };
-  })();
+      "SELECT p.id,p.name FROM people p JOIN project_people pp ON p.id=pp.person_id WHERE pp.project_id=? ORDER BY pp.rowid",
+      "SELECT r.url,r.license,r.stars,r.forks,r.created FROM repositories r JOIN project_repositories pr ON r.id=pr.repository_id WHERE pr.project_id=? ORDER BY pr.rowid",
+      "SELECT kind,url FROM links WHERE project_id=? ORDER BY rowid",
+    ].map((sql) => ({ sql, args: [id] })),
+    "read",
+  );
+  const project = projects.rows[0];
+  if (!project) throw new Invalid("Unclaimed project not found.");
+  return {
+    ...project,
+    people: people.rows,
+    repositories: repositories.rows,
+    links: links.rows,
+  };
 }
 
 async function result(run: () => unknown) {

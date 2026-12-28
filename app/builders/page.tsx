@@ -11,8 +11,8 @@ export default async function Page({
   searchParams: Promise<{ person?: string }>;
 }) {
   const { person } = await searchParams;
-  if (!person) return <Builders people={listBuilders()} />;
-  const builder = getBuilder(person) ?? notFound();
+  if (!person) return <Builders people={await listBuilders()} />;
+  const builder = (await getBuilder(person)) ?? notFound();
   const matches = builder.projects;
   return (
     <div className="content">

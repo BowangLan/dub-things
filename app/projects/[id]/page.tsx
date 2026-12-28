@@ -19,7 +19,7 @@ type Props = {
 async function projectFor({ params }: Props) {
   await connection();
   const { id } = await params;
-  return getProject(id) ?? notFound();
+  return (await getProject(id)) ?? notFound();
 }
 export async function generateMetadata(props: Props) {
   const p = await projectFor(props);

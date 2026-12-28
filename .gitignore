@@ -4,7 +4,10 @@ out/
 .env*
 *.tsbuildinfo
 next-env.d.ts
-data/*.sqlite*
+*.sqlite*
+*.db
+*.db-*
+data/*.csv
 data/directory.json
 test-results/
 .vercel

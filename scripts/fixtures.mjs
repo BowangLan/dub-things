@@ -1,0 +1,22 @@
+import { readFileSync } from "node:fs";
+
+export async function seedDirectory(db) {
+  await db.executeMultiple(readFileSync("data/schema.sql", "utf8"));
+  await db.executeMultiple(`
+    WITH RECURSIVE sample(n) AS (VALUES(1) UNION ALL SELECT n+1 FROM sample WHERE n<40)
+    INSERT INTO projects
+    SELECT 'sample-'||n, printf('Sample %02d',n),
+      CASE WHEN n<=8 THEN 'Housing' ELSE 'Courses & registration' END,
+      'Seattle', CASE WHEN n=9 THEN 'Chrome' ELSE 'iOS' END,
+      'Example description', CASE WHEN n<=3 THEN 'Example Builder' ELSE '' END,
+      'https://example.org/'||n, '2026-01', 'Published', 'Main', '', '', '', '', 5, n, 0, NULL
+    FROM sample;
+    INSERT INTO people VALUES ('example','Example Builder'), ('another','Another Builder');
+    INSERT INTO project_people VALUES ('sample-1','example'),('sample-1','another'),
+      ('sample-2','example'),('sample-3','example');
+    INSERT INTO repositories VALUES ('example/sample','https://github.com/example/sample','MIT',42,3,NULL);
+    INSERT INTO project_repositories VALUES ('sample-1','example/sample');
+    INSERT INTO links VALUES ('sample-1','source','https://example.org/source'),
+      ('sample-2','unavailable','https://example.org/old');
+  `);
+}

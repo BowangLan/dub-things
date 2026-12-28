@@ -12,7 +12,6 @@ const config = {
     ];
   },
   devIndicators: false,
-  outputFileTracingIncludes: { "/*": ["./data/projects.sqlite"] },
   serverExternalPackages: ["drizzle-orm"],
 };
 export default config;

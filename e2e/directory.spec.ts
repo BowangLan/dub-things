@@ -4,14 +4,14 @@ test("search, inspect credits, navigate back and clear", async ({ page }) => {
   const search = page.getByRole("textbox", { name: "Search Projects" });
   await page.keyboard.press("/");
   await expect(search).toBeFocused();
-  await search.fill("Connor Zacharias");
+  await search.fill("Example Builder");
   await expect(page.locator("article")).toHaveCount(3);
-  await page.getByRole("link", { name: "DubCheck", exact: true }).click();
-  await page.getByRole("link", { name: "Connor Zacharias" }).click();
+  await page.getByRole("link", { name: "Sample 01", exact: true }).click();
+  await page.getByRole("link", { name: "Example Builder" }).click();
   await expect(page.locator("article")).toHaveCount(3);
   await page.goBack();
   await page.goBack();
-  await expect(search).toHaveValue("Connor Zacharias");
+  await expect(search).toHaveValue("Example Builder");
   await search.fill("zzzzzzzzzzzzzzz");
   await page.getByText("Clear Filters").click();
   await expect(page.locator("article")).toHaveCount(18);
@@ -29,14 +29,14 @@ test("filter, sort and switch layouts", async ({ page }) => {
   await page.getByRole("option", { name: "Seattle" }).click();
   await page.getByRole("combobox", { name: "Sort By" }).click();
   await page.getByRole("option", { name: "Name A–Z" }).click();
-  await expect(page.locator("h3").first()).toContainText("AptSift");
+  await expect(page.locator("h3").first()).toContainText("Sample 01");
   await page.getByLabel("List View").click();
   await page.reload();
   await expect(page.getByLabel("List View")).toHaveAttribute(
     "aria-pressed",
     "true",
   );
-  await expect(page.locator("h3").first()).toContainText("AptSift");
+  await expect(page.locator("h3").first()).toContainText("Sample 01");
 });
 test("mobile category and format filters fit the viewport", async ({
   page,
@@ -51,7 +51,7 @@ test("mobile category and format filters fit the viewport", async ({
     page.getByRole("option", { name: "iOS", exact: true }),
   ).toBeVisible();
   await page.getByRole("option", { name: "Chrome", exact: true }).click();
-  await expect(page.locator("h3").first()).toHaveText("NoBadProfessors");
+  await expect(page.locator("h3").first()).toHaveText("Sample 09");
   const tag = "Courses & Registration";
   await expect(
     page.locator("article").first().getByText(tag, { exact: true }),
@@ -62,11 +62,9 @@ test("mobile category and format filters fit the viewport", async ({
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     360,
   );
-  await page
-    .getByRole("link", { name: "NoBadProfessors", exact: true })
-    .click();
+  await page.getByRole("link", { name: "Sample 09", exact: true }).click();
   await expect(
-    page.getByRole("heading", { level: 1, name: "NoBadProfessors" }),
+    page.getByRole("heading", { level: 1, name: "Sample 09" }),
   ).toBeVisible();
   await expect(page.getByText(tag, { exact: true })).toBeVisible();
 });

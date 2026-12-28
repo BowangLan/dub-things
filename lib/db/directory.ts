@@ -6,7 +6,7 @@ import {
   notExists,
   sql,
 } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/bun-sqlite";
+import { orm } from "./client";
 import {
   projects,
   projectTeams,
@@ -16,8 +16,6 @@ import {
   projectRepositories,
   links,
 } from "./schema";
-
-export const databasePath = process.env.DIRECTORY_DB ?? "data/projects.sqlite";
 
 export const unclaimed = notExists(
   sql`(SELECT 1 FROM ${projectTeams} WHERE ${projectTeams.project_id} = ${projects.id})`,
@@ -36,43 +34,33 @@ function groupByProject<T>(rows: { projectId: string; item: T }[]) {
   return groups;
 }
 
-// Read the complete CSV snapshot in four queries, preserving source order.
-export function readDirectory() {
-  const db = drizzle({ connection: { source: databasePath, readonly: true } });
-  try {
-    const builders = groupByProject(
-      db
-        .select({ projectId: projectPeople.project_id, item: people })
-        .from(projectPeople)
-        .innerJoin(people, eq(people.id, projectPeople.person_id))
-        .orderBy(sql`${projectPeople}.rowid`)
-        .all(),
-    );
-    const repos = groupByProject(
-      db
-        .select({
-          projectId: projectRepositories.project_id,
-          item: repositories,
-        })
-        .from(projectRepositories)
-        .innerJoin(
-          repositories,
-          eq(repositories.id, projectRepositories.repository_id),
-        )
-        .orderBy(sql`${projectRepositories}.rowid`)
-        .all(),
-    );
-    const resources = groupByProject(
-      db
-        .select({
-          projectId: links.project_id,
-          item: { kind: links.kind, url: links.url },
-        })
-        .from(links)
-        .orderBy(sql`rowid`)
-        .all(),
-    );
-    return db
+export async function readDirectory() {
+  const db = orm();
+  const [builderRows, repoRows, resourceRows, listings] = await db.batch([
+    db
+      .select({ projectId: projectPeople.project_id, item: people })
+      .from(projectPeople)
+      .innerJoin(people, eq(people.id, projectPeople.person_id))
+      .orderBy(sql`${projectPeople}.rowid`),
+    db
+      .select({
+        projectId: projectRepositories.project_id,
+        item: repositories,
+      })
+      .from(projectRepositories)
+      .innerJoin(
+        repositories,
+        eq(repositories.id, projectRepositories.repository_id),
+      )
+      .orderBy(sql`${projectRepositories}.rowid`),
+    db
+      .select({
+        projectId: links.project_id,
+        item: { kind: links.kind, url: links.url },
+      })
+      .from(links)
+      .orderBy(sql`rowid`),
+    db
       .select({
         ...publicFields,
         canRevoke:
@@ -82,15 +70,15 @@ export function readDirectory() {
       })
       .from(projects)
       .where(and(eq(revoked, false), isNotNull(source_order)))
-      .orderBy(source_order)
-      .all()
-      .map((p) => ({
-        ...p,
-        people: builders.get(p.id) ?? [],
-        repos: repos.get(p.id) ?? [],
-        links: resources.get(p.id) ?? [],
-      }));
-  } finally {
-    db.$client.close();
-  }
+      .orderBy(source_order),
+  ]);
+  const builders = groupByProject(builderRows);
+  const repos = groupByProject(repoRows);
+  const resources = groupByProject(resourceRows);
+  return listings.map((p) => ({
+    ...p,
+    people: builders.get(p.id) ?? [],
+    repos: repos.get(p.id) ?? [],
+    links: resources.get(p.id) ?? [],
+  }));
 }

@@ -4,5 +4,5 @@ import { connection } from "next/server";
 
 export default async function Home() {
   await connection();
-  return <Directory projects={listProjects()} />;
+  return <Directory projects={await listProjects()} />;
 }

@@ -4,7 +4,7 @@ test("signed-out visitors cannot see admin data", async ({ page }) => {
   for (const path of [
     "/admin",
     "/admin?tab=teams",
-    "/admin?edit=cona-uw-floor-plans",
+    "/admin?edit=sample-1",
     "/admin?create=1",
   ]) {
     const response = await page.goto(path);
@@ -12,7 +12,7 @@ test("signed-out visitors cannot see admin data", async ({ page }) => {
     expect(response?.headers()["cache-control"]).toContain("no-store");
     await expect(page.getByText("Admin Access Required")).toBeVisible();
     await expect(page.getByText("New Project")).toHaveCount(0);
-    expect(await response?.text()).not.toContain("Cona · UW floor plans");
+    expect(await response?.text()).not.toContain("Sample 01");
   }
 });
 
@@ -32,7 +32,7 @@ test("verified Clerk test admin can open a project", async ({ page }) => {
     timeout: 15000,
   });
   await page.goto("/admin");
-  await page.getByRole("link", { name: /Cona · UW floor plans/ }).click();
+  await page.getByRole("link", { name: /Sample 01/ }).click();
   await expect(
     page.getByRole("button", { name: "Save Changes" }),
   ).toBeVisible();

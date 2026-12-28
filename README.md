@@ -4,13 +4,14 @@ A searchable directory of University of Washington student software. Built with 
 
 ## Run locally
 
-Use Bun 1.4.5 and Node.js 22.13 or newer for tooling. No database service is needed.
+Use Bun 1.4.5 and Node.js 22.13 or newer for tooling. Configure your own Turso database using the instructions below.
 
 ```sh
 bun install --frozen-lockfile
 clerk auth login
 clerk link --app app_3O4mSskk3g0bkOxkVgXUc4Of6Pw
 clerk env pull
+# Add the Turso settings to .env.local before starting.
 bun run dev
 ```
 
@@ -20,7 +21,7 @@ Open http://localhost:3000. For production, run `bun run build` and then `bun ru
 
 The [Clerk CLI](https://clerk.com/docs/guides/development/clerk-cli) commands above require access to the dub-things development app. Run them once to populate the ignored `.env.local` with `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY`. For a fork, link your own app instead.
 
-Browsing stays public. Select **Sign in** to use Google or an email verification code. New users can sign up in the same dialog. Clerk stores accounts and sessions independently of the directory import. Use the avatar menu to manage your account or sign out.
+Browsing stays public. Select **Sign in** to use Google or an email verification code. New users can sign up in the same dialog. Clerk stores accounts and sessions independently of the directory. Use the avatar menu to manage your account or sign out.
 
 For production, configure a Clerk production instance with email codes for verification and sign-in, passwords disabled, and [Google OAuth credentials](https://clerk.com/docs/guides/configure/auth-strategies/social-connections/google). Set the production keys before building and keep the secret key server-side.
 
@@ -36,7 +37,7 @@ Use only real admin addresses in production. The fixed-code Clerk test account r
 
 Admins can create and edit listings, assign teams, manage local users and memberships, change revoke codes, hide or restore projects, and permanently delete listings. Team members use Clerk IDs. Adding an ID here does not grant admin access or provision a Clerk login.
 
-Saving a listing makes SQLite authoritative for that project ID. Reimports skip edited and deleted IDs. Hiding and restoring alone leave CSV updates enabled. Builder IDs and GitHub repositories are shared, so editing their details affects all linked listings. Back up the database before deploying or replacing storage.
+Changes are saved directly to Turso. Builder IDs and GitHub repositories are shared, so editing their details affects all linked listings. Back up the database before deploying or replacing storage.
 
 ## MCP server
 
@@ -62,9 +63,14 @@ Updates preserve omitted fields. Each supplied array (`people`, `repositories`, 
 
 ## Data
 
-The 2026 snapshot is in [data/projects.csv](data/projects.csv). It includes the main collection and related entries marked Extra. Featured order follows the file. Scores, confidence, traction and repository activity are source observations, not live metrics. Dates retain their original precision and basis.
+The directory reads live data from Turso. Create an empty database and run [the schema](data/schema.sql) once in its SQL shell. Set the following server-side variables in the ignored `.env.local` file and in the deployment environment. Use separate credentials for forks and test deployments.
 
-Edit the CSV, then run `bun run data` to refresh SQLite. Dev and build also run the import. Set `DIRECTORY_DB` to a persistent, writable SQLite path (default `data/projects.sqlite`) shared by the importer and server. Back up this file. Imports preserve users, teams, memberships, project associations and takedowns by project ID. IDs come from project names, so migrate the ID when renaming a project. Rows missing from the CSV stay hidden.
+```dotenv
+TURSO_DATABASE_URL=libsql://your-database.turso.io
+TURSO_AUTH_TOKEN=your-database-token
+```
+
+Use the admin dashboard or the MCP tools to add listings. Development and production builds never seed or overwrite the database. Do not commit database exports or credentials. Featured order follows `source_order`. Scores, confidence, traction and repository activity are source observations.
 
 ### Teams and takedowns
 
@@ -74,15 +80,15 @@ To set or rotate an unclaimed project's code, copy the ID from its URL and pipe 
 
 ```sh
 read -rs code
-printf '%s' "$code" | bun scripts/set-revoke-code.ts cona-uw-floor-plans
+printf '%s' "$code" | bun scripts/set-revoke-code.ts example-project
 unset code
 ```
 
-Use a long, random code unique to the project. Only its Argon2id hash is stored. Anyone with the code can open **Take down this project** on the project page without signing in. A successful submission sets `projects.revoked` to true and clears the code. This hides the listing from the site. The source CSV and Git history remain unchanged.
+Use a long, random code unique to the project. Only its Argon2id hash is stored. Anyone with the code can open **Take down this project** on the project page without signing in. A successful submission sets `projects.revoked` to true and clears the code. This hides the listing from the site.
 
-[The schema](data/schema.sql) supports many-to-many relationships between projects and people through project_people and between projects and GitHub repositories through project_repositories. Separate links retain source, profile and unavailable-code URLs. Use a space, vertical bar and space to separate links in the CSV. Only HTTPS links are accepted.
+[The schema](data/schema.sql) supports many-to-many relationships between projects and people through project_people and between projects and GitHub repositories through project_repositories. Separate links retain source, profile and unavailable-code URLs. Only HTTPS links are accepted.
 
-Builder credits remain intact. The importer also extracts names and handles, excluding generic credits and affiliations. A repeated name is merged only when the projects share a profile URL. This heuristic can split a builder or merge namesakes. Review the source links before drawing conclusions about identity. Profiles are associated with projects because credits and links have no reliable one-to-one ordering.
+Keep the original credit text when linking individual builders. Use distinct IDs for people who share a name. Profiles are associated with projects because credits and links have no reliable one-to-one ordering.
 
 To add a new category, include its icon and colors in [components/marks.tsx](components/marks.tsx). New campus and format values appear automatically.
 
@@ -96,7 +102,7 @@ bunx playwright install chromium
 bun run e2e
 ```
 
-The browser tests run against the production build on port 3181 or reuse a server already listening there. Set CHROMIUM_PATH to use an existing Chromium executable.
+Tests use synthetic records. Unit tests run in memory. Browser tests start the production build on port 3181 with a disposable database. Set CHROMIUM_PATH to use an existing Chromium executable.
 
 The login tests use the Clerk development instance and require network access. To also exercise email verification, session persistence and sign-out, set `CLERK_SMOKE_EMAIL` to an existing [Clerk test address](https://clerk.com/docs/guides/development/testing/test-emails-and-phones) with the `+clerk_test` suffix.
 

@@ -11,7 +11,7 @@ import { adminAccess } from "./access";
 import { AdminForm } from "./form";
 
 export const metadata = { title: "Admin", robots: { index: false } };
-type Data = ReturnType<typeof adminData>;
+type Data = Awaited<ReturnType<typeof adminData>>;
 const panel = "border bg-card p-5 sm:p-7 space-y-5";
 const grid = "grid gap-4 sm:grid-cols-2";
 const input = "mt-1.5 font-normal";
@@ -324,7 +324,7 @@ export default async function Page({
     );
   const { edit, create, tab, q = "", status = "", saved } = await searchParams;
   if (Array.isArray(edit) || Array.isArray(q)) notFound();
-  const data = adminData(edit, tab === "teams" && !edit && !create);
+  const data = await adminData(edit, tab === "teams" && !edit && !create);
   if (edit && !data.project) notFound();
   const rows = data.rows.filter(
     (r) =>
