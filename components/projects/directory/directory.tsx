@@ -2,7 +2,16 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Grid2X2, List, Search, X } from "lucide-react";
+import {
+  ArrowDownAZ,
+  Clock,
+  Grid2X2,
+  List,
+  Search,
+  Sparkles,
+  Star,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/controls/button";
 import { categories } from "@/components/projects/categories/categories";
 import { Selection } from "@/components/shared/motion/selection";
@@ -16,7 +25,13 @@ import { changeFilter } from "./change-filter";
 const pageSize = 18;
 const allCampuses = "All campuses";
 const allFormats = "All formats";
-const sorts = ["Featured", "Newest", "Name A–Z", "Most stars"];
+const sortIcons = {
+  Featured: Sparkles,
+  Newest: Clock,
+  "Name A–Z": ArrowDownAZ,
+  "Most stars": Star,
+};
+const sorts = Object.keys(sortIcons);
 
 export function Directory({ projects }: { projects: Summary[] }) {
   const params = useSearchParams();
@@ -78,11 +93,11 @@ export function Directory({ projects }: { projects: Summary[] }) {
     const filtered = matching.filter(
       (p) => category === categories[0] || p.category === category,
     );
-    if (sort === sorts[1])
+    if (sort === "Newest")
       filtered.sort((a, b) => b.date_shown.localeCompare(a.date_shown));
-    if (sort === sorts[2])
+    if (sort === "Name A–Z")
       filtered.sort((a, b) => a.name.localeCompare(b.name));
-    if (sort === sorts[3]) filtered.sort((a, b) => b.stars - a.stars);
+    if (sort === "Most stars") filtered.sort((a, b) => b.stars - a.stars);
     return filtered;
   }, [matching, category, sort]);
   const page = Math.max(1, Math.floor(Number(params.get("page"))) || 1);
@@ -148,6 +163,7 @@ export function Directory({ projects }: { projects: Summary[] }) {
               label="Sort By"
               value={sort}
               items={sorts}
+              icons={sortIcons}
               name="sort"
             />
             <h2 className="min-[1024px]:sr-only" aria-live="polite">

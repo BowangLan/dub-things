@@ -8,9 +8,11 @@ import { ChevronDownIcon } from "lucide-react";
 export function SelectTrigger({
   className,
   size = "default",
+  showChevron = true,
   children,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Trigger> & {
+  showChevron?: boolean;
   size?: "sm" | "default";
 }) {
   return (
@@ -24,9 +26,11 @@ export function SelectTrigger({
       {...props}
     >
       {children}
-      <SelectPrimitive.Icon asChild>
-        <ChevronDownIcon className="pointer-events-none size-4 text-muted-foreground" />
-      </SelectPrimitive.Icon>
+      {showChevron && (
+        <SelectPrimitive.Icon asChild>
+          <ChevronDownIcon className="pointer-events-none size-4 text-muted-foreground" />
+        </SelectPrimitive.Icon>
+      )}
     </SelectPrimitive.Trigger>
   );
 }

@@ -1,44 +1,58 @@
 import { memo, useState } from "react";
+import { ArrowUpDown, type LucideIcon } from "lucide-react";
 import { Select } from "@/components/ui/select/select";
 import { SelectTrigger } from "@/components/ui/select/select-trigger";
 import { SelectValue } from "@/components/ui/select/select-value";
 import { SelectContent } from "@/components/ui/select/select-content";
 import { SelectItem } from "@/components/ui/select/select-item";
-import { displayLabel } from "@/lib/utils";
+import { cn, displayLabel } from "@/lib/utils";
 import { changeFilter } from "@/components/projects/directory/change-filter";
 
 export const FilterSelect = memo(function FilterSelect({
   label,
   value,
   items,
+  icons,
   name,
 }: {
   label: string;
   value: string;
   items: readonly string[];
+  icons?: Record<string, LucideIcon>;
   name: "category" | "campus" | "format" | "sort";
 }) {
   const [pointer, setPointer] = useState(false);
+  const isSort = name === "sort";
+  const triggerLabel = isSort ? `${label} ${displayLabel(value)}` : label;
   return (
     <Select value={value} onValueChange={(value) => changeFilter(name, value)}>
       <SelectTrigger
-        aria-label={label}
+        aria-label={triggerLabel}
+        title={isSort ? triggerLabel : undefined}
+        showChevron={!isSort}
         onPointerDownCapture={() => setPointer(true)}
         onKeyDownCapture={() => setPointer(false)}
-        className="glass-surface hover:border-primary data-[state=open]:border-primary"
+        className={cn(
+          "glass-surface hover:border-primary data-[state=open]:border-primary",
+          isSort && "w-8 justify-center p-0",
+        )}
       >
-        <SelectValue />
+        {isSort ? <ArrowUpDown aria-hidden="true" /> : <SelectValue />}
       </SelectTrigger>
       <SelectContent
         className="glass-surface"
         position="popper"
         data-motion={pointer}
       >
-        {items.map((item) => (
-          <SelectItem key={item} value={item}>
-            {displayLabel(item)}
-          </SelectItem>
-        ))}
+        {items.map((item) => {
+          const Icon = icons?.[item];
+          return (
+            <SelectItem key={item} value={item}>
+              {Icon && <Icon aria-hidden="true" />}
+              {displayLabel(item)}
+            </SelectItem>
+          );
+        })}
       </SelectContent>
     </Select>
   );
