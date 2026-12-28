@@ -631,10 +631,6 @@ aside button[aria-pressed="true"] span {
 }
 .views {
   display: flex;
-  background: var(--background);
-}
-.dark .views {
-  background: color-mix(in srgb, var(--input) 30%, transparent);
 }
 .views button {
   background: transparent;
@@ -644,6 +640,45 @@ aside button[aria-pressed="true"] span {
 }
 .mobile-category {
   display: none;
+}
+
+.views,
+.directory-filter {
+  background-color: var(--card);
+}
+.directory-filter[data-slot="select-trigger"]:is(:hover, [data-state="open"]) {
+  background-color: color-mix(
+    in srgb,
+    var(--muted) var(--glass-opacity, 100%),
+    transparent
+  );
+}
+@supports (backdrop-filter: blur(1px)) {
+  @media not (prefers-reduced-transparency: reduce) {
+    .catalog .project-card,
+    .toolbar .searchbox,
+    .views,
+    .directory-filter {
+      --glass-opacity: 62%;
+      --muted-foreground: light-dark(#545460, #bdbdc9);
+      background-color: color-mix(
+        in srgb,
+        var(--card) var(--glass-opacity),
+        transparent
+      );
+      background-image: linear-gradient(
+        145deg,
+        light-dark(#ffffffad, #eeeaff14),
+        transparent 55%,
+        light-dark(#8063bd0d, #af91ff0a)
+      );
+      backdrop-filter: blur(18px) saturate(145%);
+    }
+    /* Open menus sit above card text as well as the sky. */
+    .directory-filter[data-slot="select-content"] {
+      --glass-opacity: 80%;
+    }
+  }
 }
 
 .cards {

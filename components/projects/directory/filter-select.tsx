@@ -25,11 +25,15 @@ export const FilterSelect = memo(function FilterSelect({
         aria-label={label}
         onPointerDownCapture={() => setPointer(true)}
         onKeyDownCapture={() => setPointer(false)}
-        className="bg-card/75 hover:bg-muted dark:bg-card/75 dark:hover:bg-muted"
+        className="directory-filter"
       >
         <SelectValue />
       </SelectTrigger>
-      <SelectContent position="popper" data-motion={pointer}>
+      <SelectContent
+        className="directory-filter"
+        position="popper"
+        data-motion={pointer}
+      >
         {items.map((item) => (
           <SelectItem key={item} value={item}>
             {displayLabel(item)}
