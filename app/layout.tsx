@@ -41,7 +41,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             enableSystem={false}
           >
             <Header source={source} />
-            <main>{children}</main>
+            {children}
             <Suspense fallback={null}>
               <PageEntrance />
             </Suspense>

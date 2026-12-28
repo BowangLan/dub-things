@@ -235,9 +235,314 @@ kbd {
     sans-serif;
 }
 
-body {
+.public-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
   --campus: url(/campus.png);
 }
+.dark .public-backdrop {
+  --campus: url(/campus-night.webp);
+}
+@media print {
+  .public-backdrop {
+    display: none;
+  }
+}
+
+/* Keep the controls on the shaded edges of the panorama. */
+body:has(.public-backdrop) > header {
+  height: 148px;
+  border: 0;
+  background: transparent;
+}
+body:has(.public-backdrop) > header nav a:not([aria-current]),
+body:has(.public-backdrop) > header .ml-auto > a:not([data-slot]),
+.catalog aside h2 {
+  color: var(--foreground);
+}
+.seattle-sky {
+  --center: min(63%, 50% + 196px);
+  --scale: 1;
+  --corner-radius: 16;
+  --sky-top: 0px;
+  --horizon: calc(var(--sky-top) + 134px * var(--scale));
+  --disc-top: #fffdeb;
+  --disc-base: #aaa1ff;
+  --zenith: #090d32;
+  --haze: #654eab;
+  --ridge: #393467;
+  --shore: #181834;
+  color: #aaa0eb;
+  position: absolute;
+  overflow: hidden;
+  z-index: -20;
+  inset: 0 0 auto;
+  height: 480px;
+  background:
+    radial-gradient(
+      ellipse 56% 220px at var(--center) var(--horizon),
+      var(--haze),
+      transparent
+    ),
+    linear-gradient(
+      var(--zenith),
+      var(--ridge) var(--horizon),
+      var(--shore) calc(var(--horizon) + 80px),
+      transparent
+    );
+  mask-image: linear-gradient(
+    black var(--horizon),
+    #0007 calc(var(--horizon) + 100px),
+    transparent
+  );
+}
+.seattle-sky[data-sky="day"] {
+  --disc-top: #fffff7;
+  --disc-base: #ffdc7e;
+  --zenith: #145390;
+  --haze: #81d4f9;
+  --ridge: #426e9c;
+  --shore: #19334e;
+  color: #eafcff;
+}
+.seattle-sky[data-sky="sunrise"] {
+  --disc-top: #ffffd9;
+  --disc-base: #ffba65;
+  --zenith: #383061;
+  --haze: #ff969a;
+  --ridge: #9e6082;
+  --shore: #432c55;
+  color: #ffd3c0;
+}
+.seattle-sky[data-sky="sunset"] {
+  --disc-top: #fff594;
+  --disc-base: #ff833f;
+  --zenith: #221039;
+  --haze: #fc4956;
+  --ridge: #953263;
+  --shore: #331736;
+  color: #ff9473;
+}
+/* Keep the lake lighter than the silhouettes and clear of the filters. */
+:root:not(.dark) .seattle-sky {
+  --zenith: #e7e5fc;
+  --haze: #877fcf;
+  --ridge: #938fca;
+  --shore: #514c87;
+  --disc-base: #c4bcff;
+  color: #edeaff;
+  background:
+    radial-gradient(
+      ellipse 44% 185px at var(--center) 42px,
+      var(--haze),
+      transparent
+    ),
+    linear-gradient(var(--zenith), var(--background) 210px);
+  mask-image: linear-gradient(
+    black var(--horizon),
+    #0004 calc(var(--horizon) + 38px),
+    transparent calc(var(--horizon) + 80px)
+  );
+}
+:root:not(.dark) .seattle-sky[data-sky="day"] {
+  --zenith: #e0f1ff;
+  --haze: #79c8fa;
+  --ridge: #7eafd2;
+  --shore: #365f86;
+  --disc-base: #ffce62;
+  color: #fff;
+}
+:root:not(.dark) .seattle-sky[data-sky="sunrise"] {
+  --zenith: #f4e7f6;
+  --haze: #ffb69e;
+  --ridge: #b889ac;
+  --shore: #79547e;
+  --disc-base: #ffb060;
+  color: #fff2df;
+}
+:root:not(.dark) .seattle-sky[data-sky="sunset"] {
+  --zenith: #efe3fd;
+  --haze: #fc8592;
+  --ridge: #b36990;
+  --shore: #683a68;
+  --disc-base: #ff833f;
+  color: #ffdfc2;
+}
+:root:not(.dark) .seattle-sky::after {
+  mask-image: none;
+}
+/* Each SVG layer starts in the same local landscape coordinates. */
+.sky-layer {
+  transform: translate(var(--center), var(--sky-top)) scale(var(--scale));
+}
+/* Give unboxed page text enough contrast as it crosses the horizon. */
+@keyframes sky-recede {
+  to {
+    opacity: 0.16;
+  }
+}
+@supports (animation-timeline: scroll()) {
+  body:not(:has(.catalog)) .seattle-sky {
+    animation: sky-recede linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0px 85px;
+  }
+}
+@supports not (animation-timeline: scroll()) {
+  .public-backdrop ~ main:not(:has(.catalog)) {
+    background: linear-gradient(
+      transparent,
+      color-mix(in srgb, var(--background) 84%, transparent) 44px
+    );
+  }
+}
+
+@keyframes sky-drift {
+  to {
+    transform: translate(var(--end-x), var(--end-y, var(--sky-top)))
+      scale(var(--end-scale, var(--scale)));
+  }
+}
+@keyframes sky-fade {
+  to {
+    opacity: var(--end-opacity, 0);
+  }
+}
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .seattle-sky::before,
+    .seattle-sky::after,
+    .sky-land,
+    .sky-shade,
+    .sky-city-glow,
+    .sky-waves,
+    .sky-orbit,
+    .sky-reflection,
+    .sky-city,
+    .sky-clouds-far,
+    .sky-clouds-near {
+      animation: sky-fade cubic-bezier(0.3, 0.1, 0.7, 0.9) both;
+      animation-timeline: scroll(root block);
+      animation-range: 0px 480px;
+    }
+    .sky-shade {
+      --end-opacity: 0.6;
+    }
+    .sky-city-glow {
+      --end-opacity: 0.38;
+    }
+    .sky-waves {
+      --end-opacity: 0.1;
+    }
+    .sky-orbit,
+    .sky-reflection,
+    .sky-city {
+      animation-name: sky-drift;
+    }
+    .sky-clouds-far,
+    .sky-clouds-near {
+      animation-name: sky-drift, sky-fade;
+      --end-opacity: 0.08;
+    }
+    .sky-orbit,
+    .sky-reflection {
+      --inset: calc(var(--corner-radius) * 1px + 3px);
+      --end-x: calc(100% - var(--inset));
+    }
+    .sky-orbit {
+      --end-scale: calc(var(--corner-radius) / var(--radius));
+      --end-y: calc(var(--inset) - var(--disc-y) * var(--end-scale));
+    }
+    .sky-city {
+      /* The Space Needle sits 272 units left of the scene origin. */
+      --end-x: calc(
+        272px * var(--scale) + max(14px, 2vw, min(160px, 25vw - 320px))
+      );
+    }
+    .sky-clouds-far {
+      --end-x: calc(var(--center) - 32px);
+    }
+    .sky-clouds-near {
+      --end-x: calc(var(--center) - 86px);
+    }
+  }
+}
+.seattle-sky::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      var(--background) max(7%, 50% - 640px),
+      transparent max(40%, 50% - 145px) min(68%, 50% + 260px),
+      var(--background) min(94%, 50% + 590px)
+    ),
+    linear-gradient(
+      transparent var(--horizon),
+      var(--background) calc(var(--horizon) + 135px)
+    );
+  mask-image: linear-gradient(black 10%, #0006 30%, black 75%);
+}
+@media (width > 1250px) {
+  .seattle-sky {
+    --corner-radius: 22;
+  }
+}
+@media (width >= 1420px) {
+  .seattle-sky {
+    --corner-radius: 31;
+  }
+}
+@media (width >= 1560px) {
+  .seattle-sky {
+    --corner-radius: 52;
+  }
+}
+@media (width < 1160px) {
+  .seattle-sky::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: linear-gradient(
+      color-mix(in srgb, var(--background) 95%, transparent),
+      transparent 83px
+    );
+  }
+}
+@media (width < 1024px) {
+  .seattle-sky {
+    --scale: 0.8;
+    --sky-top: 24px;
+    --corner-radius: 12;
+  }
+}
+@media (max-width: 740px) {
+  body:has(.public-backdrop) > header {
+    height: 158px;
+  }
+  .seattle-sky {
+    --center: 71%;
+    --scale: 0.65;
+    --sky-top: 52px;
+    --corner-radius: 7;
+  }
+  .seattle-sky::after {
+    background:
+      radial-gradient(
+        ellipse 65% 70px at 10% 62px,
+        var(--background) 15%,
+        transparent
+      ),
+      linear-gradient(90deg, var(--background), transparent 65%),
+      linear-gradient(transparent var(--horizon), var(--background) 265px);
+  }
+}
+
 .catalog {
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr);
@@ -245,41 +550,28 @@ body {
   padding-block: 24px 60px;
   min-height: 70vh;
 }
-.dark body {
-  --campus: url(/campus-night.webp);
-}
-body:has(.catalog)::before,
-.catalog aside::after {
+.public-backdrop::after {
   content: "";
-  pointer-events: none;
+  position: absolute;
   z-index: -1;
   background: var(--campus) right top / cover no-repeat;
   filter: saturate(0.75);
   opacity: 0.34;
-}
-body:has(.catalog)::before {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: min(100%, 1240px);
-  height: clamp(264px, 31vw, 410px);
-  mask-image: radial-gradient(
-    ellipse 70% 94% at top right,
-    black 10%,
-    #000a 48%,
-    transparent
-  );
-}
-.catalog aside::after {
-  position: relative;
-  display: block;
+  bottom: 0;
+  left: 0;
+  /* Cover the outer margin, category column and grid gap. */
+  width: calc(max(4%, 50% - 640px) + 220px + 32px);
   height: clamp(206px, 17vw, 340px);
-  margin: -64px -32px 0 min(-4vw, 640px - 50vw);
   transform: scaleX(-1);
   mask-image:
     linear-gradient(transparent, #0003 28%, #000e 52%, black 68%, transparent),
     linear-gradient(to left, black 70%, transparent);
   mask-composite: intersect;
+}
+@media (height < 780px) {
+  .public-backdrop::after {
+    opacity: 0.16;
+  }
 }
 aside h2 {
   font-size: 13px;
@@ -470,6 +762,9 @@ footer a {
     gap: 22px;
     grid-template-columns: 212px minmax(0, 1fr);
   }
+  .public-backdrop::after {
+    width: calc(3.5% + 212px + 22px);
+  }
   .cards {
     gap: 12px;
   }
@@ -489,9 +784,8 @@ footer a {
   .catalog {
     display: block;
   }
-  body:has(.catalog)::before {
-    opacity: 0.28;
-    mask-image: linear-gradient(black, #000a 66%, transparent);
+  .public-backdrop::after {
+    display: none;
   }
   .mobile-category {
     display: block;

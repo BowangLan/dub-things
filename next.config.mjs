@@ -1,4 +1,5 @@
 const config = {
+  allowedDevOrigins: process.env.DUB_DEV_HOST ? [process.env.DUB_DEV_HOST] : [],
   async headers() {
     return [
       {

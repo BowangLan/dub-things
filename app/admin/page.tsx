@@ -25,10 +25,10 @@ export default async function Page({
 }) {
   if (!(await adminAccess()))
     return (
-      <div className="content">
+      <main className="content">
         <h1>Admin Access Required</h1>
         <p>Sign in with an authorized email address to manage the directory.</p>
-      </div>
+      </main>
     );
   const { edit, create, tab, q = "", status = "", saved } = await searchParams;
   if (Array.isArray(edit) || Array.isArray(q)) notFound();
@@ -51,7 +51,7 @@ export default async function Page({
               : true),
   );
   return (
-    <div className="wrap space-y-6 py-10 text-sm">
+    <main className="wrap space-y-6 py-10 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-4xl">Directory Admin</h1>
         <Button asChild>
@@ -154,6 +154,6 @@ export default async function Page({
           </div>
         </>
       )}
-    </div>
+    </main>
   );
 }

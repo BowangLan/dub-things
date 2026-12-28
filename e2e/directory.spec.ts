@@ -190,3 +190,178 @@ test("keyboard filters open immediately and restore focus under reduced motion",
     "true",
   );
 });
+
+test("public navigation preserves the sky and accumulated petals", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const backdrop = page.locator(".public-backdrop");
+  await expect(backdrop.locator("svg")).toBeVisible();
+  await expect(backdrop.locator("canvas")).toHaveCount(2);
+  const original = await backdrop.locator("svg, canvas").elementHandles();
+  for (const [name, url] of [
+    ["Sample 01", "/projects/sample-1"],
+    ["Example Builder", "/builders?person=example"],
+    ["All Builders", "/builders"],
+    ["About", "/about"],
+    ["Projects", "/"],
+  ]) {
+    await page
+      .getByRole("link", { name, exact: name !== "Example Builder" })
+      .click();
+    await expect(page).toHaveURL(url);
+    await expect(backdrop).toHaveCount(1);
+    for (const layer of original) {
+      expect(await layer.evaluate((el) => el.isConnected)).toBe(true);
+    }
+  }
+});
+
+test("petals resume after the hidden backdrop is resized in print preview", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 900, height: 600 });
+  await page.goto("/");
+  const air = page.locator(".public-backdrop canvas").first();
+  await expect(air).toHaveJSProperty("width", 900);
+  await page.emulateMedia({ media: "print" });
+  await expect(air).toBeHidden();
+  await page.setViewportSize({ width: 850, height: 600 });
+  await page.evaluate(() => new Promise(requestAnimationFrame));
+  await page.emulateMedia({ media: "screen" });
+  await expect(air).toHaveJSProperty("width", 850);
+  await expect
+    .poll(() =>
+      air.evaluate((canvas: HTMLCanvasElement) =>
+        canvas
+          .getContext("2d")!
+          .getImageData(0, 0, canvas.width, canvas.height)
+          .data.some(Boolean),
+      ),
+    )
+    .toBe(true);
+});
+
+for (const width of [390, 1440]) {
+  test(`the backdrop stays in place while projects scroll at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/");
+    const backdrop = page.locator(".public-backdrop");
+    await expect(backdrop.locator("svg")).toBeVisible();
+    await expect(backdrop.locator("canvas")).toHaveCount(2);
+    const positions = () =>
+      backdrop
+        .locator("svg, canvas")
+        .evaluateAll((layers) =>
+          layers.map((layer) => layer.getBoundingClientRect().toJSON()),
+        );
+    const initial = await positions();
+    const disc = backdrop.locator(".sky-orbit circle");
+    const needle = backdrop.locator("#space-needle");
+    const needleStart = await needle.evaluate(
+      (el) => el.getBoundingClientRect().left,
+    );
+    const first = page.getByRole("article").first();
+    await expect(first).toBeInViewport();
+    await page.evaluate(() => window.scrollTo(0, 600));
+    await expect(first).not.toBeInViewport();
+    expect(await backdrop.boundingBox()).toEqual({
+      x: 0,
+      y: 0,
+      width,
+      height: 800,
+    });
+    expect(await positions()).toEqual(initial);
+    await expect
+      .poll(() =>
+        disc.evaluate((el) => {
+          const { top, right } = el.getBoundingClientRect();
+          return Math.max(Math.abs(top), Math.abs(innerWidth - right));
+        }),
+      )
+      .toBeLessThan(8);
+    const needleBox = await needle.boundingBox();
+    expect(needleBox!.x).toBeGreaterThanOrEqual(0);
+    expect(needleBox!.x).toBeLessThan(Math.min(width * 0.05, needleStart));
+  });
+}
+
+test("scroll moves the light and its reflection together unless motion is reduced", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const center = (selector: string) =>
+    page.locator(selector).evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      return rect.left + rect.width / 2;
+    });
+  const disc = () => center(".sky-orbit circle");
+  const reflection = () => center("ellipse.sky-reflection");
+  const clouds = () => center(".sky-clouds-near");
+  const city = () => center("#space-needle");
+  const initialCity = await city();
+  const start = await disc();
+  const initialClouds = await clouds();
+  expect(start).toBeGreaterThan(page.viewportSize()!.width * 0.58);
+  await page.evaluate(() => window.scrollTo(0, 100));
+  await expect.poll(disc).toBeGreaterThan(start);
+  expect((await disc()) - start).toBeLessThan(
+    (page.viewportSize()!.width - start) * 0.2,
+  );
+  expect(await city()).toBeGreaterThan(initialCity * 0.8);
+  expect(await reflection()).toBeCloseTo(await disc(), 1);
+  expect(await clouds()).toBeLessThan(initialClouds);
+  expect(await city()).toBeLessThan(initialCity);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect.poll(disc).toBeCloseTo(start, 1);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.evaluate(() => window.scrollTo(0, 100));
+  await expect(page.locator(".public-backdrop canvas").first()).toBeHidden();
+  expect(await disc()).toBeCloseTo(start, 1);
+  expect(await clouds()).toBeCloseTo(initialClouds, 1);
+  expect(await city()).toBeCloseTo(initialCity, 1);
+});
+
+test.describe("Seattle sky", () => {
+  test.use({ timezoneId: "Asia/Tokyo", reducedMotion: "reduce" });
+
+  test("rises and sets on Seattle time independently of theme", async ({
+    page,
+  }) => {
+    await page.clock.install({ time: new Date("2026-06-21T11:15:00Z") });
+    await page.goto("/");
+    const sky = page.locator(".seattle-sky");
+    const sunY = () =>
+      sky
+        .locator("g[transform] circle")
+        .evaluate((sun) => sun.getBoundingClientRect().top);
+    await expect(sky).toHaveAttribute("data-sky", "night");
+
+    await page.clock.fastForward("00:45:00");
+    await expect(sky).toHaveAttribute("data-sky", "sunrise");
+    const morning = await sunY();
+    await page.clock.fastForward("00:30:00");
+    await expect.poll(sunY).toBeLessThan(morning);
+    await page.clock.fastForward("00:45:00");
+    await expect(sky).toHaveAttribute("data-sky", "day");
+
+    await page.clock.fastForward("14:30:00");
+    await expect(sky).toHaveAttribute("data-sky", "sunset");
+    const darkSky = await sky.evaluate(
+      (el) => getComputedStyle(el).backgroundImage,
+    );
+    await page.getByRole("button", { name: "Switch To Light Mode" }).click();
+    await expect(sky).toHaveAttribute("data-sky", "sunset");
+    await expect(sky).toHaveCSS("background-image", /radial-gradient/);
+    await expect(sky).not.toHaveCSS("background-image", darkSky);
+    const evening = await sunY();
+    await page.clock.fastForward("00:40:00");
+    await expect.poll(sunY).toBeGreaterThan(evening);
+    await page.clock.fastForward("00:35:00");
+    await expect(sky).toHaveAttribute("data-sky", "night");
+  });
+});

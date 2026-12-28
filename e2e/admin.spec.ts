@@ -11,6 +11,7 @@ test("signed-out visitors cannot see admin data", async ({ page }) => {
     expect(response?.headers()["x-frame-options"]).toBe("DENY");
     expect(response?.headers()["cache-control"]).toContain("no-store");
     await expect(page.getByText("Admin Access Required")).toBeVisible();
+    await expect(page.locator(".public-backdrop")).toHaveCount(0);
     await expect(page.getByText("New Project")).toHaveCount(0);
     expect(await response?.text()).not.toContain("Sample 01");
   }
