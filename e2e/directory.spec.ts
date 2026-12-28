@@ -207,27 +207,44 @@ test("resetting the mobile drawer preserves search and layout", async ({
   );
 });
 
-test("mobile menu keeps navigation and theme controls accessible", async ({
+test("mobile header keeps navigation visible and actions in the menu", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/");
-  const menu = page.getByRole("button", { name: "Open Menu" });
-  await menu.click();
-  const drawer = page.getByRole("dialog", { name: "Menu" });
-  await expect(drawer.getByRole("link", { name: "Projects" })).toHaveAttribute(
+  const header = page.getByRole("banner");
+  const nav = header.getByRole("navigation");
+  await expect(nav.getByRole("link")).toHaveText([
+    "Projects",
+    "Builders",
+    "About",
+  ]);
+  await expect(nav.getByRole("link", { name: "Projects" })).toHaveAttribute(
     "aria-current",
     "page",
   );
+  await expect(
+    header.getByRole("link", { name: "Submit Project" }),
+  ).toBeHidden();
+  await expect(header.getByRole("button", { name: "Sign In" })).toBeHidden();
+  await header.getByRole("button", { name: "Open Menu" }).click();
+  const drawer = page.getByRole("dialog", { name: "Menu" });
+  await expect(
+    drawer.getByRole("link", { name: "Submit Project" }),
+  ).toHaveAttribute("href", /issues\/new\?template=project.yml$/);
+  await expect(drawer.getByRole("button", { name: "Sign In" })).toBeVisible();
   await drawer.getByRole("button", { name: "Switch To Light Mode" }).click();
   await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
-  await drawer.getByRole("link", { name: "Builders" }).click();
+  await drawer.getByRole("button", { name: "Close" }).click();
+  await expect(drawer).toBeHidden();
+  await nav.getByRole("link", { name: "Builders" }).click();
   await expect(page).toHaveURL("/builders");
-  await expect(drawer).toBeHidden();
-  await menu.click();
-  await drawer.getByRole("link", { name: "Projects" }).click();
+  await expect(nav.getByRole("link", { name: "Builders" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await nav.getByRole("link", { name: "Projects" }).click();
   await expect(page).toHaveURL("/");
-  await expect(drawer).toBeHidden();
 });
 
 test("navbar and toolbar each stay on a single row at mobile widths", async ({
@@ -237,6 +254,16 @@ test("navbar and toolbar each stay on a single row at mobile widths", async ({
   await page.evaluate(() => document.fonts.ready);
   for (const width of [320, 390, 640, 768, 1023]) {
     await page.setViewportSize({ width, height: 760 });
+    if (width <= 740) {
+      const center = await page
+        .getByRole("banner")
+        .getByRole("navigation")
+        .evaluate((nav) => {
+          const { x, width } = nav.getBoundingClientRect();
+          return x + width / 2;
+        });
+      expect(Math.round(center)).toBe(width / 2);
+    }
     for (const bar of [page.getByRole("banner"), page.locator(".toolbar")]) {
       const centers = await bar
         .locator("a:visible, button:visible, input:visible")
