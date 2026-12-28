@@ -5,6 +5,7 @@ import { SearchBox } from "@/components/shared/search-box";
 import { ChevronRight, Plus } from "lucide-react";
 import { CategoryTag } from "@/components/projects/categories/category-tag";
 import { ProjectEditor } from "@/components/admin/panels/project-editor";
+import { Submissions } from "@/components/admin/panels/submissions";
 import { Claims } from "@/components/admin/panels/claims";
 import { Teams } from "@/components/admin/panels/teams";
 import { Button } from "@/components/ui/controls/button";
@@ -71,16 +72,17 @@ export default async function Page({
       </div>
       <div className="flex flex-wrap gap-x-6 border-b font-semibold">
         {[
-          ["Projects", "/admin"],
-          ["Teams & Users", "/admin?tab=teams"],
-          [`Claims (${data.claims.length})`, "/admin?tab=claims"],
-        ].map(([label, href], i) => (
+          ["Projects", ""],
+          ["Teams & Users", "teams"],
+          [`Claims (${data.claims.length})`, "claims"],
+          [`Submissions (${data.submissions.length})`, "submissions"],
+        ].map(([label, key]) => (
           <Link
-            key={label}
-            href={href}
+            key={key}
+            href={key ? "/admin?tab=" + key : "/admin"}
             className={
               "pb-3 " +
-              (i === (tab === "teams" ? 1 : tab === "claims" ? 2 : 0)
+              ((tab ?? "") === key
                 ? "border-b-2 border-primary text-primary"
                 : "text-muted-foreground")
             }
@@ -98,6 +100,8 @@ export default async function Page({
         <Teams data={data} />
       ) : tab === "claims" ? (
         <Claims claims={data.claims} />
+      ) : tab === "submissions" ? (
+        <Submissions submissions={data.submissions} />
       ) : (
         <>
           <form className="flex flex-wrap items-center gap-3">

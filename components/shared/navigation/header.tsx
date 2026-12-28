@@ -20,6 +20,7 @@ import { Selection } from "@/components/shared/motion/selection";
 import { Github } from "@/components/shared/icons/github";
 import { MobileDrawer } from "@/components/shared/mobile-drawer";
 import { ExternalLink } from "./external-link";
+import { submitProjectUrl } from "@/lib/site";
 import "./header.css";
 
 const links = [
@@ -42,13 +43,23 @@ export function Header({ source }: { source: string }) {
       asChild
       className="compact:h-11 compact:flex-1 compact:text-sm min-[741px]:max-[940px]:w-10 min-[741px]:max-[940px]:p-0"
     >
-      <ExternalLink
+      <Link
         aria-label="Submit Project"
-        href={source + "/issues/new?template=project.yml"}
+        href={submitProjectUrl}
+        prefetch={false}
+        onNavigate={(event) => {
+          if (isLoaded && !isSignedIn) {
+            event.preventDefault();
+            clerk.openSignIn({
+              forceRedirectUrl: submitProjectUrl,
+              signUpForceRedirectUrl: submitProjectUrl,
+            });
+          }
+        }}
       >
         <Plus strokeWidth={2.5} />
         <span className="min-[741px]:max-[940px]:sr-only">Submit Project</span>
-      </ExternalLink>
+      </Link>
     </Button>
   );
   const themeButton = (

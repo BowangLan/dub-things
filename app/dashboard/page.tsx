@@ -3,6 +3,7 @@ import { ArrowLeft, Check } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Button } from "@/components/ui/controls/button";
+import { submitProjectUrl } from "@/lib/site";
 import { dashboardData } from "@/lib/db/dashboard";
 import { getProject } from "@/lib/services/projects";
 import { dashboardUser } from "./access";
@@ -22,6 +23,8 @@ type Params = {
   claim?: string;
   edit?: string;
   saved?: string;
+  submit?: string;
+  submitted?: string;
 };
 
 export default async function Page({
@@ -31,12 +34,19 @@ export default async function Page({
 }) {
   const params = await searchParams;
   if (Object.values(params).some(Array.isArray)) notFound();
+  const submitting = params.submit === "1";
   const user = await dashboardUser();
   const { team, edit, claim, saved } = params;
   if (!user)
     return (
       <main className="mx-auto min-h-[75vh] w-[91%] max-w-xl space-y-5 py-16">
-        <h1>{claim ? "Claim Project" : "My Dashboard"}</h1>
+        <h1>
+          {submitting
+            ? "Submit Project"
+            : claim
+              ? "Claim Project"
+              : "My Dashboard"}
+        </h1>
         <p className="text-muted-foreground">
           Sign in with a verified email address to manage teams and projects.
         </p>
@@ -44,9 +54,11 @@ export default async function Page({
           <SignInButton
             mode="modal"
             forceRedirectUrl={
-              claim
-                ? "/dashboard?claim=" + encodeURIComponent(claim)
-                : "/dashboard"
+              submitting
+                ? submitProjectUrl
+                : claim
+                  ? "/dashboard?claim=" + encodeURIComponent(claim)
+                  : "/dashboard"
             }
           >
             <Button size="lg">Sign In To Continue</Button>
@@ -57,8 +69,11 @@ export default async function Page({
   const data = await dashboardData(user);
   let title = "My Dashboard";
   let content = <Overview data={data} />;
-  const detail = Boolean(team || edit || claim || params.new);
-  if (team) {
+  const detail = Boolean(submitting || team || edit || claim || params.new);
+  if (submitting) {
+    title = "Submit Project";
+    content = <EditProject groups={data.groups} />;
+  } else if (team) {
     const group = data.groups.find((t) => t.id === team) ?? notFound();
     title = group.name;
     content = <Team group={group} userId={user.id} data={data} />;
@@ -95,7 +110,9 @@ export default async function Page({
       {saved === "1" && (
         <p role="status" className="flex items-center gap-2 text-success">
           <Check size={16} />
-          Changes saved.
+          {params.submitted === "1"
+            ? "Project submitted for review."
+            : "Changes saved."}
         </p>
       )}
       <div key={team || edit || claim || title}>{content}</div>

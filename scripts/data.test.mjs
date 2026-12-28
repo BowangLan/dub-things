@@ -765,3 +765,97 @@ test("dashboard actions require a verified Clerk identity and ignore submitted u
     primary = null;
   }
 });
+
+test("submissions stay private until review, then belong to the submitting user or team", async () => {
+  const { updateDashboard, dashboardData } =
+    await import("../lib/db/dashboard");
+  const { manage, adminData } = await import("../lib/db/admin");
+  const { submit } = await import("../app/dashboard/actions");
+  const owner = {
+    id: "submitter",
+    email: "author@example.org",
+    name: "Author",
+  };
+  const outsider = { id: "guest", email: "guest@example.org", name: "Other" };
+  const input = {
+    action: "submit-project",
+    name: "Test Campus Map",
+    category: "Maps & transport",
+    campus: "Seattle",
+    description: "Wayfinding",
+    format: "Web",
+    repos: "https://github.com/Example/Sample",
+    uw_connection: "Private evidence",
+    email: outsider.email,
+    submitted_by: outsider.id,
+    project: "sample-1",
+  };
+  const send = (user, fields = {}) =>
+    updateDashboard(user, formData({ ...input, ...fields }));
+  primary = null;
+  assert.match(await submit(formData(input)), /verified email/);
+  await assert.rejects(send(owner, { repos: "" }));
+  await assert.rejects(send(owner, { url: "javascript:alert(1)" }));
+  await assert.rejects(send(owner, { uw_connection: "" }));
+  await assert.rejects(send(owner, { category: "Unknown" }));
+  await send(owner);
+  await assert.rejects(send(owner), /pending/);
+  const [pending] = (await adminData()).submissions;
+  assert.equal(pending.email, owner.email);
+  assert.equal(pending.submitted_by, owner.id);
+  assert.equal((await dashboardData(outsider)).submissions.length, 0);
+  assert.ok(!(await listProjects()).some((p) => p.name === input.name));
+  const withdraw = formData({
+    action: "withdraw-submission",
+    request: pending.id,
+  });
+  await updateDashboard(outsider, withdraw);
+  assert.equal((await dashboardData(owner)).submissions[0].declined, false);
+  const approve = formData({
+    action: "approve-submission",
+    id: pending.id,
+    project_id: "sample-1",
+  });
+  await assert.rejects(manage(approve), /already in use/);
+  approve.set("project_id", "test-campus-map");
+  await assert.rejects(manage(approve, "unclaimed"));
+  await assert.rejects(updateDashboard(owner, approve));
+  await manage(approve);
+  await assert.rejects(manage(approve));
+  const project = await getProject("test-campus-map");
+  assert.equal(project.claimed, true);
+  assert.equal(project.repos[0].stars, 42);
+  assert.ok(!JSON.stringify(project).includes(input.uw_connection));
+  assert.ok(!JSON.stringify(project).includes(owner.email));
+  const dashboard = await dashboardData(owner);
+  assert.equal(dashboard.submissions.length, 0);
+  assert.equal(dashboard.listings[0].id, project.id);
+  const team = dashboard.groups[0].id;
+  assert.ok(dashboard.groups[0].owner);
+  await assert.rejects(send(outsider, { team }), /belong/);
+  await send(owner, {
+    team,
+    name: "Second Project",
+    url: "https://example.org",
+    repos: "",
+  });
+  const [second] = (await adminData()).submissions;
+  await manage(
+    formData({
+      action: "approve-submission",
+      id: second.id,
+      project_id: "second-project",
+    }),
+  );
+  assert.deepEqual((await adminData("second-project")).assigned, [team]);
+  await send(owner, { name: "Another Project" });
+  const [third] = (await adminData()).submissions;
+  await manage(formData({ action: "decline-submission", id: third.id }));
+  assert.equal((await dashboardData(owner)).submissions[0].declined, true);
+  await updateDashboard(
+    owner,
+    formData({ action: "withdraw-submission", request: third.id }),
+  );
+  assert.deepEqual((await dashboardData(owner)).submissions, []);
+  assert.deepEqual((await db.execute("PRAGMA foreign_key_check")).rows, []);
+});

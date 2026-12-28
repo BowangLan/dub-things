@@ -35,7 +35,7 @@ test("search, inspect credits, navigate back and clear", async ({ page }) => {
   await expect(page.locator("article")).toHaveCount(18);
   await expect(
     page.getByRole("link", { name: "Submit Project" }),
-  ).toHaveAttribute("href", /issues\/new\?template=project.yml$/);
+  ).toHaveAttribute("href", "/dashboard?submit=1");
 });
 
 for (const view of ["grid", "list", "mobile grid"]) {
@@ -231,7 +231,7 @@ test("mobile header keeps navigation visible and actions in the menu", async ({
   const drawer = page.getByRole("dialog", { name: "Menu" });
   await expect(
     drawer.getByRole("link", { name: "Submit Project" }),
-  ).toHaveAttribute("href", /issues\/new\?template=project.yml$/);
+  ).toHaveAttribute("href", "/dashboard?submit=1");
   await expect(drawer.getByRole("button", { name: "Sign In" })).toBeVisible();
   await drawer.getByRole("button", { name: "Switch To Light Mode" }).click();
   await expect(page.locator("html")).toHaveCSS("color-scheme", "light");

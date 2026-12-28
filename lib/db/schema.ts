@@ -239,3 +239,31 @@ export const projectEvents = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.project_id, t.event_id] })],
 );
+
+export const projectSubmissions = sqliteTable(
+  "project_submissions",
+  {
+    id: text().primaryKey(),
+    submitted_by: text()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    team_id: text(),
+    email: text().notNull(),
+    name: text().notNull(),
+    description: text().notNull(),
+    category: text({ enum: projectCategories }).notNull(),
+    campus: text({ enum: projectCampuses }),
+    format: text().notNull(),
+    url: text(),
+    repos: text().notNull(),
+    credits: text().notNull(),
+    uw_connection: text().notNull(),
+    declined: integer({ mode: "boolean" }).notNull().default(false),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.team_id, t.submitted_by],
+      foreignColumns: [teamMembers.team_id, teamMembers.user_id],
+    }).onDelete("cascade"),
+  ],
+);

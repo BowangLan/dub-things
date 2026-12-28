@@ -79,3 +79,57 @@ test("a verified user can claim, review and edit a listing with the test admin a
   await page.getByRole("link", { name: "Sample 09" }).click();
   await check(page.getByText("Updated by the team")).toBeVisible();
 });
+
+test("a direct submission link requires sign-in", async ({ page }) => {
+  await page.goto("/dashboard?submit=1");
+  await expect(
+    page.getByRole("heading", { name: "Submit Project" }),
+  ).toBeVisible();
+  await expect(page.getByText(/Sign in with a verified email/)).toBeVisible();
+  await expect(page.getByLabel("Project Name")).toHaveCount(0);
+});
+
+test("mobile submission signs in, returns to the form and publishes only after approval", async ({
+  page,
+}) => {
+  const email = process.env.CLERK_ADMIN_TEST_EMAIL;
+  test.skip(!email, "Requires the development Clerk test admin");
+  expect(email).toMatch(/\+clerk_test@/);
+  test.setTimeout(150000);
+  const check = expect.configure({ timeout: 25000 });
+  await page.setViewportSize({ width: 390, height: 820 });
+  await page.goto("/projects/sample-1");
+  await page.getByRole("button", { name: "Open Menu" }).click();
+  const menu = page.getByRole("dialog", { name: "Menu" });
+  await check(menu.getByRole("button", { name: "Sign In" })).toBeEnabled();
+  await menu.getByRole("link", { name: "Submit Project" }).click();
+  await page.getByLabel("Email address").fill(email!);
+  await page.getByRole("button", { name: /^Continue$/i }).click();
+  await page
+    .locator('input[autocomplete="one-time-code"]')
+    .first()
+    .pressSequentially("424242");
+  await check(page).toHaveURL(/\/dashboard\?submit=1$/);
+  await page.getByLabel("Project Name").fill("Sample Submission");
+  await page.getByLabel("Description").fill("Public description");
+  await page.getByLabel("Category").selectOption("Housing");
+  await page.getByLabel("Platform").fill("Web");
+  await page.getByLabel("Project URL").fill("https://example.org/demo");
+  await page.getByLabel("UW Connection").fill("Private reviewer note");
+  await page.getByRole("button", { name: "Submit Project" }).click();
+  await check(page.getByText("Project submitted for review.")).toBeVisible();
+  await check(page.getByText(/Solo · Pending Review/)).toBeVisible();
+  await page.setViewportSize({ width: 1200, height: 880 });
+  await page
+    .getByRole("banner")
+    .getByRole("link", { name: "Submit Project" })
+    .click();
+  await check(page.getByLabel("Project Name")).toBeVisible();
+  await page.goto("/admin?tab=submissions");
+  await check(page.getByText("Private reviewer note")).toBeVisible();
+  await page.getByRole("button", { name: "Approve And Publish" }).click();
+  await check(page.getByText("No submissions to review.")).toBeVisible();
+  await page.goto("/projects/sample-submission");
+  await check(page.getByText("Public description")).toBeVisible();
+  await expect(page.getByText("Private reviewer note")).toHaveCount(0);
+});

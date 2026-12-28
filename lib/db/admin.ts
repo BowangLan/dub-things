@@ -1,10 +1,17 @@
+import { linkRepositories, repositoryLinks } from "./project-links";
 import { check, edit, url } from "./edit";
 export { Invalid } from "./edit";
 import type { ResultSet } from "@libsql/client";
 import { projectCampuses } from "../project-campuses";
 import { projectCategories } from "../project-categories";
 import { database } from "./client";
-import type { projects, repositories, people, links } from "./schema";
+import type {
+  projects,
+  repositories,
+  people,
+  links,
+  projectSubmissions,
+} from "./schema";
 
 type RecordRow = Omit<typeof projects.$inferSelect, "revoke_code_hash"> & {
   has_code: number;
@@ -24,6 +31,7 @@ export async function adminData(id?: string, includeMembers = false) {
     linksResult,
     assignedResult,
     claimsResult,
+    submissionsResult,
     usersResult,
   ] = await database().batch(
     [
@@ -47,6 +55,7 @@ export async function adminData(id?: string, includeMembers = false) {
         JOIN teams t ON c.team_id=t.id JOIN projects p ON p.id=c.project_id
         WHERE NOT c.declined AND NOT p.revoked AND p.source_order IS NOT NULL
         AND NOT EXISTS (SELECT 1 FROM project_teams WHERE project_id=p.id) ORDER BY c.rowid`,
+      `SELECT s.*,t.name AS team FROM project_submissions s LEFT JOIN teams t ON s.team_id=t.id WHERE NOT s.declined ORDER BY s.rowid`,
       ...(includeMembers ? ["SELECT id FROM users ORDER BY id"] : []),
     ],
     "read",
@@ -70,6 +79,9 @@ export async function adminData(id?: string, includeMembers = false) {
       email: string;
       evidence: string;
     }>(claimsResult),
+    submissions: records<
+      typeof projectSubmissions.$inferSelect & { team: string | null }
+    >(submissionsResult),
     users: usersResult ? records<{ id: string }>(usersResult) : [],
     builders: records<typeof people.$inferSelect>(peopleResult),
     repos: records<typeof repositories.$inferSelect>(repoResult),
@@ -181,6 +193,50 @@ export async function manage(
         }
       }
       return "/admin?tab=teams";
+    }
+    if (action === "approve-submission" || action === "decline-submission") {
+      const submission = await getRow(
+        "SELECT * FROM project_submissions WHERE id=? AND NOT declined",
+        id,
+      );
+      check(submission, "This submission is no longer pending.");
+      if (action === "decline-submission") {
+        run("UPDATE project_submissions SET declined=1 WHERE id=?", id);
+        return "/admin?tab=submissions";
+      }
+      const project = get("project_id");
+      check(
+        /^[a-zA-Z0-9_-]{1,100}$/.test(project),
+        "Use letters, numbers, hyphens or underscores for the project ID.",
+      );
+      check(
+        !(await getRow("SELECT 1 FROM projects WHERE id=?", project)),
+        "This project ID is already in use.",
+      );
+      const team = submission.team_id ?? crypto.randomUUID();
+      if (!submission.team_id) {
+        run("INSERT INTO teams(id,name) VALUES (?,?)", team, submission.name);
+        run(
+          "INSERT INTO team_members(team_id,user_id,owner) VALUES (?,?,1)",
+          team,
+          submission.submitted_by,
+        );
+      }
+      run(
+        `INSERT INTO projects(id,name,category,campus,format,description,credits,url,date_shown,date_basis,scope,evidence_group,evidence_type,traction,confidence,score,source_order)
+        SELECT ?,name,category,campus,format,description,credits,url,date('now'),'Listed','Main','','','','',0,
+        (SELECT coalesce(max(source_order),-1)+1 FROM projects) FROM project_submissions WHERE id=?`,
+        project,
+        id,
+      );
+      run(
+        "INSERT INTO project_teams(project_id,team_id) VALUES (?,?)",
+        project,
+        team,
+      );
+      linkRepositories(run, project, repositoryLinks(String(submission.repos)));
+      run("DELETE FROM project_submissions WHERE id=?", id);
+      return "/admin?tab=submissions";
     }
     if (action === "approve-claim" || action === "decline-claim") {
       const claim = await getRow(

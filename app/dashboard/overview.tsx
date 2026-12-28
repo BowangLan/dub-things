@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { ArrowUpRight, ChevronRight, Plus, Users } from "lucide-react";
+import { ChevronRight, Plus, Users } from "lucide-react";
 import { ProjectMark } from "@/components/projects/cards/project-mark";
 import { Button } from "@/components/ui/controls/button";
 import type { DashboardData } from "@/lib/db/dashboard";
-import { source } from "@/lib/site";
+import { submitProjectUrl } from "@/lib/site";
 import { DashboardForm } from "./form";
 
 const row = "flex items-center gap-3 px-4 py-4";
@@ -47,12 +47,12 @@ export function Overview({ data }: { data: DashboardData }) {
         <section>
           <div className="flex items-center justify-between gap-3">
             <h2>My Projects</h2>
-            <a
-              href={source + "/issues/new?template=project.yml"}
+            <Link
+              href={submitProjectUrl}
               className={link + " inline-flex items-center gap-1 text-xs"}
             >
-              Submit Project <ArrowUpRight size={14} />
-            </a>
+              <Plus size={14} /> Submit Project
+            </Link>
           </div>
           {projects.length > 0 && (
             <ul className={list}>
@@ -104,6 +104,35 @@ export function Overview({ data }: { data: DashboardData }) {
             and choose <strong>Claim Project</strong> on its detail page.
           </p>
         </section>
+        {data.submissions.length > 0 && (
+          <section>
+            <h2>My Submissions</h2>
+            <ul className={list}>
+              {data.submissions.map((s) => (
+                <li key={s.id} className={row + " flex-wrap"}>
+                  <div className="mr-auto">
+                    <strong>{s.name}</strong>
+                    <p className="text-muted-foreground">
+                      {groups.find((t) => t.id === s.team)?.name ?? "Solo"} ·{" "}
+                      {s.declined ? "Declined" : "Pending Review"}
+                    </p>
+                  </div>
+                  <DashboardForm
+                    action="withdraw-submission"
+                    label={s.declined ? "Dismiss" : "Withdraw"}
+                    secondary
+                    fields={{ request: s.id }}
+                    confirm={
+                      s.declined
+                        ? undefined
+                        : "Withdraw this submission? Your project details will be deleted."
+                    }
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         {claims.length > 0 && (
           <section>
             <h2>Project Claims</h2>

@@ -3,10 +3,12 @@ import { alias } from "drizzle-orm/sqlite-core";
 import { z } from "zod";
 import { projectCampuses } from "../project-campuses";
 import { projectCategories } from "../project-categories";
+import { linkRepositories, repositoryLinks } from "./project-links";
 import { orm } from "./client";
 import { check, edit, url } from "./edit";
 import {
   projectClaims,
+  projectSubmissions,
   projects,
   projectTeams,
   teamInvites,
@@ -20,8 +22,8 @@ export async function dashboardData(user: Identity) {
   const db = orm();
   const mine = alias(teamMembers, "mine");
   const membership = and(eq(mine.user_id, user.id), eq(mine.team_id, teams.id));
-  const [groups, members, invitations, sent, listings, claims] = await db.batch(
-    [
+  const [groups, members, invitations, sent, listings, claims, submissions] =
+    await db.batch([
       db
         .select({ id: teams.id, name: teams.name, owner: mine.owner })
         .from(teams)
@@ -98,9 +100,18 @@ export async function dashboardData(user: Identity) {
         .where(
           and(eq(projects.revoked, false), isNotNull(projects.source_order)),
         ),
-    ],
-  );
-  return { groups, members, invitations, sent, listings, claims };
+      db
+        .select({
+          id: projectSubmissions.id,
+          name: projectSubmissions.name,
+          team: projectSubmissions.team_id,
+          declined: projectSubmissions.declined,
+        })
+        .from(projectSubmissions)
+        .where(eq(projectSubmissions.submitted_by, user.id))
+        .orderBy(sql`rowid DESC`),
+    ]);
+  return { groups, members, invitations, sent, listings, claims, submissions };
 }
 export type DashboardData = Awaited<ReturnType<typeof dashboardData>>;
 
@@ -137,16 +148,25 @@ export function updateDashboard(user: Identity, form: FormData) {
         ? home + "?claim=" + encodeURIComponent(get("claim"))
         : home + "?team=" + id;
     }
-    if (action === "save-project") {
-      check(
-        await read(
-          `SELECT 1 FROM project_teams pt JOIN team_members m ON m.team_id=pt.team_id
-        JOIN projects p ON p.id=pt.project_id WHERE p.id=? AND m.user_id=? AND NOT p.revoked AND p.source_order IS NOT NULL`,
-          project,
-          user.id,
-        ),
-        "You no longer have access to edit this project.",
+    if (action === "withdraw-submission") {
+      run(
+        "DELETE FROM project_submissions WHERE id=? AND submitted_by=?",
+        get("request"),
+        user.id,
       );
+      return home;
+    }
+    if (action === "save-project" || action === "submit-project") {
+      if (action === "save-project")
+        check(
+          await read(
+            `SELECT 1 FROM project_teams pt JOIN team_members m ON m.team_id=pt.team_id
+        JOIN projects p ON p.id=pt.project_id WHERE p.id=? AND m.user_id=? AND NOT p.revoked AND p.source_order IS NOT NULL`,
+            project,
+            user.id,
+          ),
+          "You no longer have access to edit this project.",
+        );
       const category = get("category"),
         campus = get("campus") || null;
       check(
@@ -164,6 +184,59 @@ export function updateDashboard(user: Identity, form: FormData) {
           (!campus || projectCampuses.some((c) => c === campus)),
         "Choose a category and campus from the list.",
       );
+      const projectUrl = get("url") ? url(get("url")) : null;
+      const repos = repositoryLinks(get("repos"));
+      if (action === "submit-project") {
+        check(
+          projectUrl || repos.length,
+          "Add a project URL or a public GitHub repository.",
+        );
+        check(
+          !projectUrl || projectUrl.length <= 2048,
+          "Use a shorter project URL.",
+        );
+        const connection = get("uw_connection");
+        check(
+          connection && connection.length <= 2000,
+          "Describe how your project is connected to UW in up to 2,000 characters.",
+        );
+        if (team)
+          check(
+            await read(
+              "SELECT 1 FROM team_members WHERE team_id=? AND user_id=?",
+              team,
+              user.id,
+            ),
+            "Choose a team you belong to.",
+          );
+        check(
+          !(await read(
+            "SELECT 1 FROM project_submissions WHERE submitted_by=? AND name=? COLLATE NOCASE AND NOT declined",
+            user.id,
+            name,
+          )),
+          "You already have a pending submission with this name.",
+        );
+        run("INSERT OR IGNORE INTO users(id) VALUES (?)", user.id);
+        run(
+          `INSERT INTO project_submissions (id,submitted_by,team_id,email,name,description,category,campus,format,url,repos,credits,uw_connection)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+          crypto.randomUUID(),
+          user.id,
+          team || null,
+          user.email,
+          name,
+          get("description"),
+          category,
+          campus,
+          get("format"),
+          projectUrl,
+          repos.join("\n"),
+          get("credits"),
+          connection,
+        );
+        return home + "?submitted=1";
+      }
       run(
         "UPDATE projects SET name=?,category=?,campus=?,format=?,description=?,credits=?,url=? WHERE id=?",
         name,
@@ -172,33 +245,11 @@ export function updateDashboard(user: Identity, form: FormData) {
         get("format"),
         get("description"),
         get("credits"),
-        get("url") ? url(get("url")) : null,
+        projectUrl,
         project,
       );
-      const repos = get("repos").split(/\s+/).filter(Boolean);
-      check(repos.length <= 20, "Use up to 20 GitHub repositories.");
       run("DELETE FROM project_repositories WHERE project_id=?", project);
-      const seen = new Set<string>();
-      for (const link of repos) {
-        check(
-          /^https:\/\/github\.com\/[\w-]+\/[\w.-]+$/.test(link) &&
-            !/\/\.{1,2}$/.test(link),
-          "Use https://github.com/owner/repository for each repository.",
-        );
-        const id = link.slice("https://github.com/".length);
-        if (seen.has(id.toLowerCase())) continue;
-        seen.add(id.toLowerCase());
-        run(
-          "INSERT INTO repositories(id,url) VALUES (?,?) ON CONFLICT(id) DO NOTHING",
-          id,
-          link,
-        );
-        run(
-          "INSERT INTO project_repositories SELECT ?,id FROM repositories WHERE id=?",
-          project,
-          id,
-        );
-      }
+      linkRepositories(run, project, repos);
       return home;
     }
     const member = await read(
