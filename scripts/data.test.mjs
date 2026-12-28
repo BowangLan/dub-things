@@ -304,6 +304,10 @@ test("admin views and actions deny guests, unverified admins and verified non-ad
       },
     ]) {
       primary = identity;
+      const { save } = await import("../app/admin/featured/actions");
+      expect(await save({ deny: "invalid" })).toBe(
+        "Administrator access required.",
+      );
       for (const action of ["generate", "clear"]) {
         expect(await updateRevokeCode("sample-4", action)).toEqual({
           error: "Administrator access required.",
@@ -313,6 +317,7 @@ test("admin views and actions deny guests, unverified admins and verified non-ad
         {},
         { edit: "test" },
         { tab: "teams" },
+        { tab: "featured" },
         { tab: "claims" },
         { create: "1" },
       ]) {
@@ -894,5 +899,144 @@ test("submissions stay private until review, then belong to the submitting user 
     formData({ action: "withdraw-submission", request: third.id }),
   );
   assert.deepEqual((await dashboardData(owner)).submissions, []);
+  assert.deepEqual((await db.execute("PRAGMA foreign_key_check")).rows, []);
+});
+
+test("feature requests require membership and acceptance commits with the reviewed schedule", async () => {
+  const { featureData, saveFeatures } =
+    await import("../app/admin/featured/store");
+  const { preview, nextAvailable, intervals, MAX_FEATURED_PROJECTS } =
+    await import("../app/admin/featured/schedule");
+  const { addDays } = await import("../lib/feature-dates");
+  const { dashboardData, updateDashboard } =
+    await import("../lib/db/dashboard");
+  const { featuredIds } = await import("../lib/db/directory");
+  const user = {
+    id: "requester",
+    email: "requester@example.org",
+    name: "Requester",
+  };
+  const project = "sample-20",
+    team = "feature-team";
+  await db.executeMultiple(`
+    INSERT INTO users VALUES ('requester');
+    INSERT INTO teams VALUES ('feature-team','Feature Team');
+    INSERT INTO team_members VALUES ('feature-team','requester',0,'Builder');
+    INSERT INTO project_teams VALUES ('sample-20','feature-team');
+  `);
+  const request = (who = user) =>
+    updateDashboard(
+      who,
+      formData({
+        action: "request-feature",
+        project,
+        team,
+        message: "New release",
+      }),
+    );
+  const latest = async () => (await dashboardData(user)).requests[0];
+  await assert.rejects(request({ ...user, id: "outsider" }), /managing team/);
+  await request();
+  await assert.rejects(request(), /pending/);
+  await updateDashboard(
+    user,
+    formData({
+      action: "withdraw-feature",
+      project,
+      team,
+      request: (await latest()).id,
+    }),
+  );
+  assert.equal((await latest()).status, "withdrawn");
+  await request();
+  await saveFeatures("admin", { deny: (await latest()).id });
+  assert.equal((await latest()).status, "denied");
+  await request();
+  const id = (await latest()).id;
+  const data = await featureData();
+  const { today } = data;
+  const command = (state, change) => ({
+    change,
+    expected: JSON.stringify(preview(state, change)),
+  });
+  const target = nextAvailable(data, project, 7);
+  assert.equal(target.start, today);
+  const book = { kind: "book", request: id, target };
+  await assert.rejects(
+    saveFeatures("admin", { change: book, expected: "stale" }),
+    /schedule changed/,
+  );
+  await assert.rejects(
+    saveFeatures(
+      "admin",
+      command(data, {
+        ...book,
+        target: { ...target, position: MAX_FEATURED_PROJECTS + 1 },
+      }),
+    ),
+    /slot/,
+  );
+  await assert.rejects(
+    saveFeatures(
+      "admin",
+      command(data, { ...book, target: { ...target, project: "sample-21" } }),
+    ),
+    /request/,
+  );
+  const other = {
+    kind: "book",
+    request: null,
+    target: { ...target, project: "sample-21" },
+  };
+  await saveFeatures("admin", command(data, other));
+  await assert.rejects(saveFeatures("admin", command(data, book)), /occupied/);
+  assert.equal((await latest()).status, "pending");
+  const occupied = await featureData();
+  assert.equal(nextAvailable(occupied, project, 7).position, 2);
+  await saveFeatures(
+    "admin",
+    command(occupied, { ...book, replace: "sample-21" }),
+  );
+  assert.equal((await latest()).status, "accepted");
+  assert.equal(JSON.parse((await latest()).dates).length, 7);
+  const booked = await featureData();
+  assert.deepEqual(intervals(booked.rows), [target]);
+  assert.deepEqual(await featuredIds(today), [project]);
+  await assert.rejects(saveFeatures("admin", { deny: id }), /request/);
+  const moved = { ...target, start: addDays(today, 1), position: 2 };
+  await saveFeatures(
+    "admin",
+    command(booked, {
+      kind: "book",
+      target: moved,
+      original: target,
+      request: null,
+    }),
+  );
+  assert.deepEqual(await featuredIds(today), []);
+  assert.equal(JSON.parse((await latest()).dates).length, 6);
+  await saveFeatures(
+    "admin",
+    command(await featureData(), { kind: "remove", original: moved }),
+  );
+  assert.equal((await latest()).status, "accepted");
+  assert.equal((await latest()).dates, "[]");
+  await saveFeatures("admin", command(data, other));
+  await db.execute("UPDATE projects SET revoked=1 WHERE id='sample-21'");
+  assert.deepEqual(await featuredIds(today), []);
+  const hidden = await featureData();
+  assert.ok(!hidden.projects.some((p) => p.id === "sample-21"));
+  const fill = {
+    kind: "fill",
+    start: today,
+    end: addDays(today, 89),
+    duration: 7,
+    cooldown: 14,
+  };
+  await saveFeatures("admin", command(hidden, fill));
+  const filled = await featureData();
+  assert.equal(filled.rows.length, 90 * MAX_FEATURED_PROJECTS);
+  assert.equal(preview(filled, fill).add.length, 0);
+  assert.equal((await featuredIds(today)).length, MAX_FEATURED_PROJECTS);
   assert.deepEqual((await db.execute("PRAGMA foreign_key_check")).rows, []);
 });

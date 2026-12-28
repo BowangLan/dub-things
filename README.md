@@ -90,7 +90,17 @@ Run `bun run db:migrate` against the intended database before starting the app o
 
 To change the schema, edit [lib/db/schema.ts](lib/db/schema.ts) and run `bun run db:generate --name=describe_change`. Review the generated SQL before applying it. Drizzle Kit omits SQLite's `STRICT` option, so add `STRICT` to any new or rebuilt directory tables. Run `bun test` and commit the SQL and metadata in [drizzle](drizzle/) alongside the schema change.
 
-Use the admin dashboard or the MCP tools to add listings. Development and production builds never seed or overwrite the database. Do not commit database exports or credentials. Featured Projects shows the first three public listings in `source_order`. Recent Projects follows `date_shown`. Recently Updated ranks each project once by the newest `latest_commit_at` across its linked repositories, omitting projects without a known commit from the homepage list. Scores, confidence, traction and repository activity are source observations.
+Use the admin dashboard or the MCP tools to add listings. Development and production builds never seed or overwrite the database. Do not commit database exports or credentials. Featured Projects shows scheduled public listings for the current Pacific date in slot order. The section stays hidden on days without placements. Recent Projects follows `date_shown`. Recently Updated ranks each project once by the newest `latest_commit_at` across its linked repositories, omitting projects without a known commit from the homepage list. Scores, confidence, traction and repository activity are source observations.
+
+### Featured Projects
+
+Open **Featured Projects** in the [admin dashboard](/admin?tab=featured) to manage the calendar. Start with **Auto-Fill** to preview the next 90 days. Adjust the inclusive dates, days per rotation and minimum gap before saving. Use **Skip** to exclude a project from this preview and recalculate the proposed schedule. Auto-fill keeps existing placements and rotates through eligible projects before repeating. A gap can remain open when no project qualifies. The migration creates an empty schedule.
+
+Members of a managing team can use **Request A Feature** in **My Dashboard**. Only one request per project can be pending. The team can withdraw it until review. **Accept** opens the same scheduler as **Schedule Project**. Choose the next consecutive opening, specify a slot and dates, or replace all or part of a booking. Confirmation saves the placements and accepts the request together. Removing a placement later preserves the decision.
+
+Each row in `featured_projects` represents a project on one calendar day. The admin calendar groups consecutive days in the same slot. Select a booking to move, resize, replace or remove its remaining days. The admin scheduler owns the slot limit. Revoked and unpublished projects are excluded from the calendar, recommendations and homepage.
+
+Recommendations give 70% weight to the latest listing edit or repository commit and 30% to the highest star count across linked repositories. Activity falls to half its initial weight after 30 days. Stars use a logarithmic scale capped at 999 stars. Missing signals contribute zero. The migration starts tracking listing edits without marking existing projects as newly updated.
 
 ### Refresh GitHub Repository Stats
 

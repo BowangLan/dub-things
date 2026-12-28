@@ -78,6 +78,24 @@ test("a verified user can claim, review and edit a listing with the test admin a
   await check(
     page.getByRole("heading", { name: "My Dashboard" }),
   ).toBeVisible();
+  await page.getByText("Request A Feature").click();
+  await page.getByLabel("Pitch (Optional)").fill("New semester update");
+  await page.getByRole("button", { name: "Submit Request" }).click();
+  await check(page.getByText(/Feature Request · Pending/)).toBeVisible();
+  await page.goto("/admin?tab=featured");
+  await page.getByRole("button", { name: "Requests (1)" }).click();
+  await page.getByRole("button", { name: "Accept", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await check(dialog.getByText(/New semester update/)).toBeVisible();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("button", { name: "Accept", exact: true }).click();
+  await dialog.getByRole("button", { name: "Accept And Schedule" }).click();
+  await check(page.getByText("Schedule saved.")).toBeVisible();
+  await page.getByRole("button", { name: "Auto-Fill" }).click();
+  await check(dialog.getByText("Preview")).toBeVisible();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await page.goto("/dashboard");
+  await check(page.getByText(/Feature Request · Accepted/)).toBeVisible();
   await page.getByRole("link", { name: "Sample 09" }).click();
   await check(page.getByText("Updated by the team")).toBeVisible();
 });

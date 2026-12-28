@@ -360,6 +360,13 @@ export async function manage(
       for (const team of teams)
         run("INSERT INTO project_teams VALUES (?,?)", id, String(team));
     }
+    if (!restricted)
+      run(
+        `UPDATE feature_requests SET status='withdrawn' WHERE project_id=? AND status='pending'
+      AND NOT EXISTS (SELECT 1 FROM project_teams WHERE project_id=? AND team_id=feature_requests.team_id)`,
+        id,
+        id,
+      );
     for (const line of lines("builders")) {
       const [key, name] = line.split("|").map((s) => s.trim());
       check(key && name, "Use builder ID | name.");

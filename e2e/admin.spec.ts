@@ -4,6 +4,7 @@ test("signed-out visitors cannot see admin data", async ({ page }) => {
   for (const path of [
     "/admin",
     "/admin?tab=teams",
+    "/admin?tab=featured",
     "/admin?edit=sample-1",
     "/admin?create=1",
   ]) {

@@ -6,6 +6,7 @@ import {
   customType,
   foreignKey,
   unique,
+  uniqueIndex,
   integer,
   primaryKey,
   sqliteTable,
@@ -34,6 +35,7 @@ export const projects = sqliteTable(
     source_order: integer(),
     revoked: integer({ mode: "boolean" }).notNull().default(false),
     revoke_code_hash: text(),
+    updated_at: text(),
   },
   (t) => [
     check(
@@ -265,5 +267,63 @@ export const projectSubmissions = sqliteTable(
       columns: [t.team_id, t.submitted_by],
       foreignColumns: [teamMembers.team_id, teamMembers.user_id],
     }).onDelete("cascade"),
+  ],
+);
+
+export const featureRequests = sqliteTable(
+  "feature_requests",
+  {
+    id: text().primaryKey(),
+    project_id: text()
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    team_id: text()
+      .notNull()
+      .references(() => teams.id, { onDelete: "cascade" }),
+    requested_by: text().references(() => users.id, { onDelete: "set null" }),
+    message: text().notNull(),
+    status: text({ enum: ["pending", "accepted", "denied", "withdrawn"] })
+      .notNull()
+      .default("pending"),
+    created_at: integer()
+      .notNull()
+      .default(sql`(unixepoch())`),
+    reviewed_at: integer(),
+    reviewed_by: text(),
+  },
+  (t) => [
+    check(
+      "feature_request_status",
+      sql`${t.status} IN ('pending','accepted','denied','withdrawn')`,
+    ),
+    uniqueIndex("pending_feature_request")
+      .on(t.project_id)
+      .where(sql`${t.status}='pending'`),
+  ],
+);
+
+export const featuredProjects = sqliteTable(
+  "featured_projects",
+  {
+    date: text().notNull(),
+    project_id: text()
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    position: integer().notNull(),
+    source: text({ enum: ["manual", "auto", "request"] }).notNull(),
+    request_id: text().references(() => featureRequests.id, {
+      onDelete: "set null",
+    }),
+    created_by: text().notNull(),
+    created_at: integer()
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (t) => [
+    primaryKey({ columns: [t.date, t.project_id] }),
+    unique().on(t.date, t.position),
+    check("feature_position", sql`${t.position}>0`),
+    check("feature_source", sql`${t.source} IN ('manual','auto','request')`),
+    check("feature_date", sql`date(${t.date}, '+0 days') IS ${t.date}`),
   ],
 );

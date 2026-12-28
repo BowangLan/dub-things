@@ -10,7 +10,7 @@ export async function seedDirectory(db) {
       CASE WHEN n=7 THEN NULL WHEN n=8 THEN 'Bothell' ELSE 'Seattle' END,
       CASE WHEN n=9 THEN 'Chrome' ELSE 'iOS' END,
       'Example description', CASE WHEN n<=3 THEN 'Example Builder' ELSE '' END,
-      'https://example.org/'||n, '2026-01', 'Published', 'Main', '', '', '', '', 5, n, 0, NULL
+      'https://example.org/'||n, '2026-01', 'Published', 'Main', '', '', '', '', 5, n, 0, NULL, NULL
     FROM sample;
     INSERT INTO people VALUES ('example','Example Builder'), ('another','Another Builder');
     INSERT INTO project_people VALUES ('sample-1','example'),('sample-1','another'),

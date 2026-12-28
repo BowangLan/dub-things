@@ -13,6 +13,7 @@ import {
 import { orm } from "./client";
 import {
   projects,
+  featuredProjects,
   projectTeams,
   clubs,
   events,
@@ -34,6 +35,16 @@ const { revoke_code_hash, revoked, source_order, ...publicFields } =
   getTableColumns(projects);
 
 const publicListing = and(eq(revoked, false), isNotNull(source_order));
+
+export async function featuredIds(date: string) {
+  const rows = await orm()
+    .select({ id: projects.id })
+    .from(featuredProjects)
+    .innerJoin(projects, eq(projects.id, featuredProjects.project_id))
+    .where(and(publicListing, eq(featuredProjects.date, date)))
+    .orderBy(featuredProjects.position);
+  return rows.map((row) => row.id);
+}
 
 export function publicProjectIds() {
   return orm().select({ id: projects.id }).from(projects).where(publicListing);

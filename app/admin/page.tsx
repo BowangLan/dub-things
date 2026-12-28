@@ -1,3 +1,5 @@
+import { FeaturePanel } from "./featured/panel";
+import { featureData } from "./featured/store";
 import { SearchForm } from "@/components/shared/navigation/search-form";
 import { displayLabel } from "@/lib/utils";
 import { Link } from "@/components/shared/navigation/link";
@@ -74,6 +76,7 @@ export default async function Page({
       <div className="flex flex-wrap gap-x-6 border-b font-semibold">
         {[
           ["Projects", ""],
+          ["Featured Projects", "featured"],
           ["Teams & Users", "teams"],
           [`Claims (${data.claims.length})`, "claims"],
           [`Submissions (${data.submissions.length})`, "submissions"],
@@ -97,7 +100,9 @@ export default async function Page({
           Changes saved.
         </p>
       )}
-      {tab === "teams" ? (
+      {tab === "featured" ? (
+        <FeaturePanel data={await featureData()} />
+      ) : tab === "teams" ? (
         <Teams data={data} />
       ) : tab === "claims" ? (
         <Claims claims={data.claims} />

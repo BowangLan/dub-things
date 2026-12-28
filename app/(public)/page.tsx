@@ -1,3 +1,5 @@
+import { featuredIds } from "@/lib/db/directory";
+import { featureToday } from "@/lib/feature-dates";
 import { Link } from "@/components/shared/navigation/link";
 import { connection } from "next/server";
 import { communityCounts, listProjects } from "@/lib/services/projects";
@@ -23,10 +25,12 @@ export const metadata = pageMetadata(
 
 export default async function Home() {
   await connection();
-  const [projects, { builders, clubs, events }] = await Promise.all([
+  const [projects, { builders, clubs, events }, ids] = await Promise.all([
     listProjects(),
     communityCounts(),
+    featuredIds(featureToday()),
   ]);
+  const featured = ids.flatMap((id) => projects.find((p) => p.id === id) ?? []);
   const totals = [
     ["Projects", projects.length, "/projects"],
     ["Builders", builders, "/builders"],
@@ -74,7 +78,7 @@ export default async function Home() {
       {projects.length ? (
         <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] lg:gap-12">
           <div className="min-w-0 space-y-10">
-            <FeaturedProjects projects={projects.slice(0, 3)} />
+            {featured.length > 0 && <FeaturedProjects projects={featured} />}
             <RecentProjects projects={projects} />
           </div>
           <div className="grid min-w-0 gap-10 md:grid-cols-2 lg:grid-cols-1">

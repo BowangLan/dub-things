@@ -22,11 +22,7 @@ test("the overview links to the public directory and community", async ({
     );
   }
   const featured = page.getByRole("region", { name: "Featured Projects" });
-  await expect(featured.locator("h3")).toHaveText([
-    "Sample 01",
-    "Sample 02",
-    "Sample 03",
-  ]);
+  await expect(featured.locator("h3")).toHaveText(["Sample 02", "Sample 01"]);
   await expect(
     featured.getByRole("link", { name: "Visit Sample 01" }),
   ).toHaveAttribute("href", "https://example.org/1");

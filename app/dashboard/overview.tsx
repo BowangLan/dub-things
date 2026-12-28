@@ -1,3 +1,4 @@
+import { FeatureRequest } from "./feature-request";
 import { Link } from "@/components/shared/navigation/link";
 import { ChevronRight, Plus, Users } from "lucide-react";
 import { ProjectMark } from "@/components/projects/cards/project-mark";
@@ -57,41 +58,44 @@ export function Overview({ data }: { data: DashboardData }) {
           {projects.length > 0 && (
             <ul className={list}>
               {projects.map((p) => (
-                <li className={row} key={p.id}>
-                  <ProjectMark p={p} />
-                  <div className="min-w-0 flex-1">
+                <li key={p.id}>
+                  <div className={row}>
+                    <ProjectMark p={p} />
+                    <div className="min-w-0 flex-1">
+                      {p.hidden ? (
+                        <strong>{p.name}</strong>
+                      ) : (
+                        <Link
+                          className="font-semibold hover:text-primary"
+                          href={"/projects/" + encodeURIComponent(p.id)}
+                        >
+                          {p.name}
+                        </Link>
+                      )}
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {groups
+                          .filter((t) =>
+                            listings.some(
+                              (l) => l.id === p.id && l.team === t.id,
+                            ),
+                          )
+                          .map((t) => t.name)
+                          .join(" · ")}
+                      </p>
+                    </div>
                     {p.hidden ? (
-                      <strong>{p.name}</strong>
+                      <span className="text-muted-foreground">Hidden</span>
                     ) : (
-                      <Link
-                        className="font-semibold hover:text-primary"
-                        href={"/projects/" + encodeURIComponent(p.id)}
-                      >
-                        {p.name}
-                      </Link>
+                      <Button asChild variant="outline">
+                        <Link
+                          href={"/dashboard?edit=" + encodeURIComponent(p.id)}
+                        >
+                          Edit Project
+                        </Link>
+                      </Button>
                     )}
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {groups
-                        .filter((t) =>
-                          listings.some(
-                            (l) => l.id === p.id && l.team === t.id,
-                          ),
-                        )
-                        .map((t) => t.name)
-                        .join(" · ")}
-                    </p>
                   </div>
-                  {p.hidden ? (
-                    <span className="text-muted-foreground">Hidden</span>
-                  ) : (
-                    <Button asChild variant="outline">
-                      <Link
-                        href={"/dashboard?edit=" + encodeURIComponent(p.id)}
-                      >
-                        Edit Project
-                      </Link>
-                    </Button>
-                  )}
+                  {!p.hidden && <FeatureRequest project={p.id} data={data} />}
                 </li>
               ))}
             </ul>

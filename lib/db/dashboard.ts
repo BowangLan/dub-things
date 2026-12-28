@@ -7,6 +7,7 @@ import { linkRepositories, repositoryLinks } from "./project-links";
 import { orm } from "./client";
 import { check, edit, url } from "./edit";
 import {
+  featureRequests,
   projectClaims,
   projectSubmissions,
   projects,
@@ -22,96 +23,137 @@ export async function dashboardData(user: Identity) {
   const db = orm();
   const mine = alias(teamMembers, "mine");
   const membership = and(eq(mine.user_id, user.id), eq(mine.team_id, teams.id));
-  const [groups, members, invitations, sent, listings, claims, submissions] =
-    await db.batch([
-      db
-        .select({ id: teams.id, name: teams.name, owner: mine.owner })
-        .from(teams)
-        .innerJoin(mine, membership)
-        .orderBy(teams.name),
-      db
-        .select({
-          team: teams.id,
-          id: teamMembers.user_id,
-          name: teamMembers.display_name,
-          owner: teamMembers.owner,
-        })
-        .from(teams)
-        .innerJoin(mine, membership)
-        .innerJoin(teamMembers, eq(teamMembers.team_id, teams.id))
-        .orderBy(teamMembers.display_name),
-      db
-        .select({
-          team: teams.id,
-          name: teams.name,
-          inviter: teamMembers.display_name,
-        })
-        .from(teamInvites)
-        .innerJoin(teams, eq(teams.id, teamInvites.team_id))
-        .innerJoin(
-          teamMembers,
-          and(
-            eq(teamMembers.team_id, teams.id),
-            eq(teamMembers.user_id, teamInvites.invited_by),
-            eq(teamMembers.owner, true),
-          ),
-        )
-        .where(
-          and(
-            eq(teamInvites.email, user.email),
-            gt(teamInvites.expires_at, sql`unixepoch()`),
-          ),
+  const [
+    groups,
+    members,
+    invitations,
+    sent,
+    listings,
+    claims,
+    submissions,
+    requests,
+  ] = await db.batch([
+    db
+      .select({ id: teams.id, name: teams.name, owner: mine.owner })
+      .from(teams)
+      .innerJoin(mine, membership)
+      .orderBy(teams.name),
+    db
+      .select({
+        team: teams.id,
+        id: teamMembers.user_id,
+        name: teamMembers.display_name,
+        owner: teamMembers.owner,
+      })
+      .from(teams)
+      .innerJoin(mine, membership)
+      .innerJoin(teamMembers, eq(teamMembers.team_id, teams.id))
+      .orderBy(teamMembers.display_name),
+    db
+      .select({
+        team: teams.id,
+        name: teams.name,
+        inviter: teamMembers.display_name,
+      })
+      .from(teamInvites)
+      .innerJoin(teams, eq(teams.id, teamInvites.team_id))
+      .innerJoin(
+        teamMembers,
+        and(
+          eq(teamMembers.team_id, teams.id),
+          eq(teamMembers.user_id, teamInvites.invited_by),
+          eq(teamMembers.owner, true),
         ),
-      db
-        .select({ team: teamInvites.team_id, email: teamInvites.email })
-        .from(teamInvites)
-        .where(
-          and(
-            eq(teamInvites.invited_by, user.id),
-            gt(teamInvites.expires_at, sql`unixepoch()`),
-          ),
+      )
+      .where(
+        and(
+          eq(teamInvites.email, user.email),
+          gt(teamInvites.expires_at, sql`unixepoch()`),
         ),
-      db
-        .select({
-          id: projects.id,
-          name: projects.name,
-          category: projects.category,
-          team: teams.id,
-          hidden: projects.revoked,
-        })
-        .from(teams)
-        .innerJoin(mine, membership)
-        .innerJoin(projectTeams, eq(projectTeams.team_id, teams.id))
-        .innerJoin(projects, eq(projects.id, projectTeams.project_id))
-        .where(isNotNull(projects.source_order))
-        .orderBy(projects.name),
-      db
-        .select({
-          id: projectClaims.id,
-          project: projects.id,
-          name: projects.name,
-          team: teams.id,
-          declined: projectClaims.declined,
-        })
-        .from(teams)
-        .innerJoin(mine, membership)
-        .innerJoin(projectClaims, eq(projectClaims.team_id, teams.id))
-        .innerJoin(projects, eq(projects.id, projectClaims.project_id))
-        .where(
-          and(eq(projects.revoked, false), isNotNull(projects.source_order)),
+      ),
+    db
+      .select({ team: teamInvites.team_id, email: teamInvites.email })
+      .from(teamInvites)
+      .where(
+        and(
+          eq(teamInvites.invited_by, user.id),
+          gt(teamInvites.expires_at, sql`unixepoch()`),
         ),
-      db
-        .select({
-          id: projectSubmissions.id,
-          name: projectSubmissions.name,
-          team: projectSubmissions.team_id,
-          declined: projectSubmissions.declined,
-        })
-        .from(projectSubmissions)
-        .where(eq(projectSubmissions.submitted_by, user.id))
-        .orderBy(sql`rowid DESC`),
-    ]);
-  return { groups, members, invitations, sent, listings, claims, submissions };
+      ),
+    db
+      .select({
+        id: projects.id,
+        name: projects.name,
+        category: projects.category,
+        team: teams.id,
+        hidden: projects.revoked,
+      })
+      .from(teams)
+      .innerJoin(mine, membership)
+      .innerJoin(projectTeams, eq(projectTeams.team_id, teams.id))
+      .innerJoin(projects, eq(projects.id, projectTeams.project_id))
+      .where(isNotNull(projects.source_order))
+      .orderBy(projects.name),
+    db
+      .select({
+        id: projectClaims.id,
+        project: projects.id,
+        name: projects.name,
+        team: teams.id,
+        declined: projectClaims.declined,
+      })
+      .from(teams)
+      .innerJoin(mine, membership)
+      .innerJoin(projectClaims, eq(projectClaims.team_id, teams.id))
+      .innerJoin(projects, eq(projects.id, projectClaims.project_id))
+      .where(
+        and(eq(projects.revoked, false), isNotNull(projects.source_order)),
+      ),
+    db
+      .select({
+        id: projectSubmissions.id,
+        name: projectSubmissions.name,
+        team: projectSubmissions.team_id,
+        declined: projectSubmissions.declined,
+      })
+      .from(projectSubmissions)
+      .where(eq(projectSubmissions.submitted_by, user.id))
+      .orderBy(sql`rowid DESC`),
+    db
+      .select({
+        id: featureRequests.id,
+        project: featureRequests.project_id,
+        team: featureRequests.team_id,
+        status: featureRequests.status,
+        dates: sql<string>`(SELECT json_group_array(date) FROM featured_projects WHERE request_id=${featureRequests.id})`,
+      })
+      .from(featureRequests)
+      .innerJoin(
+        projectTeams,
+        and(
+          eq(projectTeams.project_id, featureRequests.project_id),
+          eq(projectTeams.team_id, featureRequests.team_id),
+        ),
+      )
+      .innerJoin(
+        mine,
+        and(
+          eq(mine.team_id, featureRequests.team_id),
+          eq(mine.user_id, user.id),
+        ),
+      )
+      .orderBy(sql`feature_requests.rowid DESC`),
+  ]);
+  return {
+    groups,
+    members,
+    invitations,
+    sent,
+    listings,
+    claims,
+    submissions,
+    requests,
+  };
 }
 export type DashboardData = Awaited<ReturnType<typeof dashboardData>>;
 
@@ -147,6 +189,49 @@ export function updateDashboard(user: Identity, form: FormData) {
       return get("claim")
         ? home + "?claim=" + encodeURIComponent(get("claim"))
         : home + "?team=" + id;
+    }
+    if (action === "request-feature" || action === "withdraw-feature") {
+      check(
+        await read(
+          `SELECT 1 FROM project_teams pt
+        JOIN team_members m ON m.team_id=pt.team_id
+        JOIN projects p ON p.id=pt.project_id
+        WHERE pt.project_id=? AND pt.team_id=? AND m.user_id=? AND NOT p.revoked AND p.source_order IS NOT NULL`,
+          project,
+          team,
+          user.id,
+        ),
+        "Only a managing team can request a feature for a published project.",
+      );
+      const pending = await read(
+        "SELECT id,team_id FROM feature_requests WHERE project_id=? AND status='pending'",
+        project,
+      );
+      if (action === "withdraw-feature") {
+        check(
+          pending && pending.id === get("request") && pending.team_id === team,
+          "This request is no longer pending for your team.",
+        );
+        run(
+          "UPDATE feature_requests SET status='withdrawn' WHERE id=?",
+          pending.id,
+        );
+      } else {
+        check(!pending, "This project already has a pending feature request.");
+        check(
+          get("message").length <= 1000,
+          "Keep the pitch under 1,001 characters.",
+        );
+        run(
+          "INSERT INTO feature_requests(id,project_id,team_id,requested_by,message) VALUES (?,?,?,?,?)",
+          crypto.randomUUID(),
+          project,
+          team,
+          user.id,
+          get("message"),
+        );
+      }
+      return home;
     }
     if (action === "withdraw-submission") {
       run(

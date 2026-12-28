@@ -1,3 +1,4 @@
+import { featureToday } from "../lib/feature-dates.ts";
 import { createClient } from "@libsql/client";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -10,6 +11,9 @@ try {
   const db = createClient({ url });
   await seedDirectory(db);
   await db.executeMultiple(`
+    INSERT INTO featured_projects(date,project_id,position,source,created_by)
+    VALUES ('${featureToday()}','sample-2',1,'manual','fixture'),
+           ('${featureToday()}','sample-1',2,'manual','fixture');
     UPDATE projects SET date_shown = '2026-04-01' WHERE id = 'sample-4';
     UPDATE repositories SET latest_commit_at = '2026-02-12T15:00:00Z' WHERE id = 'example/sample';
     INSERT INTO repositories (id, url, stars, latest_commit_at) VALUES
