@@ -2,6 +2,7 @@ import { featuredIds } from "@/lib/db/directory";
 import { featureToday } from "@/lib/feature-dates";
 import { Link } from "@/components/shared/navigation/link";
 import { connection } from "next/server";
+import { Fragment } from "react";
 import { communityCounts, listProjects } from "@/lib/services/projects";
 import {
   directoryDescription,
@@ -58,18 +59,25 @@ export default async function Home() {
           <h1 className="text-[clamp(1.75rem,4vw,3.25rem)]">
             Cool Stuff Huskies Make
           </h1>
-          <div className="mt-3 flex items-center justify-between sm:justify-start sm:gap-6">
-            {totals.map(([label, count, href]) => (
-              <Link
-                key={href}
-                href={href}
-                className="group inline-flex flex-col items-start text-sm font-medium text-prose hover:text-primary sm:flex-row sm:items-baseline sm:gap-1.5 sm:text-base"
-              >
-                <strong className="text-xl font-bold text-foreground group-hover:text-primary sm:text-2xl">
-                  {count}
-                </strong>
-                {label}
-              </Link>
+          <div className="mt-3 flex items-center justify-between sm:justify-start sm:gap-4">
+            {totals.map(([label, count, href], index) => (
+              <Fragment key={href}>
+                {index > 0 && (
+                  <span
+                    aria-hidden
+                    className="h-8 w-px bg-foreground/20 sm:h-5"
+                  />
+                )}
+                <Link
+                  href={href}
+                  className="group inline-flex flex-col items-start text-sm font-medium text-prose hover:text-primary sm:flex-row sm:items-baseline sm:gap-1.5 sm:text-base"
+                >
+                  <span className="text-xl text-foreground group-hover:text-primary sm:text-2xl">
+                    {count}
+                  </span>
+                  {label}
+                </Link>
+              </Fragment>
             ))}
           </div>
         </div>
