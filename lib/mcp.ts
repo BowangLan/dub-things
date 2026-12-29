@@ -106,7 +106,7 @@ async function result(run: () => unknown) {
   }
 }
 
-export function directoryServer(changed: () => void) {
+export function directoryServer() {
   const server = new McpServer({ name: "Dub Things", version: "1.0.0" });
   server.registerTool(
     "list_projects",
@@ -176,7 +176,6 @@ export function directoryServer(changed: () => void) {
           );
       }
       await manage(form, "unclaimed");
-      changed();
       return { id: projectId, action };
     });
   }

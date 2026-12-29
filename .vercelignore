@@ -1,5 +1,8 @@
 .env*
-.next/
+.output/
+.tanstack/
+.nitro/
+dist/
 data/*.sqlite*
 data/*.csv
 data/*.db*

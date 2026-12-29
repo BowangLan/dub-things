@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "@tanstack/react-router";
 import { useState, useTransition } from "react";
 import { Dialog } from "radix-ui";
 import { Button } from "@/components/ui/controls/button";
@@ -60,6 +61,7 @@ export function Composer({
   selection: Selection;
   close: (message?: string, date?: string) => void;
 }) {
+  const router = useRouter();
   const { projects, today, rows } = data;
   const original = selection.kind === "edit" ? selection.original : undefined;
   const book = selection.kind === "book" ? selection : undefined;
@@ -145,16 +147,20 @@ export function Composer({
           ? "Confirm Replacement"
           : "Save Schedule";
   function submit() {
+    const input = deny
+      ? { deny: selection.request }
+      : change && plan
+        ? { change, expected: JSON.stringify(plan) }
+        : undefined;
+    if (!input) return;
     setError("");
     transition(async () => {
-      const message = await save(
-        deny
-          ? { deny: selection.request }
-          : { change, expected: JSON.stringify(plan) },
-      );
+      const message = await save({ data: input });
       if (message) setError(message);
-      else
+      else {
+        await router.invalidate();
         close(deny ? "Request denied." : "Schedule saved.", plan?.add[0]?.date);
+      }
     });
   }
   function range(r: Interval) {

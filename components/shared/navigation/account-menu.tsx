@@ -1,6 +1,6 @@
 "use client";
 
-import { useClerk, useUser } from "@clerk/nextjs";
+import { useClerk, useUser } from "@clerk/tanstack-react-start";
 import { CircleUserRound, LayoutDashboard, LogOut } from "lucide-react";
 import { Link } from "@/components/shared/navigation/link";
 import { Avatar, DropdownMenu } from "radix-ui";

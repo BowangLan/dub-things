@@ -17,7 +17,12 @@ export function useProjectSearch() {
       }
     }
     document.addEventListener("keydown", focus);
-    return () => document.removeEventListener("keydown", focus);
+    const input = search.current;
+    input?.setAttribute("aria-keyshortcuts", "/");
+    return () => {
+      document.removeEventListener("keydown", focus);
+      input?.removeAttribute("aria-keyshortcuts");
+    };
   }, []);
   return search;
 }

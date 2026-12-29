@@ -2,6 +2,7 @@
 import { LoaderCircle } from "lucide-react";
 import { Link } from "@/components/shared/navigation/link";
 import { useState, useTransition } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { submit } from "@/app/admin/actions";
 import { Button } from "@/components/ui/controls/button";
 
@@ -20,6 +21,7 @@ export function AdminForm({
   danger?: boolean | string;
   sticky?: boolean;
 }) {
+  const save = useServerFn(submit);
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
   return (
@@ -41,7 +43,7 @@ export function AdminForm({
         const form = new FormData(event.currentTarget);
         form.set("action", action);
         if (id) form.set("id", id);
-        start(async () => setError(await submit(form)));
+        start(async () => setError(await save({ data: form })));
       }}
     >
       {children}

@@ -355,9 +355,9 @@ test("admin edits, memberships, visibility and deletions persist", async () => {
 
 let primary = null;
 let oauth = null;
-mock.module("@clerk/nextjs/server", () => ({
+mock.module("@clerk/tanstack-react-start/server", () => ({
   auth: async () => ({ userId: primary ? "user_session" : null }),
-  clerkClient: async () => ({
+  clerkClient: () => ({
     authenticateRequest: async (_, options) => {
       assert.deepEqual(options, {
         acceptsToken: "oauth_token",
@@ -367,22 +367,21 @@ mock.module("@clerk/nextjs/server", () => ({
     },
     users: {
       getUser: async (id) => {
+        if (id === "user_session") return { id, primaryEmailAddress: primary };
         assert.equal(id, "user_admin");
         return { primaryEmailAddress: primary };
       },
     },
   }),
-  currentUser: async () =>
-    primary ? { id: "user_session", primaryEmailAddress: primary } : null,
 }));
 test("signed-in likes use the Clerk session and ignore extra client arguments", async () => {
-  const request = await import("next/headers");
-  const cache = await import("next/cache");
-  const headers = spyOn(request, "headers").mockResolvedValue(new Headers());
-  const refresh = spyOn(cache, "revalidatePath").mockImplementation(() => {});
+  const request = await import("@tanstack/react-start/server");
+  const headers = spyOn(request, "getRequestHeaders").mockReturnValue(
+    new Headers(),
+  );
   try {
     primary = { emailAddress: "liker@example.org" };
-    const { saveLike } = await import("../app/(public)/projects/like");
+    const { saveLike } = await import("../app/public/projects/like.server");
     assert.equal(await saveLike("sample-12", true, "user_other"), undefined);
     const { rows } = await db.execute(
       "SELECT user_id, anonymous_id FROM project_likes WHERE project_id='sample-12'",
@@ -392,7 +391,6 @@ test("signed-in likes use the Clerk session and ignore extra client arguments", 
   } finally {
     primary = null;
     headers.mockRestore();
-    refresh.mockRestore();
     await db.executeMultiple(
       "DELETE FROM users WHERE id='user_session'; DELETE FROM like_attempts;",
     );
@@ -410,10 +408,10 @@ test("admin views and actions deny guests, unverified admins and verified non-ad
   const previous = process.env.ADMIN_EMAILS;
   process.env.ADMIN_EMAILS = "owner@example.org";
   try {
-    const { default: Page } = await import("../app/admin/page");
+    const { loadAdmin } = await import("../app/admin/load.server");
     const { GET } = await import("../app/api/admin-access/route");
     const { submit, updateRevokeCode, reviewRevokeRequest } =
-      await import("../app/admin/actions");
+      await import("../app/admin/actions.server");
     for (const identity of [
       null,
       {
@@ -427,7 +425,7 @@ test("admin views and actions deny guests, unverified admins and verified non-ad
     ]) {
       primary = identity;
       expect(await (await GET()).json()).toBeNull();
-      const { save } = await import("../app/admin/featured/actions");
+      const { save } = await import("../app/admin/featured/actions.server");
       expect(await save({ deny: "invalid" })).toBe(
         "Administrator access required.",
       );
@@ -450,8 +448,8 @@ test("admin views and actions deny guests, unverified admins and verified non-ad
         { tab: "revoke-requests" },
         { create: "1" },
       ]) {
-        const result = await Page({ searchParams: Promise.resolve(params) });
-        expect(result).toBeDefined();
+        const result = await loadAdmin(params);
+        expect(result).toBeNull();
       }
       for (const action of [
         "save",
@@ -493,11 +491,9 @@ test("admin views and actions deny guests, unverified admins and verified non-ad
 
 test("public removal requests require admin review and a one-time project code", async () => {
   const { requestRevoke, revokeProject } = await import("../lib/db/revoke");
-  const { reviewRevokeRequest } = await import("../app/admin/actions");
+  const { reviewRevokeRequest } = await import("../app/admin/actions.server");
   const { adminData, manage, revokeRequestHistory } =
     await import("../lib/db/admin");
-  const cache = await import("next/cache");
-  const refresh = spyOn(cache, "revalidatePath").mockImplementation(() => {});
   const previous = process.env.ADMIN_EMAILS;
   process.env.ADMIN_EMAILS = "owner@example.org";
   primary = {
@@ -563,7 +559,6 @@ test("public removal requests require admin review and a one-time project code",
     form.set("id", id);
     await manage(form);
   } finally {
-    refresh.mockRestore();
     primary = null;
     if (previous === undefined) delete process.env.ADMIN_EMAILS;
     else process.env.ADMIN_EMAILS = previous;
@@ -571,11 +566,9 @@ test("public removal requests require admin review and a one-time project code",
 });
 
 test("admins can generate, replace and clear codes only on published unclaimed listings", async () => {
-  const { updateRevokeCode } = await import("../app/admin/actions");
+  const { updateRevokeCode } = await import("../app/admin/actions.server");
   const { revokeProject } = await import("../lib/db/revoke");
   const { manage } = await import("../lib/db/admin");
-  const cache = await import("next/cache");
-  const refresh = spyOn(cache, "revalidatePath").mockImplementation(() => {});
   const previous = process.env.ADMIN_EMAILS;
   process.env.ADMIN_EMAILS = "owner@example.org";
   primary = {
@@ -605,7 +598,6 @@ test("admins can generate, replace and clear codes only on published unclaimed l
     form.set("action", "restore");
     await manage(form);
   } finally {
-    refresh.mockRestore();
     primary = null;
     if (previous === undefined) delete process.env.ADMIN_EMAILS;
     else process.env.ADMIN_EMAILS = previous;
@@ -614,12 +606,11 @@ test("admins can generate, replace and clear codes only on published unclaimed l
 
 test("MCP requires audience-bound OAuth and a verified primary admin email", async () => {
   const { POST } = await import("../app/mcp/route");
-  const { GET } =
-    await import("../app/.well-known/oauth-protected-resource/mcp/route");
+  const { GET } = await import("../app/mcp/metadata");
   const settings = {
     MCP_RESOURCE_URL: "https://directory.example/mcp",
     ADMIN_EMAILS: "owner@example.org",
-    NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:
+    VITE_CLERK_PUBLISHABLE_KEY:
       "pk_test_" + btoa("example.clerk.accounts.dev$"),
   };
   const previous = { ...process.env };
@@ -694,7 +685,7 @@ test("MCP edits unclaimed projects atomically and protects claimed shared entiti
   const { InMemoryTransport } =
     await import("@modelcontextprotocol/sdk/inMemory.js");
   const [left, right] = InMemoryTransport.createLinkedPair();
-  const server = directoryServer(() => {});
+  const server = directoryServer();
   const client = new Client({ name: "test", version: "1" });
   await server.connect(left);
   await client.connect(right);
@@ -795,11 +786,7 @@ test("Clerk webhooks verify deliveries and sync profiles without changing teams"
   const { createHmac, randomBytes } = await import("node:crypto");
   const secret = randomBytes(32);
   const previous = process.env.CLERK_WEBHOOK_SIGNING_SECRET;
-  const deliver = async (
-    type,
-    data = { id: "user_sync" },
-    tamper = false,
-  ) => {
+  const deliver = async (type, data = { id: "user_sync" }, tamper = false) => {
     const body = JSON.stringify({ type, data });
     const timestamp = Math.floor(Date.now() / 1000).toString();
     const signature = createHmac("sha256", secret)
@@ -818,11 +805,8 @@ test("Clerk webhooks verify deliveries and sync profiles without changing teams"
   };
   const count = async (sql) => (await db.execute(sql)).rows[0].n;
   const userRow = async () =>
-    (
-      await db.execute(
-        "SELECT id, name, email FROM users WHERE id='user_sync'",
-      )
-    ).rows[0];
+    (await db.execute("SELECT id, name, email FROM users WHERE id='user_sync'"))
+      .rows[0];
   const users = "SELECT count(*) AS n FROM users WHERE id='user_sync'";
   const members = "SELECT count(*) AS n FROM team_members WHERE team_id='sync'";
   try {
@@ -1053,7 +1037,7 @@ test("admins review ownership and only current members can edit public project f
 });
 
 test("dashboard actions require a verified Clerk identity and ignore submitted user IDs", async () => {
-  const { submit } = await import("../app/dashboard/actions");
+  const { submit } = await import("../app/dashboard/actions.server");
   const { dashboardUser } = await import("../app/dashboard/access");
   await db.executeMultiple(`
     INSERT INTO users (id) VALUES ('user_target');
@@ -1086,7 +1070,7 @@ test("submissions require team membership and stay private until review", async 
   const { updateDashboard, dashboardData } =
     await import("../lib/db/dashboard");
   const { manage, adminData } = await import("../lib/db/admin");
-  const { submit } = await import("../app/dashboard/actions");
+  const { submit } = await import("../app/dashboard/actions.server");
   const owner = {
     id: "submitter",
     email: "author@example.org",

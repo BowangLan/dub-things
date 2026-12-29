@@ -1,12 +1,11 @@
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
-import { revalidatePath } from "next/cache";
 import { authorize } from "@/lib/mcp-auth";
 import { directoryServer } from "@/lib/mcp";
 
 export async function POST(request: Request) {
   const denied = await authorize(request);
   if (denied) return denied;
-  const server = directoryServer(() => revalidatePath("/", "layout"));
+  const server = directoryServer();
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,

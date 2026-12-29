@@ -30,6 +30,7 @@ test("external links open in a new tab and keep the project page open", async ({
 test("search, inspect credits, navigate back and clear", async ({ page }) => {
   await page.goto("/projects");
   const search = page.getByRole("textbox", { name: "Search Projects" });
+  await expect(search).toHaveAttribute("aria-keyshortcuts", "/");
   await page.keyboard.press("/");
   await expect(search).toBeFocused();
   await search.fill("Example Builder");
@@ -71,6 +72,9 @@ for (const view of ["grid", "list", "mobile grid"]) {
     await expect(cards.last()).toContainText("Sample 40");
     await expect(page.getByText("Show More Projects")).toHaveCount(0);
 
+    // Finish scrolling before clicking so history captures the final position.
+    await cards.last().scrollIntoViewIfNeeded();
+    await expect(cards.last()).toBeInViewport();
     await page.getByRole("link", { name: "Sample 40", exact: true }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "Sample 40",

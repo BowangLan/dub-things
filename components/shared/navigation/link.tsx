@@ -1,43 +1,31 @@
-"use client";
-
+import { Link as RouterLink } from "@tanstack/react-router";
+import type { ComponentProps } from "react";
+import { homeUrl } from "@/lib/seo";
 import { track, type LinkEvent } from "@/lib/analytics";
-import NextLink from "next/link";
-import { useState, type ComponentProps } from "react";
-import { LinkFeedback } from "./link-feedback";
-
-type Props = ComponentProps<typeof NextLink>;
 
 export function Link({
-  children,
+  href,
   prefetch,
   analytics,
+  onClick,
   ...props
-}: Omit<Props, "prefetch"> & {
+}: ComponentProps<"a"> & {
+  href: string;
   analytics?: LinkEvent;
-  prefetch?: Props["prefetch"] | "intent";
+  prefetch?: false | "intent";
 }) {
-  const [active, setActive] = useState(false);
-  // Long directories should only prefetch the entries a visitor approaches.
-  const onIntent = prefetch === "intent" && !active;
+  const { pathname, searchParams, hash } = new URL(href, homeUrl);
   return (
-    <NextLink
+    <RouterLink
       {...props}
-      prefetch={prefetch === "intent" ? (active ? null : false) : prefetch}
+      to={pathname}
+      search={Object.fromEntries(searchParams)}
+      hash={hash.slice(1)}
+      preload={prefetch}
       onClick={(event) => {
         if (analytics) void track(...analytics);
-        props.onClick?.(event);
+        onClick?.(event);
       }}
-      onMouseEnter={(event) => {
-        if (onIntent) setActive(true);
-        props.onMouseEnter?.(event);
-      }}
-      onFocus={(event) => {
-        if (onIntent) setActive(true);
-        props.onFocus?.(event);
-      }}
-    >
-      {children}
-      <LinkFeedback />
-    </NextLink>
+    />
   );
 }

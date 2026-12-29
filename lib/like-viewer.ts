@@ -1,7 +1,7 @@
-import { auth } from "@clerk/nextjs/server";
+import { auth } from "@clerk/tanstack-react-start/server";
 import { createHash, createHmac } from "node:crypto";
 import ipaddr from "ipaddr.js";
-import { cookies } from "next/headers";
+import { getCookie } from "@tanstack/react-start/server";
 import { cache } from "react";
 import { z } from "zod";
 import type { Liker } from "./db/likes";
@@ -18,7 +18,7 @@ export function anonymousLiker(token: string): Liker {
 export const likeViewer = cache(async (): Promise<Liker | undefined> => {
   const { userId } = await auth();
   if (userId) return { userId, anonymousId: null };
-  const token = (await cookies()).get(likeCookie)?.value;
+  const token = getCookie(likeCookie);
   if (token && z.uuidv4().safeParse(token).success)
     return anonymousLiker(token);
 });

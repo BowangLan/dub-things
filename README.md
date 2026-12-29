@@ -1,10 +1,10 @@
 # Dub Things
 
-A searchable directory of University of Washington student software. Built with Next.js App Router, TypeScript, Tailwind CSS v4 and shadcn/ui.
+A searchable directory of University of Washington student software. Built with TanStack Start, TanStack Router, Vite, TypeScript, Tailwind CSS v4 and shadcn/ui.
 
 ## Run locally
 
-Use Bun 1.4.5 and Node.js 22.13 or newer for tooling. Configure your own Turso database using the instructions below.
+Use Bun 1.4.5 and Node.js 22.22 or newer for tooling. Configure your own Turso database using the instructions below.
 
 ```sh
 bun install --frozen-lockfile
@@ -17,9 +17,17 @@ bun run dev
 
 Open http://localhost:3000 for the overview or [/projects](http://localhost:3000/projects) to search and filter the full directory. For production, run `bun run build` and then `bun run start`.
 
+## Routing And Deployment
+
+File routes live in `app/routes`. Vite regenerates `app/routeTree.gen.ts` during development and builds. Commit the generated tree when routes change. Keep database access and authorization inside server functions or HTTP handlers. The shared document and providers live in `app/routes/__root.tsx`.
+
+Nitro builds the local Node server in `.output/server` and uses its Vercel preset on Vercel. Set `PORT` to override port 3000. The pre-migration Next.js application is archived on branch `v2`.
+
 ## Authentication
 
-When the [Clerk CLI](https://clerk.com/docs/guides/development/clerk-cli) prompts you to choose an application, select your own development app. Run `clerk env pull` to save `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` in the ignored `.env.local` file.
+When the [Clerk CLI](https://clerk.com/docs/guides/development/clerk-cli) prompts you to choose an application, select your own development app. Run `clerk env pull` to save `VITE_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` in the ignored `.env.local` file.
+
+Existing deployments can keep `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` until they switch to the Vite variable. Rebuild after changing the publishable key.
 
 Browsing stays public. Select **Sign in** to use Google or an email verification code. New users can sign up in the same dialog. Clerk stores accounts and sessions independently of the directory. Use the avatar menu to manage your account or sign out.
 
@@ -178,6 +186,7 @@ The campus migration corrects reviewed listings by ID and clears any remaining `
 ```sh
 bun test
 bun run lint
+bun run typecheck
 bun run build
 bunx playwright install chromium
 bun run e2e

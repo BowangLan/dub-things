@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "@tanstack/react-router";
 import { useState, useTransition } from "react";
 import { Check, Copy, KeyRound, LoaderCircle } from "lucide-react";
 import { updateRevokeCode } from "@/app/admin/actions";
@@ -15,6 +16,7 @@ export function RevokeCode({
   project: string;
   hasCode: boolean;
 }) {
+  const router = useRouter();
   const [code, setCode] = useState<string | null>(null);
   const [copied, setCopied] = useState<"code" | "message" | null>(null);
   const [manual, setManual] = useState(false);
@@ -30,9 +32,12 @@ export function RevokeCode({
     setManual(false);
     start(async () => {
       try {
-        const result = await updateRevokeCode(id, action);
+        const result = await updateRevokeCode({ data: { id, action } });
         if (result.error) setError(result.error);
-        else setCode(result.code ?? null);
+        else {
+          setCode(result.code ?? null);
+          await router.invalidate();
+        }
       } catch {
         setError(
           "Could not confirm the change. Refresh to check the code status.",

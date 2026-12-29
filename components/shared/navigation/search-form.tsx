@@ -1,8 +1,7 @@
 "use client";
 
 import { type ReactNode, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { NavigationSpinner } from "./navigation-spinner";
+import { useRouter } from "@tanstack/react-router";
 
 export function SearchForm({
   action,
@@ -31,11 +30,10 @@ export function SearchForm({
           if (typeof value === "string") params.append(key, value);
         }
         if (params.get("q")?.trim()) onSearch?.();
-        startTransition(() => router.push(action + "?" + params));
+        startTransition(() => router.navigate({ href: action + "?" + params }));
       }}
     >
       {children}
-      {pending && <NavigationSpinner />}
     </form>
   );
 }

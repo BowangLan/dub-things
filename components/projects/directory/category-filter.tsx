@@ -7,7 +7,7 @@ import {
 import { Selection } from "@/components/shared/motion/selection";
 import { displayLabel } from "@/lib/utils";
 import type { Summary } from "@/lib/services/projects";
-import { changeFilter } from "@/components/projects/directory/change-filter";
+import { useFilters } from "@/components/projects/directory/change-filter";
 
 export const CategoryFilter = memo(function CategoryFilter({
   category,
@@ -16,6 +16,7 @@ export const CategoryFilter = memo(function CategoryFilter({
   category: CategoryFilterName;
   matching: Summary[];
 }) {
+  const { changeFilter } = useFilters();
   const counts = new Map<CategoryFilterName, number>();
   for (const project of matching) {
     counts.set(project.category, (counts.get(project.category) ?? 0) + 1);

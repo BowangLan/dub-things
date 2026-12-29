@@ -1,5 +1,4 @@
-import type { NextRequest } from "next/server";
-import { verifyWebhook } from "@clerk/nextjs/webhooks";
+import { verifyWebhook } from "@clerk/tanstack-react-start/webhooks";
 import { database } from "@/lib/db/client";
 
 type ClerkUserPayload = {
@@ -37,7 +36,7 @@ function extractUserProfile(data: ClerkUserPayload) {
   return { name, email };
 }
 
-export async function POST(request: NextRequest) {
+export async function POST(request: Request) {
   const signingSecret = process.env.CLERK_WEBHOOK_SIGNING_SECRET;
   if (!signingSecret) return new Response(null, { status: 503 });
 

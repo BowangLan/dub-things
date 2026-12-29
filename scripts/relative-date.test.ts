@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { relativeDate } from "../app/(public)/_components/relative-date";
+import { relativeDate } from "../app/public/components/relative-date";
 
 const now = new Date("2026-04-01T00:05:00Z");
 

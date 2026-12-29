@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/controls/button";
 import { DrawerClose } from "@/components/ui/drawer/drawer-close";
 import { DrawerFooter } from "@/components/ui/drawer/drawer-footer";
 import { displayLabel } from "@/lib/utils";
-import { changeFilter, resetFilters } from "./change-filter";
+import { useFilters } from "./change-filter";
 import { platformIcons } from "@/lib/project-platforms";
 import { platforms, campuses, sortIcons, sorts } from "./filter-options";
 import { FilterSelect } from "./filter-select";
@@ -23,6 +23,7 @@ export function DirectoryFilters({
   sort: string;
   resultLabel: string;
 }) {
+  const { changeFilter, resetFilters } = useFilters();
   const sharedFilters = [
     { name: "campus", label: "Campus", value: campus, items: campuses },
     {

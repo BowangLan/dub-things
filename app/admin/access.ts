@@ -1,4 +1,4 @@
-import { currentUser } from "@clerk/nextjs/server";
+import { currentUser } from "@/lib/current-user";
 import { isAdmin } from "@/lib/admin";
 
 export async function adminAccess() {

@@ -6,7 +6,7 @@ import { SelectValue } from "@/components/ui/select/select-value";
 import { SelectContent } from "@/components/ui/select/select-content";
 import { SelectItem } from "@/components/ui/select/select-item";
 import { cn, displayLabel } from "@/lib/utils";
-import { changeFilter } from "@/components/projects/directory/change-filter";
+import { useFilters } from "@/components/projects/directory/change-filter";
 
 export const FilterSelect = memo(function FilterSelect({
   label,
@@ -21,6 +21,7 @@ export const FilterSelect = memo(function FilterSelect({
   icons?: Record<string, LucideIcon>;
   name: "category" | "campus" | "platform" | "sort";
 }) {
+  const { changeFilter } = useFilters();
   const [pointer, setPointer] = useState(false);
   const isSort = name === "sort";
   const triggerLabel = isSort ? `${label} ${displayLabel(value)}` : label;

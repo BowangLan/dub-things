@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "@tanstack/react-router";
 import { useState, useTransition } from "react";
 import { reviewRevokeRequest } from "@/app/admin/actions";
 import { Link } from "@/components/shared/navigation/link";
@@ -23,6 +24,7 @@ export function RevokeRequests({
   requests: Request[];
   history: Request[];
 }) {
+  const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
   const [approvals, setApprovals] = useState<
@@ -33,13 +35,16 @@ export function RevokeRequests({
     setError("");
     start(async () => {
       try {
-        const { error, code } = await reviewRevokeRequest(request.id, decision);
+        const { error, code } = await reviewRevokeRequest({
+          data: { id: request.id, decision },
+        });
         if (error) setError(error);
         else if (code)
           setApprovals((prev) => [
             { request, code },
             ...prev.filter((a) => a.request.project_id !== request.project_id),
           ]);
+        if (!error) await router.invalidate();
       } catch {
         setError("Could not confirm the change. Refresh to check the queue.");
       }

@@ -1,9 +1,30 @@
-import next from "eslint-config-next/core-web-vitals";
-import ts from "eslint-config-next/typescript";
-const config = [
-  ...next,
-  ...ts,
-  { files: ["**/*.{jsx,tsx}"], rules: { "react/no-multi-comp": "error" } },
-  { ignores: [".next/**", "next-env.d.ts", "out/**"] },
+import js from "@eslint/js";
+import globals from "globals";
+import react from "eslint-plugin-react";
+import hooks from "eslint-plugin-react-hooks";
+import ts from "typescript-eslint";
+
+export default [
+  {
+    ignores: [
+      ".output/**",
+      "dist/**",
+      ".nitro/**",
+      ".tanstack/**",
+      ".vercel/**",
+      "app/routeTree.gen.ts",
+    ],
+  },
+  js.configs.recommended,
+  { languageOptions: { globals: { ...globals.node, Bun: "readonly" } } },
+  ...ts.configs.recommended,
+  {
+    files: ["**/*.{ts,tsx}"],
+    settings: { react: { version: "detect" } },
+    plugins: { react, "react-hooks": hooks },
+    rules: {
+      ...hooks.configs.recommended.rules,
+      "react/no-multi-comp": "error",
+    },
+  },
 ];
-export default config;

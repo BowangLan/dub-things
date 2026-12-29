@@ -4,7 +4,6 @@ import { track } from "@/lib/analytics";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useProjectSearch } from "./use-project-search";
 import { cn } from "@/lib/utils";
-import { useSearchParams } from "next/navigation";
 import { SearchBox } from "@/components/shared/search-box";
 import { Grid2X2, List, X } from "lucide-react";
 import { Button } from "@/components/ui/controls/button";
@@ -23,13 +22,19 @@ import {
 } from "./filter-options";
 import { DirectoryFilters } from "./directory-filters";
 import { CategoryFilter } from "./category-filter";
-import { changeFilter } from "./change-filter";
+import { useFilters } from "./change-filter";
 
 const pageSize = 18;
 
-export function Directory({ projects }: { projects: Summary[] }) {
-  const params = useSearchParams();
-  const [query, setQuery] = useState(params.get("q") ?? "");
+export function Directory({
+  projects,
+  params,
+}: {
+  projects: Summary[];
+  params: Record<string, string>;
+}) {
+  const { changeFilter, replaceParams } = useFilters();
+  const [query, setQuery] = useState(params.q ?? "");
   const search = useProjectSearch();
   const pendingSearch = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(pendingSearch.current), []);
@@ -53,12 +58,12 @@ export function Directory({ projects }: { projects: Summary[] }) {
   }
 
   const selected = <T extends string>(name: string, items: readonly T[]) =>
-    items.find((x) => x === params.get(name)) ?? items[0];
+    items.find((x) => x === params[name]) ?? items[0];
   const category = selected("category", categories),
     campus = selected("campus", campuses),
     platform = selected("platform", platforms),
     sort = selected("sort", sorts);
-  const list = params.get("view") === "list";
+  const list = params.view === "list";
   const searchTerm = useDeferredValue(query.trim().toLowerCase());
   const matching = useMemo(
     () =>
@@ -95,12 +100,12 @@ export function Directory({ projects }: { projects: Summary[] }) {
     return filtered;
   }, [matching, category, sort]);
   const resultLabel = `${results.length} ${results.length === 1 ? "Project" : "Projects"}`;
-  const page = Math.max(1, Math.floor(Number(params.get("page"))) || 1);
+  const page = Math.max(1, Math.floor(Number(params.page)) || 1);
   const limit = pageSize * page;
   function clear() {
     void track("directory_reset", { scope: "all" });
     setQuery("");
-    window.history.replaceState(null, "", window.location.pathname);
+    replaceParams(new URLSearchParams());
   }
   return (
     <>

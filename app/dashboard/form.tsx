@@ -2,6 +2,7 @@
 import { LoaderCircle } from "lucide-react";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/controls/button";
+import { useServerFn } from "@tanstack/react-start";
 import { submit } from "./actions";
 
 export function DashboardForm({
@@ -19,6 +20,7 @@ export function DashboardForm({
   secondary?: boolean;
   children?: React.ReactNode;
 }) {
+  const save = useServerFn(submit);
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
   return (
@@ -33,7 +35,7 @@ export function DashboardForm({
         form.set("action", action);
         setError("");
         start(async () => {
-          setError(await submit(form));
+          setError(await save({ data: form }));
         });
       }}
     >

@@ -1,5 +1,3 @@
-import type { Metadata } from "next";
-
 export const homeUrl = "https://dubthings.fyi/";
 export const directoryUrl = homeUrl + "projects";
 export const directoryTitle = "University of Washington Student Projects";
@@ -10,18 +8,25 @@ export function projectUrl(id: string) {
   return directoryUrl + "/" + encodeURIComponent(id);
 }
 
-export function pageMetadata(
-  url: string,
-  title: string,
-  description: string,
-): Metadata {
-  const social = { title: title + " · Dub Things", description };
+export function pageMetadata(url: string, title: string, description: string) {
+  const fullTitle = title + " · Dub Things";
+  const image = url.replace(/\/$/, "") + "/opengraph-image";
   return {
-    title: { absolute: social.title },
-    description,
-    alternates: { canonical: url },
-    openGraph: { ...social, url, type: "website", siteName: "Dub Things" },
-    twitter: { ...social, card: "summary_large_image" },
+    links: [{ rel: "canonical", href: url }],
+    meta: [
+      { title: fullTitle },
+      { name: "description", content: description },
+      { property: "og:title", content: fullTitle },
+      { property: "og:description", content: description },
+      { property: "og:url", content: url },
+      { property: "og:type", content: "website" },
+      { property: "og:site_name", content: "Dub Things" },
+      { property: "og:image", content: image },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: fullTitle },
+      { name: "twitter:description", content: description },
+      { name: "twitter:image", content: image },
+    ],
   };
 }
 

@@ -109,6 +109,7 @@ test("home search aligns with the headline and Escape preserves the query", asyn
   await search.press("Escape");
   await expect(search).not.toBeFocused();
   await expect(search).toHaveValue("Sample");
+  await expect(search).toHaveAttribute("aria-keyshortcuts", "/");
   await page.keyboard.press("/");
   await expect(search).toBeFocused();
   expect(await form.boundingBox()).toEqual(box);
@@ -119,6 +120,7 @@ test("search goes to Projects and clearing the last query stays there", async ({
 }) => {
   await page.goto("/");
   const search = page.getByRole("textbox", { name: "Search Projects" });
+  await expect(search).toHaveAttribute("aria-keyshortcuts", "/");
   await page.keyboard.press("/");
   await expect(search).toBeFocused();
   await search.fill("Sample 08");

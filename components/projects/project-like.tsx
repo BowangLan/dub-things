@@ -1,8 +1,9 @@
 "use client";
 
 import { Heart } from "lucide-react";
+import { useRouter } from "@tanstack/react-router";
 import { useOptimistic, useState, useTransition } from "react";
-import { saveLike } from "@/app/(public)/projects/like";
+import { saveLike } from "@/app/public/projects/like";
 import { Button } from "@/components/ui/controls/button";
 import type { Summary } from "@/lib/services/projects";
 import { cn } from "@/lib/utils";
@@ -16,6 +17,7 @@ export function ProjectLike({
   compact?: boolean;
   onSaved?: (liked: boolean) => void;
 }) {
+  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [liked, setLiked] = useOptimistic(project.liked);
   const [error, setError] = useState<string>();
@@ -26,9 +28,14 @@ export function ProjectLike({
     startTransition(async () => {
       setLiked(!liked);
       try {
-        const message = await saveLike(project.id, !liked);
+        const message = await saveLike({
+          data: { projectId: project.id, liked: !liked },
+        });
         if (message) setError(message);
-        else onSaved?.(!liked);
+        else {
+          onSaved?.(!liked);
+          await router.invalidate();
+        }
       } catch {
         setError("Couldn’t save your like. Please try again.");
       }

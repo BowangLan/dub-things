@@ -1,4 +1,4 @@
-import { clerkClient } from "@clerk/nextjs/server";
+import { clerkClient } from "@clerk/tanstack-react-start/server";
 import { parsePublishableKey } from "@clerk/shared/keys";
 import { isAdmin } from "./admin";
 
@@ -7,7 +7,8 @@ const scope = "profile";
 export function metadata() {
   const resource = process.env.MCP_RESOURCE_URL;
   const key = parsePublishableKey(
-    process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,
+    process.env.VITE_CLERK_PUBLISHABLE_KEY ??
+      process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,
   );
   if (!resource || !key || !URL.canParse(resource)) return;
   const url = new URL(resource);
@@ -35,7 +36,7 @@ export async function authorize(request: Request) {
     });
   if (!/^Bearer \S+$/i.test(request.headers.get("authorization") ?? ""))
     return challenge(401);
-  const clerk = await clerkClient();
+  const clerk = clerkClient();
   const state = await clerk.authenticateRequest(request, {
     acceptsToken: "oauth_token",
     audience: config.resource,

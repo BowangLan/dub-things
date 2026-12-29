@@ -1,11 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 
-async function holdRoute(page: Page, path: string) {
+async function holdServerFunctions(page: Page) {
   const { promise, resolve } = Promise.withResolvers<void>();
   await page.route(
-    (url) => url.pathname === path,
+    (url) => url.pathname.startsWith("/_serverFn/"),
     async (route) => {
-      if (route.request().headers().rsc === "1") await promise;
+      await promise;
       await route.continue();
     },
   );
@@ -15,7 +15,7 @@ async function holdRoute(page: Page, path: string) {
 test("cold project links respond before data arrives and can be interrupted", async ({
   page,
 }) => {
-  const release = await holdRoute(page, "/projects/sample-1");
+  const release = await holdServerFunctions(page);
   await page.goto("/projects");
   const loading = page.getByRole("status").filter({ hasText: /Loading/ });
   try {
@@ -39,7 +39,7 @@ test("builder profile query changes give feedback until the profile arrives", as
   page,
 }) => {
   await page.goto("/builders");
-  const release = await holdRoute(page, "/builders");
+  const release = await holdServerFunctions(page);
   const loading = page.getByRole("status").filter({ hasText: /Loading/ });
   try {
     await page.getByRole("link", { name: "Example Builder" }).click();
@@ -56,7 +56,7 @@ test("builder profile query changes give feedback until the profile arrives", as
 test("search responds while the directory request is in flight", async ({
   page,
 }) => {
-  const release = await holdRoute(page, "/projects");
+  const release = await holdServerFunctions(page);
   await page.goto("/");
   const search = page.getByRole("textbox", { name: "Search Projects" });
   const loading = page.getByRole("status").filter({ hasText: /Loading/ });

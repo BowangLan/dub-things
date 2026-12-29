@@ -1,4 +1,4 @@
-import { currentUser } from "@clerk/nextjs/server";
+import { currentUser } from "@/lib/current-user";
 import type { Identity } from "@/lib/db/dashboard";
 
 export async function dashboardUser(): Promise<Identity | null> {

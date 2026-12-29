@@ -1,10 +1,9 @@
 "use client";
 
 import { track } from "@/lib/analytics";
-import { SignInButton, useAuth, useClerk } from "@clerk/nextjs";
+import { SignInButton, useAuth, useClerk } from "@clerk/tanstack-react-start";
 import { Link } from "@/components/shared/navigation/link";
-import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { useHydrated, useLocation } from "@tanstack/react-router";
 import { useTheme } from "next-themes";
 import { motion } from "motion/react";
 import { useEffect, useState } from "react";
@@ -36,6 +35,7 @@ const links = [
 ];
 
 export function Header({ source }: { source: string }) {
+  const hydrated = useHydrated();
   const { isLoaded, isSignedIn, userId } = useAuth();
   const [adminId, setAdminId] = useState<string | null>(null);
   const showAdmin = isSignedIn && adminId === userId;
@@ -54,7 +54,7 @@ export function Header({ source }: { source: string }) {
 
   const clerk = useClerk();
   const { setTheme, theme } = useTheme();
-  const path = usePathname();
+  const path = useLocation({ select: (location) => location.pathname });
   const active = (href: string) => path === href || path.startsWith(href + "/");
   const submitProject = (
     <Button
@@ -64,15 +64,15 @@ export function Header({ source }: { source: string }) {
       <Link
         aria-label="Submit Project"
         href={submitProjectUrl}
-        prefetch={isSignedIn ? null : false}
-        onClick={() => {
+        prefetch={isSignedIn ? "intent" : false}
+        onClick={(event) => {
           if (path === "/" || path === "/projects") {
             void track("submit_project_click", {
               source: path === "/" ? "home" : "directory",
             });
           }
-        }}
-        onNavigate={(event) => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+            return;
           if (isLoaded && !isSignedIn) {
             event.preventDefault();
             clerk.openSignIn({
@@ -111,7 +111,7 @@ export function Header({ source }: { source: string }) {
           aria-label="Dub Things Home"
           className="flex shrink-0 items-center gap-2 text-[21px] font-bold tracking-[-0.055em] compact:-ml-2 compact:size-11 compact:justify-center lg:justify-self-start"
         >
-          <Image
+          <img
             className="compact:w-[30px]"
             src="/icon.svg"
             width={34}
@@ -156,7 +156,7 @@ export function Header({ source }: { source: string }) {
             <AccountMenu />
           ) : (
             <SignInButton mode="modal">
-              <Button variant="outline" disabled={!isLoaded}>
+              <Button variant="outline" disabled={!hydrated || !isLoaded}>
                 Sign In
               </Button>
             </SignInButton>
@@ -183,7 +183,7 @@ export function Header({ source }: { source: string }) {
                   <DrawerClose asChild>
                     <Button
                       variant="outline"
-                      disabled={!isLoaded}
+                      disabled={!hydrated || !isLoaded}
                       className="h-11 flex-1 text-sm"
                     >
                       Sign In
