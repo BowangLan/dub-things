@@ -204,7 +204,7 @@ export function updateDashboard(user: Identity, form: FormData) {
           team,
           user.id,
         ),
-        "Only a managing team can request a feature for a published project.",
+        "Only a managing team can apply for homepage placement for a published project.",
       );
       const pending = await read(
         "SELECT id,team_id FROM feature_requests WHERE project_id=? AND status='pending'",
@@ -220,10 +220,10 @@ export function updateDashboard(user: Identity, form: FormData) {
           pending.id,
         );
       } else {
-        check(!pending, "This project already has a pending feature request.");
+        check(!pending, "This project already has a pending application for homepage placement.");
         check(
           get("message").length <= 1000,
-          "Keep the pitch under 1,001 characters.",
+          "Keep your note to 1,000 characters or fewer.",
         );
         run(
           "INSERT INTO feature_requests(id,project_id,team_id,requested_by,message) VALUES (?,?,?,?,?)",

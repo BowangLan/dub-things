@@ -1,86 +1,115 @@
-import { addDays } from "@/lib/feature-dates";
+import { ProjectMark } from "@/components/projects/cards/project-mark";
+import { Textarea } from "@/components/ui/controls/textarea";
+import { placementStatus } from "./placement-status";
 import type { DashboardData } from "@/lib/db/dashboard";
 import { DashboardForm } from "./form";
-
-function dates(json: string) {
-  const days: string[] = JSON.parse(json);
-  const ranges: { start: string; end: string }[] = [];
-  for (const day of days.sort()) {
-    const last = ranges.at(-1);
-    if (last && addDays(last.end, 1) === day) last.end = day;
-    else ranges.push({ start: day, end: day });
-  }
-  return ranges
-    .map(({ start, end }) => (start === end ? start : start + " – " + end))
-    .join(", ");
-}
 
 export function FeatureRequest({
   project,
   data,
 }: {
-  project: string;
+  project: DashboardData["listings"][number];
   data: DashboardData;
 }) {
   const teams = data.groups.filter((t) =>
-    data.listings.some((l) => l.id === project && l.team === t.id),
+    data.listings.some((l) => l.id === project.id && l.team === t.id),
   );
-  const requests = data.requests.filter((r) => r.project === project);
+  const requests = data.requests.filter((r) => r.project === project.id);
   const pending = requests.find((r) => r.status === "pending");
   return (
-    <div className="px-4 pb-4 text-xs">
-      {requests.map((r) => (
-        <p key={r.id} className="mb-2 text-muted-foreground">
-          {teams.find((t) => t.id === r.team)?.name} · Feature Request ·{" "}
-          {r.status === "accepted"
-            ? "Accepted · " + (dates(r.dates) || "Unscheduled")
-            : r.status[0].toUpperCase() + r.status.slice(1)}
-        </p>
-      ))}
+    <div className="space-y-6">
+      <div className="flex items-center gap-3 text-base font-semibold">
+        <ProjectMark p={project} />
+        {project.name}
+      </div>
+      <p className="leading-relaxed text-prose">
+        {pending ? "Your team has applied for a spot" : "Apply for a spot"} in{" "}
+        <strong>Featured Projects</strong> on the Dub Things homepage. Directory
+        admins review each application and choose the dates. You’ll see their
+        decision here.
+      </p>
       {pending ? (
         <DashboardForm
           action="withdraw-feature"
-          label="Withdraw Request"
+          label="Withdraw Application"
           secondary
-          fields={{ project, team: pending.team, request: pending.id }}
-        />
+          fields={{
+            project: project.id,
+            team: pending.team,
+            request: pending.id,
+          }}
+        >
+          <p className="border-l-2 border-primary bg-accent p-4 font-medium text-accent-foreground">
+            Pending Review · {teams.find((t) => t.id === pending.team)?.name}
+          </p>
+        </DashboardForm>
       ) : (
-        <details key={requests.length}>
-          <summary className="cursor-pointer font-medium text-primary">
-            Request A Feature
-          </summary>
-          <div className="mt-3">
-            <DashboardForm
-              action="request-feature"
-              label="Submit Request"
-              fields={{ project }}
-            >
-              <label className="block">
-                Requesting Team
-                <select
-                  name="team"
-                  className="mt-1 block w-full border bg-background p-2"
+        <DashboardForm
+          action="request-feature"
+          label="Submit Application"
+          fields={{ project: project.id }}
+        >
+          {teams.length === 1 ? (
+            <>
+              <input type="hidden" name="team" value={teams[0].id} />
+              <p className="text-muted-foreground">
+                Applying as{" "}
+                <strong className="text-foreground">{teams[0].name}</strong>
+              </p>
+            </>
+          ) : (
+            <label className="block font-medium">
+              Applying Team
+              <select
+                name="team"
+                className="mt-2 block h-11 w-full border border-input bg-card px-3 font-normal"
+                required
+                defaultValue=""
+              >
+                <option value="" disabled>
+                  Choose A Team
+                </option>
+                {teams.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <label className="block font-medium">
+            Note To Reviewers{" "}
+            <span className="font-normal text-muted-foreground">
+              (Optional)
+            </span>
+            <Textarea
+              name="message"
+              maxLength={1000}
+              className="mt-2 min-h-28 bg-card text-base font-normal md:text-sm"
+              placeholder="What’s new, or why would UW students find this useful right now?"
+            />
+          </label>
+        </DashboardForm>
+      )}
+      {requests.some((r) => r !== pending) && (
+        <section className="border-t pt-6">
+          <h2>Past Applications</h2>
+          <ul className="mt-2 divide-y">
+            {requests
+              .filter((r) => r !== pending)
+              .map((r) => (
+                <li
+                  key={r.id}
+                  className="flex flex-wrap justify-between gap-2 py-3"
                 >
-                  {teams.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block">
-                Pitch (Optional)
-                <textarea
-                  name="message"
-                  maxLength={1000}
-                  rows={3}
-                  className="mt-1 block w-full border bg-background p-2 text-sm"
-                  placeholder="What’s new or worth highlighting on the homepage?"
-                />
-              </label>
-            </DashboardForm>
-          </div>
-        </details>
+                  <span>{teams.find((t) => t.id === r.team)?.name}</span>
+                  <span className="text-muted-foreground">
+                    {placementStatus(r)}
+                  </span>
+                </li>
+              ))}
+          </ul>
+        </section>
       )}
     </div>
   );

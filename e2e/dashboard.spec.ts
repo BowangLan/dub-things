@@ -23,6 +23,7 @@ test("guests cannot open management pages or read private data", async ({
     "/dashboard",
     "/dashboard?team=sample-team",
     "/dashboard?edit=sample-2",
+    "/dashboard?placement=sample-2",
     "/admin?tab=claims",
   ]) {
     const response = await request.get(path);
@@ -78,10 +79,14 @@ test("a verified user can claim, review and edit a listing with the test admin a
   await check(
     page.getByRole("heading", { name: "My Dashboard" }),
   ).toBeVisible();
-  await page.getByText("Request A Feature").click();
-  await page.getByLabel("Pitch (Optional)").fill("New semester update");
-  await page.getByRole("button", { name: "Submit Request" }).click();
-  await check(page.getByText(/Feature Request · Pending/)).toBeVisible();
+  await page.getByText("Apply For Homepage Placement").click();
+  await page
+    .getByLabel("Note To Reviewers (Optional)")
+    .fill("New semester update");
+  await page.getByRole("button", { name: "Submit Application" }).click();
+  await check(
+    page.getByText(/Homepage Placement · Pending Review/),
+  ).toBeVisible();
   await page.goto("/admin?tab=featured");
   await page.getByRole("button", { name: "Requests (1)" }).click();
   await page.getByRole("button", { name: "Accept", exact: true }).click();
@@ -95,7 +100,7 @@ test("a verified user can claim, review and edit a listing with the test admin a
   await check(dialog.getByText("Preview")).toBeVisible();
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await page.goto("/dashboard");
-  await check(page.getByText(/Feature Request · Accepted/)).toBeVisible();
+  await check(page.getByText(/Homepage Placement · Approved/)).toBeVisible();
   await page.getByRole("link", { name: "Sample 09" }).click();
   await check(page.getByText("Updated by the team")).toBeVisible();
 });

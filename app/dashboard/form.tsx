@@ -45,7 +45,7 @@ export function DashboardForm({
       )}
       <Button
         type="submit"
-        className="min-h-10 sm:min-h-9"
+        className="min-h-11 px-4 text-sm sm:min-h-10"
         variant={confirm ? "destructive" : secondary ? "outline" : "default"}
         disabled={pending}
       >

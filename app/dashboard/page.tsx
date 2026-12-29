@@ -8,6 +8,7 @@ import { dashboardData } from "@/lib/db/dashboard";
 import { getProject } from "@/lib/services/projects";
 import { dashboardUser } from "./access";
 import { Overview } from "./overview";
+import { FeatureRequest } from "./feature-request";
 import { Team } from "./team";
 import { NewTeam } from "./new-team";
 import { Claim } from "./claim";
@@ -22,6 +23,7 @@ type Params = {
   new?: string;
   from?: string;
   claim?: string;
+  placement?: string;
   edit?: string;
   saved?: string;
   submit?: string;
@@ -37,7 +39,7 @@ export default async function Page({
   if (Object.values(params).some(Array.isArray)) notFound();
   const submitting = params.submit === "1";
   const user = await dashboardUser();
-  const { team, edit, claim, saved } = params;
+  const { team, edit, claim, saved, placement } = params;
   if (!user)
     return (
       <main className="mx-auto min-h-[75vh] w-[91%] max-w-xl space-y-5 py-16">
@@ -74,7 +76,9 @@ export default async function Page({
   ]);
   let title = "My Dashboard";
   let content = <Overview data={data} />;
-  const detail = Boolean(submitting || team || edit || claim || params.new);
+  const detail = Boolean(
+    submitting || team || edit || claim || placement || params.new,
+  );
   if (submitting) {
     title = "Submit Project";
     content = <EditProject groups={data.groups} />;
@@ -89,6 +93,11 @@ export default async function Page({
   } else if (claim) {
     title = "Claim Project";
     content = <Claim project={project ?? notFound()} data={data} />;
+  } else if (placement) {
+    const listing =
+      data.listings.find((p) => p.id === placement && !p.hidden) ?? notFound();
+    title = "Homepage Placement";
+    content = <FeatureRequest project={listing} data={data} />;
   } else if (params.new) {
     title = "Create Team";
     content = <NewTeam fromSubmission={params.from === "submit"} />;
@@ -96,8 +105,8 @@ export default async function Page({
   return (
     <main
       className={
-        "mx-auto min-h-[80vh] w-[91%] space-y-7 py-8 text-sm wrap-anywhere sm:py-14 " +
-        (detail ? "max-w-2xl" : "max-w-5xl")
+        "mx-auto min-h-[80vh] w-[91%] space-y-7 pb-16 text-sm wrap-anywhere " +
+        (detail ? "max-w-2xl pt-8 sm:pt-12" : "max-w-5xl")
       }
     >
       {detail && (
@@ -109,7 +118,17 @@ export default async function Page({
           My Dashboard
         </Link>
       )}
-      <h1 className="text-3xl sm:text-4xl">{title}</h1>
+      {detail ? (
+        <h1 className="border-b pb-5 text-3xl sm:text-4xl">{title}</h1>
+      ) : (
+        <div className="relative isolate flex min-h-28 items-center border-b sm:min-h-40">
+          <div
+            aria-hidden
+            className="absolute inset-y-0 right-0 -z-10 w-2/5 bg-[url(/campus.png)] bg-cover bg-center mask-l-from-35% sm:w-2/3 dark:bg-[url(/campus-night.webp)]"
+          />
+          <h1 className="text-3xl sm:text-[42px]">{title}</h1>
+        </div>
+      )}
       {saved === "1" && (
         <p role="status" className="flex items-center gap-2 text-success">
           <Check size={16} />
@@ -118,7 +137,7 @@ export default async function Page({
             : "Changes saved."}
         </p>
       )}
-      <div key={team || edit || claim || title}>{content}</div>
+      <div key={team || edit || claim || placement || title}>{content}</div>
     </main>
   );
 }

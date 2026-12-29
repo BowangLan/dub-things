@@ -11,8 +11,8 @@ import { displayLabel } from "@/lib/utils";
 import { DashboardForm } from "./form";
 
 const field =
-  "mt-2 h-10 w-full border border-input bg-card px-2.5 text-sm font-normal";
-const area = "mt-2 min-h-24 bg-card font-normal text-sm md:text-sm";
+  "mt-2 h-11 w-full border border-input bg-card px-3 text-base font-normal md:text-sm";
+const area = "mt-2 min-h-24 bg-card font-normal text-base md:text-sm";
 
 export function EditProject({
   project: p,
@@ -73,70 +73,71 @@ export function EditProject({
           </p>
         </>
       )}
-      <label className="block font-medium">
-        Project Name
-        <Input
-          name="name"
-          required
-          maxLength={150}
-          className={field}
-          defaultValue={p?.name}
-        />
-      </label>
-      <label className="block font-medium">
-        Description
-        <Textarea
-          name="description"
-          required
-          maxLength={4000}
-          className={area}
-          defaultValue={p?.description}
-        />
-      </label>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className="min-w-0 font-medium">
-          Category
-          <select
-            name="category"
+      <section className="space-y-4">
+        <h2>Public Listing</h2>
+        <label className="block font-medium">
+          Project Name
+          <Input
+            name="name"
             required
+            maxLength={150}
             className={field}
-            defaultValue={p?.category ?? ""}
-          >
-            {!p && (
-              <option value="" disabled>
-                Choose A Category
-              </option>
-            )}
-            {projectCategories.map((c) => (
-              <option value={c} key={c}>
-                {displayLabel(c)}
-              </option>
-            ))}
-          </select>
+            defaultValue={p?.name}
+          />
         </label>
-        <label className="min-w-0 font-medium">
-          Campus {optional}
-          <select
-            name="campus"
-            className={field}
-            defaultValue={p?.campus ?? ""}
-          >
-            <option value="">Unspecified</option>
-            {projectCampuses.map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
+        <label className="block font-medium">
+          Description
+          <Textarea
+            name="description"
+            required
+            maxLength={4000}
+            className={area}
+            defaultValue={p?.description}
+          />
         </label>
-      </div>
-      <PlatformField selected={p?.platforms} />
-      <fieldset className="min-w-0 space-y-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="min-w-0 font-medium">
+            Category
+            <select
+              name="category"
+              required
+              className={field}
+              defaultValue={p?.category ?? ""}
+            >
+              {!p && (
+                <option value="" disabled>
+                  Choose A Category
+                </option>
+              )}
+              {projectCategories.map((c) => (
+                <option value={c} key={c}>
+                  {displayLabel(c)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="min-w-0 font-medium">
+            Campus {optional}
+            <select
+              name="campus"
+              className={field}
+              defaultValue={p?.campus ?? ""}
+            >
+              <option value="">Unspecified</option>
+              {projectCampuses.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <PlatformField selected={p?.platforms} />
+      </section>
+      <section className="space-y-4 border-t pt-5">
+        <h2>Links And Credits</h2>
         {!p && (
-          <>
-            <legend className="font-medium">Project Links</legend>
-            <p className="text-muted-foreground">
-              Add a project or demo URL, a public GitHub repository, or both.
-            </p>
-          </>
+          <p className="text-muted-foreground">
+            Add a project or demo URL, a public GitHub repository, or both.
+          </p>
         )}
         <label className="block font-medium">
           Project URL
@@ -157,16 +158,16 @@ export function EditProject({
             placeholder="One https://github.com/owner/repository URL per line"
           />
         </label>
-      </fieldset>
-      <label className="block font-medium">
-        Credits {optional}
-        <Textarea
-          name="credits"
-          maxLength={2000}
-          className={area}
-          defaultValue={p?.credits}
-        />
-      </label>
+        <label className="block font-medium">
+          Credits {optional}
+          <Textarea
+            name="credits"
+            maxLength={2000}
+            className={area}
+            defaultValue={p?.credits}
+          />
+        </label>
+      </section>
       {p ? (
         <p className="text-muted-foreground">
           Changes go live immediately. Directory admins manage linked builder
@@ -174,7 +175,7 @@ export function EditProject({
         </p>
       ) : (
         <section className="space-y-4 border-t pt-5">
-          <h2>For Directory Review</h2>
+          <h2>Private Review Note</h2>
           <label className="block font-medium">
             UW Connection
             <Textarea

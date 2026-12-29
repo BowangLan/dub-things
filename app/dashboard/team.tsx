@@ -16,27 +16,6 @@ export function Team({
   const invitations = data.sent.filter((i) => i.team === team);
   return (
     <div className="space-y-7 divide-y [&>section]:pb-7">
-      {group.owner && (
-        <section>
-          <DashboardForm
-            action="rename"
-            label="Save Name"
-            secondary
-            fields={{ team }}
-          >
-            <label className="block font-medium">
-              Team Name
-              <Input
-                name="name"
-                className="mt-2 h-10 md:text-sm"
-                defaultValue={group.name}
-                required
-                maxLength={80}
-              />
-            </label>
-          </DashboardForm>
-        </section>
-      )}
       <section>
         <h2>Members</h2>
         <p className="mt-1 mb-3 text-muted-foreground">
@@ -84,8 +63,9 @@ export function Team({
           <section className="space-y-4">
             <h2>Invite A Member</h2>
             <p className="text-muted-foreground">
-              Invitations appear in My Dashboard for seven days. Ask your
-              teammate to sign in with this email address. No email is sent.
+              We won’t send an email. Ask your teammate to sign in with this
+              address and accept the invitation in My Dashboard within seven
+              days.
             </p>
             <DashboardForm
               action="invite"
@@ -97,9 +77,10 @@ export function Team({
                 <Input
                   name="email"
                   type="email"
+                  placeholder="teammate@uw.edu"
                   required
                   maxLength={254}
-                  className="mt-2 h-10 md:text-sm"
+                  className="mt-2 h-11 bg-card text-base font-normal md:text-sm"
                 />
               </label>
             </DashboardForm>
@@ -121,14 +102,35 @@ export function Team({
               </div>
             ))}
           </section>
-          {!data.listings.some((p) => p.team === team) && (
+          <section className="space-y-4">
+            <h2>Team Settings</h2>
             <DashboardForm
-              action="delete-team"
-              label="Delete Team"
+              action="rename"
+              label="Save Name"
+              secondary
               fields={{ team }}
-              confirm="Delete this team, its memberships, invitations and claims? This cannot be undone."
-            />
-          )}
+            >
+              <label className="block font-medium">
+                Team Name
+                <Input
+                  name="name"
+                  className="mt-2 h-11 bg-card text-base font-normal md:text-sm"
+                  defaultValue={group.name}
+                  required
+                  maxLength={80}
+                />
+              </label>
+            </DashboardForm>
+
+            {!data.listings.some((p) => p.team === team) && (
+              <DashboardForm
+                action="delete-team"
+                label="Delete Team"
+                fields={{ team }}
+                confirm="Delete this team, its memberships, invitations and claims? This cannot be undone."
+              />
+            )}
+          </section>
         </>
       ) : (
         <DashboardForm

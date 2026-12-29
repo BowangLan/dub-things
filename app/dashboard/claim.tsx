@@ -7,8 +7,8 @@ import { DashboardForm } from "./form";
 import { NewTeam } from "./new-team";
 
 const field =
-  "mt-2 h-10 w-full border border-input bg-card px-2.5 text-sm font-normal";
-const area = "mt-2 min-h-24 bg-card font-normal text-sm md:text-sm";
+  "mt-2 h-11 w-full border border-input bg-card px-3 text-base font-normal md:text-sm";
+const area = "mt-2 min-h-24 bg-card font-normal text-base md:text-sm";
 
 export function Claim({
   project,

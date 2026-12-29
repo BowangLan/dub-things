@@ -18,7 +18,7 @@ export function NewTeam({
         Team Name
         <Input
           name="name"
-          className="mt-2 h-10 md:text-sm"
+          className="mt-2 h-11 bg-card text-base font-normal md:text-sm"
           required
           maxLength={80}
         />
