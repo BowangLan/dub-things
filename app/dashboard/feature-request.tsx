@@ -92,16 +92,13 @@ export function FeatureRequest({
         </DashboardForm>
       )}
       {requests.some((r) => r !== pending) && (
-        <section className="border-t pt-6">
+        <section className="pt-3">
           <h2>Past Applications</h2>
-          <ul className="mt-2 divide-y">
+          <ul className="mt-4 space-y-4">
             {requests
               .filter((r) => r !== pending)
               .map((r) => (
-                <li
-                  key={r.id}
-                  className="flex flex-wrap justify-between gap-2 py-3"
-                >
+                <li key={r.id} className="flex flex-wrap justify-between gap-2">
                   <span>{teams.find((t) => t.id === r.team)?.name}</span>
                   <span className="text-muted-foreground">
                     {placementStatus(r)}

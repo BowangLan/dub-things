@@ -10,15 +10,15 @@ export function Reviews({ data }: { data: DashboardData }) {
   if (!reviews.length) return null;
   return (
     <section>
-      <h2 className="mb-3 text-xl">Submissions And Claims</h2>
-      <ul className="divide-y border-y">
+      <h2 className="mb-5 text-xl">Submissions And Claims</h2>
+      <ul className="space-y-5">
         {reviews.map((r) => {
           const group = data.groups.find((t) => t.id === r.team);
           const claim = r.project !== null;
           return (
             <li
               key={(claim ? "claim" : "submission") + r.id}
-              className="flex flex-wrap items-center gap-3 py-4"
+              className="flex flex-wrap items-center gap-3"
             >
               <div className="mr-auto">
                 <strong className="font-semibold">{r.name}</strong>

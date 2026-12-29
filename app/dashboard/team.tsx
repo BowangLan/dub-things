@@ -15,17 +15,17 @@ export function Team({
   const members = data.members.filter((m) => m.team === team);
   const invitations = data.sent.filter((i) => i.team === team);
   return (
-    <div className="space-y-7 divide-y [&>section]:pb-7">
+    <div className="space-y-10">
       <section>
         <h2>Members</h2>
         <p className="mt-1 mb-3 text-muted-foreground">
           All members can edit the team’s published projects.
         </p>
-        <ul className="divide-y">
+        <ul className="space-y-4">
           {members.map((m) => (
             <li
               key={m.id}
-              className="flex flex-wrap items-center justify-between gap-3 py-3"
+              className="flex flex-wrap items-center justify-between gap-3"
             >
               <div>
                 <strong>{m.name || m.id}</strong>

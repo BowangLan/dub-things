@@ -17,7 +17,7 @@ import { Reviews } from "./reviews";
 import { DashboardForm } from "./form";
 
 const link = "font-medium text-primary hover:underline underline-offset-4";
-const sectionHeader = "flex min-h-10 items-center justify-between gap-2 mb-3";
+const sectionHeader = "flex min-h-10 items-center justify-between gap-2 mb-5";
 const action = "h-10 px-3 text-[13px]";
 
 export function Overview({ data }: { data: DashboardData }) {
@@ -35,7 +35,7 @@ export function Overview({ data }: { data: DashboardData }) {
     <div className="space-y-8">
       {invitations.length > 0 && (
         <section aria-label="Team Invitations">
-          <ul className="divide-y divide-primary/15 bg-accent px-5">
+          <ul className="bg-accent px-5">
             {invitations.map((i) => (
               <li
                 key={i.team}
@@ -74,7 +74,7 @@ export function Overview({ data }: { data: DashboardData }) {
             </div>
             {projects.length ? (
               <>
-                <ul className="divide-y border-y">
+                <ul className="space-y-6">
                   {projects.map((p) => {
                     const id = encodeURIComponent(p.id);
                     const teams = listings
@@ -83,7 +83,7 @@ export function Overview({ data }: { data: DashboardData }) {
                     return (
                       <li
                         key={p.id}
-                        className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2 py-5 sm:gap-x-4"
+                        className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2 sm:gap-x-4"
                       >
                         <ProjectMark p={p} />
                         <div className="min-w-0">
@@ -135,7 +135,7 @@ export function Overview({ data }: { data: DashboardData }) {
                     );
                   })}
                 </ul>
-                <p className="mt-4 text-[13px] leading-relaxed text-muted-foreground">
+                <p className="mt-6 text-[13px] leading-relaxed text-muted-foreground">
                   Missing a project?{" "}
                   <Link className={link} href="/projects">
                     Find It In The Directory
@@ -144,7 +144,7 @@ export function Overview({ data }: { data: DashboardData }) {
                 </p>
               </>
             ) : (
-              <div className="border bg-card">
+              <div className="bg-card">
                 <div className="space-y-3 p-5 sm:p-6">
                   <h3 className="text-base font-semibold tracking-tight">
                     Add A New Project
@@ -157,7 +157,7 @@ export function Overview({ data }: { data: DashboardData }) {
                 </div>
                 <Link
                   href="/projects"
-                  className="group flex items-center gap-4 border-t p-5 hover:bg-muted sm:px-6"
+                  className="group flex items-center gap-4 p-5 hover:bg-muted sm:px-6"
                 >
                   <Search size={19} className="shrink-0 text-primary" />
                   <div className="flex-1">
@@ -187,7 +187,7 @@ export function Overview({ data }: { data: DashboardData }) {
             </Button>
           </div>
           {groups.length ? (
-            <ul className="divide-y border-y">
+            <ul className="space-y-5">
               {groups.map((t) => {
                 const count = data.members.filter(
                   (m) => m.team === t.id,
@@ -195,7 +195,7 @@ export function Overview({ data }: { data: DashboardData }) {
                 return (
                   <li key={t.id}>
                     <Link
-                      className="group flex items-center gap-3 py-5 hover:text-primary"
+                      className="group flex items-center gap-3 hover:text-primary"
                       href={"/dashboard?team=" + encodeURIComponent(t.id)}
                     >
                       <span
@@ -221,7 +221,7 @@ export function Overview({ data }: { data: DashboardData }) {
               })}
             </ul>
           ) : (
-            <div className="flex gap-3 border-t py-5 leading-relaxed text-muted-foreground">
+            <div className="flex gap-3 leading-relaxed text-muted-foreground">
               <Users size={20} className="mt-0.5 shrink-0 text-primary" />
               <p>
                 Every project needs a team. Working solo? Use your name and

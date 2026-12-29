@@ -42,7 +42,7 @@ export default async function Page({
   const { team, edit, claim, saved, placement } = params;
   if (!user)
     return (
-      <main className="mx-auto min-h-[75vh] w-[91%] max-w-xl space-y-5 py-16">
+      <main className="page-width min-h-[75vh] space-y-5 py-16">
         <h1>
           {submitting
             ? "Submit Project"
@@ -103,12 +103,7 @@ export default async function Page({
     content = <NewTeam fromSubmission={params.from === "submit"} />;
   }
   return (
-    <main
-      className={
-        "mx-auto min-h-[80vh] w-[91%] space-y-7 pb-16 text-sm wrap-anywhere " +
-        (detail ? "max-w-2xl pt-8 sm:pt-12" : "max-w-5xl")
-      }
-    >
+    <main className="page-width min-h-[80vh] space-y-7 pt-8 pb-16 text-sm wrap-anywhere sm:pt-12">
       {detail && (
         <Link
           className="inline-flex items-center gap-2 font-medium text-primary hover:underline"
@@ -118,17 +113,7 @@ export default async function Page({
           My Dashboard
         </Link>
       )}
-      {detail ? (
-        <h1 className="border-b pb-5 text-3xl sm:text-4xl">{title}</h1>
-      ) : (
-        <div className="relative isolate flex min-h-28 items-center border-b sm:min-h-40">
-          <div
-            aria-hidden
-            className="absolute inset-y-0 right-0 -z-10 w-2/5 bg-[url(/campus.png)] bg-cover bg-center mask-l-from-35% sm:w-2/3 dark:bg-[url(/campus-night.webp)]"
-          />
-          <h1 className="text-3xl sm:text-[42px]">{title}</h1>
-        </div>
-      )}
+      <h1 className="text-3xl sm:text-4xl">{title}</h1>
       {saved === "1" && (
         <p role="status" className="flex items-center gap-2 text-success">
           <Check size={16} />
@@ -137,7 +122,12 @@ export default async function Page({
             : "Changes saved."}
         </p>
       )}
-      <div key={team || edit || claim || placement || title}>{content}</div>
+      <div
+        key={team || edit || claim || placement || title}
+        className={detail ? "max-w-2xl" : undefined}
+      >
+        {content}
+      </div>
     </main>
   );
 }

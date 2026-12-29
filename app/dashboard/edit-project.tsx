@@ -132,7 +132,7 @@ export function EditProject({
         </div>
         <PlatformField selected={p?.platforms} />
       </section>
-      <section className="space-y-4 border-t pt-5">
+      <section className="space-y-4 pt-5">
         <h2>Links And Credits</h2>
         {!p && (
           <p className="text-muted-foreground">
@@ -174,7 +174,7 @@ export function EditProject({
           profiles and listing visibility.
         </p>
       ) : (
-        <section className="space-y-4 border-t pt-5">
+        <section className="space-y-4 pt-5">
           <h2>Private Review Note</h2>
           <label className="block font-medium">
             UW Connection
