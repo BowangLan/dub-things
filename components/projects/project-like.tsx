@@ -52,8 +52,7 @@ export function ProjectLike({
         onClick={toggle}
       >
         <Heart aria-hidden="true" fill={liked ? "currentColor" : "none"} />
-        {!compact && (liked ? "Liked" : "Like")}
-        {count}
+        {compact ? count : `${liked ? "Liked" : "Like"} ${count}`}
       </Button>
       {error && (
         <span className="basis-full text-xs text-destructive" role="alert">
