@@ -12,7 +12,7 @@ import { RevokeRequests } from "@/components/admin/panels/revoke-requests";
 import { Claims } from "@/components/admin/panels/claims";
 import { Teams } from "@/components/admin/panels/teams";
 import { Button } from "@/components/ui/controls/button";
-import { adminData } from "@/lib/db/admin";
+import { adminData, revokeRequestHistory } from "@/lib/db/admin";
 import { adminAccess } from "./access";
 
 export const metadata = { title: "Admin", robots: { index: false } };
@@ -111,7 +111,10 @@ export default async function Page({
       ) : tab === "claims" ? (
         <Claims claims={data.claims} />
       ) : tab === "revoke-requests" ? (
-        <RevokeRequests requests={data.revokeRequests} />
+        <RevokeRequests
+          requests={data.revokeRequests}
+          history={await revokeRequestHistory()}
+        />
       ) : tab === "submissions" ? (
         <Submissions submissions={data.submissions} />
       ) : (

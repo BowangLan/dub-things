@@ -25,6 +25,17 @@ function records<T>(result: ResultSet): T[] {
   return result.rows.map((row) => ({ ...row }) as T);
 }
 
+type RevokeRequest = typeof revokeRequests.$inferSelect & { project: string };
+
+export async function revokeRequestHistory() {
+  return records<RevokeRequest>(
+    await database().execute(
+      `SELECT r.*,p.name AS project FROM revoke_requests r JOIN projects p ON p.id=r.project_id
+     WHERE r.resolution IS NOT NULL ORDER BY r.resolved_at DESC, r.rowid DESC`,
+    ),
+  );
+}
+
 export async function adminData(id?: string, includeMembers = false) {
   const related = (sql: string) => ({ sql, args: [id ?? ""] });
   const [
@@ -61,7 +72,7 @@ export async function adminData(id?: string, includeMembers = false) {
         WHERE NOT c.declined AND NOT p.revoked AND p.source_order IS NOT NULL
         AND NOT EXISTS (SELECT 1 FROM project_teams WHERE project_id=p.id) ORDER BY c.rowid`,
       `SELECT r.*,p.name AS project FROM revoke_requests r JOIN projects p ON p.id=r.project_id
-        WHERE NOT p.revoked AND p.source_order IS NOT NULL
+        WHERE r.resolution IS NULL AND NOT p.revoked AND p.source_order IS NOT NULL
         AND NOT EXISTS (SELECT 1 FROM project_teams WHERE project_id=p.id) ORDER BY r.rowid`,
       `SELECT s.*,t.name AS team FROM project_submissions s LEFT JOIN teams t ON s.team_id=t.id WHERE NOT s.declined ORDER BY s.rowid`,
       ...(includeMembers ? ["SELECT id FROM users ORDER BY id"] : []),
@@ -87,9 +98,7 @@ export async function adminData(id?: string, includeMembers = false) {
       email: string;
       evidence: string;
     }>(claimsResult),
-    revokeRequests: records<
-      typeof revokeRequests.$inferSelect & { project: string }
-    >(revokeResult),
+    revokeRequests: records<RevokeRequest>(revokeResult),
     submissions: records<
       Raw<typeof projectSubmissions.$inferSelect> & { team: string | null }
     >(submissionsResult).map(decodePlatforms),
@@ -137,6 +146,14 @@ export async function manage(
     "Manage revoke codes separately from project edits.",
   );
   return edit(async (getRow, run) => {
+    function closeRevokeRequests(projectId: string) {
+      run(
+        `UPDATE revoke_requests SET resolution='closed', resolved_at=unixepoch()
+        WHERE project_id=? AND resolution IS NULL`,
+        projectId,
+      );
+    }
+
     if (action === "user" || action === "remove-user") {
       if (action === "user") run("INSERT INTO users (id) VALUES (?)", id);
       else {
@@ -270,7 +287,7 @@ export async function manage(
           claim.project_id,
         );
         run("DELETE FROM project_claims WHERE project_id=?", claim.project_id);
-        run("DELETE FROM revoke_requests WHERE project_id=?", claim.project_id);
+        closeRevokeRequests(String(claim.project_id));
       } else run("UPDATE project_claims SET declined=1 WHERE id=?", id);
       return "/admin?tab=claims";
     }
@@ -310,7 +327,7 @@ export async function manage(
     else check(existing, "Project no longer exists.");
     if (action === "hide" || action === "restore") {
       run("DELETE FROM project_claims WHERE project_id=?", id);
-      run("DELETE FROM revoke_requests WHERE project_id=?", id);
+      closeRevokeRequests(id);
       run(
         "UPDATE projects SET revoked=?,revoke_code_hash=NULL WHERE id=?",
         Number(action === "hide"),
@@ -374,7 +391,7 @@ export async function manage(
     const teams = form.getAll("team");
     if (teams.length) {
       run("DELETE FROM project_claims WHERE project_id=?", id);
-      run("DELETE FROM revoke_requests WHERE project_id=?", id);
+      closeRevokeRequests(id);
       run("UPDATE projects SET revoke_code_hash=NULL WHERE id=?", id);
       for (const team of teams)
         run("INSERT INTO project_teams VALUES (?,?)", id, String(team));

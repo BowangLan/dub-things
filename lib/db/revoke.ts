@@ -1,4 +1,4 @@
-import { and, eq, isNotNull } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { orm } from "./client";
 import { unclaimed } from "./directory";
 import { z } from "zod";
@@ -60,17 +60,27 @@ export async function requestRevoke(projectId: string, form: FormData) {
   });
 }
 
+function pendingForProject(projectId: string) {
+  return and(
+    eq(revokeRequests.project_id, projectId),
+    isNull(revokeRequests.resolution),
+  );
+}
+
 export async function resolveRevokeRequest(id: string, code: string | null) {
   const hash = code === null ? null : await hashCode(code);
   return orm().transaction(async (tx) => {
     const request = await tx
       .select()
       .from(revokeRequests)
-      .where(eq(revokeRequests.id, id))
+      .where(and(eq(revokeRequests.id, id), isNull(revokeRequests.resolution)))
       .get();
     if (!request) return false;
     if (hash === null) {
-      await tx.delete(revokeRequests).where(eq(revokeRequests.id, id));
+      await tx
+        .update(revokeRequests)
+        .set({ resolution: "declined", resolved_at: sql`unixepoch()` })
+        .where(eq(revokeRequests.id, id));
       return true;
     }
     const project = await tx
@@ -82,8 +92,12 @@ export async function resolveRevokeRequest(id: string, code: string | null) {
     if (!project) return false;
     // Only one code can be active. Close competing requests in the same transaction.
     await tx
-      .delete(revokeRequests)
-      .where(eq(revokeRequests.project_id, project.id));
+      .update(revokeRequests)
+      .set({
+        resolution: sql`CASE WHEN ${revokeRequests.id} = ${id} THEN 'accepted' ELSE 'closed' END`,
+        resolved_at: sql`unixepoch()`,
+      })
+      .where(pendingForProject(project.id));
     return true;
   });
 }
@@ -122,7 +136,10 @@ export async function revokeProject(id: string, code: string) {
       .returning({ id: projects.id })
       .get();
     if (!project) return false;
-    await tx.delete(revokeRequests).where(eq(revokeRequests.project_id, id));
+    await tx
+      .update(revokeRequests)
+      .set({ resolution: "closed", resolved_at: sql`unixepoch()` })
+      .where(pendingForProject(id));
     return true;
   });
 }

@@ -4,12 +4,25 @@ import { useState, useTransition } from "react";
 import { reviewRevokeRequest } from "@/app/admin/actions";
 import { Link } from "@/components/shared/navigation/link";
 import { Button } from "@/components/ui/controls/button";
+import { requestDate, RevokeRequestDetails } from "./revoke-request-details";
 import { RevokeInstructions } from "./revoke-instructions";
 import { panel, type AdminData } from "./shared";
 
 type Request = AdminData["revokeRequests"][number];
 
-export function RevokeRequests({ requests }: { requests: Request[] }) {
+const resolutionLabels = {
+  accepted: "Accepted",
+  declined: "Declined",
+  closed: "Automatically Closed",
+};
+
+export function RevokeRequests({
+  requests,
+  history,
+}: {
+  requests: Request[];
+  history: Request[];
+}) {
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
   const [approvals, setApprovals] = useState<
@@ -60,16 +73,7 @@ export function RevokeRequests({ requests }: { requests: Request[] }) {
               {r.project} ↗
             </Link>
           </h3>
-          <p>
-            <strong>{r.name}</strong> · {r.email}
-            <br />
-            <span className="text-xs text-muted-foreground">
-              Project ID · {r.project_id}
-            </span>
-          </p>
-          {r.additional_info && (
-            <p className="whitespace-pre-wrap">{r.additional_info}</p>
-          )}
+          <RevokeRequestDetails request={r} />
           <div className="flex flex-wrap gap-3">
             <Button disabled={pending} onClick={() => review(r, "accept")}>
               Accept Request
@@ -84,6 +88,26 @@ export function RevokeRequests({ requests }: { requests: Request[] }) {
           </div>
         </article>
       ))}
+      <h2 className="pt-4">Request History ({history.length})</h2>
+      {!history.length && <p>No past requests.</p>}
+      <div className="divide-y">
+        {history.map((r) => (
+          <details key={r.id} className="py-4 wrap-anywhere">
+            <summary className="cursor-pointer">
+              <strong>{r.project}</strong> ·{" "}
+              {r.resolution && resolutionLabels[r.resolution]}
+              {r.resolved_at !== null && (
+                <span className="ml-2 text-xs text-muted-foreground">
+                  {requestDate.format(r.resolved_at * 1000)} PT
+                </span>
+              )}
+            </summary>
+            <div className="mt-3 space-y-3">
+              <RevokeRequestDetails request={r} />
+            </div>
+          </details>
+        ))}
+      </div>
     </section>
   );
 }

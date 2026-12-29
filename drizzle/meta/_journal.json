@@ -85,6 +85,13 @@
       "when": 1798502051126,
       "tag": "0011_project_likes",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1798511283582,
+      "tag": "0012_revoke_request_history",
+      "breakpoints": true
     }
   ]
 }

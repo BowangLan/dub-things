@@ -96,6 +96,14 @@ test("admin approves removal requests and can also issue codes directly", async 
   await page.getByLabel("Revoke Code").fill(approved);
   await page.getByRole("button", { name: "Take Down Project" }).click();
   await expect(page).toHaveURL(/\/projects$/, { timeout: 30000 });
+  await page.goto("/admin?tab=revoke-requests");
+  const past = page
+    .locator("details")
+    .filter({ hasText: /Sample 38 · Accepted/ });
+  await past.locator("summary").click();
+  await expect(past).toContainText("owner@example.org");
+  await expect(past).not.toContainText(approved);
+  await expect(past.getByRole("button")).toHaveCount(0);
   await page.goto("/admin");
   await page.getByRole("link", { name: /Sample 40/ }).click();
   await expect(

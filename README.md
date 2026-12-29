@@ -143,7 +143,9 @@ Use Clerk user IDs in `users.id`. Public builder credits in `people` are indepen
 
 Anyone can select **Request Removal** beside **Claim Project** on a published, unclaimed project without signing in. The request form at `/revoke-projects?projectId=example-project&request=1` collects a name, contact email and optional additional information. The `revoke_requests` table keeps one pending request per project and email address.
 
-In **Directory Admin**, open **Revoke Requests** and verify the requester’s connection to the project. **Decline Request** removes just that request. **Accept Request** generates a code, replaces any active code and removes all pending requests for the project. Use **Copy Message** and email the instructions to the requester before leaving the page. Email delivery is manual. Approval leaves the listing public until the code is redeemed.
+In **Directory Admin**, open **Revoke Requests** and verify the requester’s connection to the project. **Decline Request** closes just that request. **Accept Request** generates a code, replaces any active code and automatically closes other pending requests for the project. Use **Copy Message** and email the instructions to the requester before leaving the page. Email delivery is manual. Approval leaves the listing public until the code is redeemed.
+
+**Request History** shows accepted, declined and automatically closed requests, newest first. Expand a request to see the requester’s details and submission time. History excludes codes and survives hiding or restoring a listing. Permanently deleting the project also deletes its request history.
 
 To issue a code directly, open a published, unclaimed project in **Directory Admin** and select **Generate Revoke Code**. Copy the eight-character hexadecimal code before leaving the page. It takes effect immediately and replaces any previous code. **Clear Code** disables it without taking down the listing.
 

@@ -494,7 +494,8 @@ test("admin views and actions deny guests, unverified admins and verified non-ad
 test("public removal requests require admin review and a one-time project code", async () => {
   const { requestRevoke, revokeProject } = await import("../lib/db/revoke");
   const { reviewRevokeRequest } = await import("../app/admin/actions");
-  const { adminData, manage } = await import("../lib/db/admin");
+  const { adminData, manage, revokeRequestHistory } =
+    await import("../lib/db/admin");
   const cache = await import("next/cache");
   const refresh = spyOn(cache, "revalidatePath").mockImplementation(() => {});
   const previous = process.env.ADMIN_EMAILS;
@@ -537,10 +538,27 @@ test("public removal requests require admin review and a one-time project code",
     assert.equal((await requests()).length, 0);
     assert.ok((await reviewRevokeRequest(other.id, "accept")).error);
     assert.equal((await getProject(id)).canRevoke, true);
+    await requestRevoke(id, form);
+    const [pending] = await requests();
     assert.equal(await revokeProject("sample-40", code), false);
     assert.equal(await revokeProject(id, code), true);
     assert.equal(await revokeProject(id, code), false);
     assert.ok((await requestRevoke(id, form)).error);
+    const history = (await revokeRequestHistory()).filter(
+      (r) => r.project_id === id,
+    );
+    assert.deepEqual(
+      history.map((r) => [r.id, r.resolution]),
+      [
+        [pending.id, "closed"],
+        [other.id, "closed"],
+        [first.id, "accepted"],
+        [rows[0].id, "declined"],
+      ],
+    );
+    assert.ok(history.every((r) => r.resolved_at >= r.created_at));
+    assert.equal(history[2].additional_info, "Retired");
+    assert.ok((await reviewRevokeRequest(first.id, "decline")).error);
     form.set("action", "restore");
     form.set("id", id);
     await manage(form);

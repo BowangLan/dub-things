@@ -258,8 +258,14 @@ export const revokeRequests = sqliteTable(
     created_at: integer()
       .notNull()
       .default(sql`(unixepoch())`),
+    resolution: text({ enum: ["accepted", "declined", "closed"] }),
+    resolved_at: integer(),
   },
-  (t) => [unique().on(t.project_id, t.email)],
+  (t) => [
+    uniqueIndex("pending_revoke_request")
+      .on(t.project_id, t.email)
+      .where(sql`${t.resolution} IS NULL`),
+  ],
 );
 
 export const projectClaims = sqliteTable(
