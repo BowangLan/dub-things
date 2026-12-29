@@ -1,6 +1,7 @@
 "use client";
 
-import { useDeferredValue, useMemo, useState } from "react";
+import { track } from "@/lib/analytics";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useProjectSearch } from "./use-project-search";
 import { cn } from "@/lib/utils";
 import { useSearchParams } from "next/navigation";
@@ -30,6 +31,27 @@ export function Directory({ projects }: { projects: Summary[] }) {
   const params = useSearchParams();
   const [query, setQuery] = useState(params.get("q") ?? "");
   const search = useProjectSearch();
+  const pendingSearch = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(pendingSearch.current), []);
+
+  function recordSearch() {
+    if (pendingSearch.current === undefined) return;
+    window.clearTimeout(pendingSearch.current);
+    pendingSearch.current = undefined;
+    void track("project_search", { source: "directory" });
+  }
+
+  function updateSearch(value: string) {
+    setQuery(value);
+    changeFilter("q", value);
+    window.clearTimeout(pendingSearch.current);
+    pendingSearch.current = value.trim()
+      ? window.setTimeout(recordSearch, 500)
+      : undefined;
+    if (!value && query.trim())
+      void track("directory_reset", { scope: "search" });
+  }
+
   const selected = <T extends string>(name: string, items: readonly T[]) =>
     items.find((x) => x === params.get(name)) ?? items[0];
   const category = selected("category", categories),
@@ -76,6 +98,7 @@ export function Directory({ projects }: { projects: Summary[] }) {
   const page = Math.max(1, Math.floor(Number(params.get("page"))) || 1);
   const limit = pageSize * page;
   function clear() {
+    void track("directory_reset", { scope: "all" });
     setQuery("");
     window.history.replaceState(null, "", window.location.pathname);
   }
@@ -93,18 +116,13 @@ export function Directory({ projects }: { projects: Summary[] }) {
               placeholder="Search projects or builders…"
               className="max-[440px]:placeholder:!text-transparent"
               value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                changeFilter("q", e.target.value);
-              }}
+              onChange={(e) => updateSearch(e.target.value)}
+              onBlur={recordSearch}
             >
               {query ? (
                 <button
                   aria-label="Clear Search"
-                  onClick={() => {
-                    setQuery("");
-                    changeFilter("q", "");
-                  }}
+                  onClick={() => updateSearch("")}
                 >
                   <X size={15} />
                 </button>

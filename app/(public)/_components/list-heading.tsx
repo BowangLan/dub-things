@@ -5,6 +5,7 @@ export function ListHeading({ title, sort }: { title: string; sort: string }) {
   return (
     <h2 className="mb-1 border-b pb-3 text-xl">
       <Link
+        analytics={["home_view_all", { sort }]}
         href={{ pathname: "/projects", query: { sort } }}
         className="flex items-center justify-between gap-2 hover:text-primary"
       >

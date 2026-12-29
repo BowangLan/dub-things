@@ -6,9 +6,11 @@ import { NavigationSpinner } from "./navigation-spinner";
 
 export function SearchForm({
   action,
+  onSearch,
   children,
   className,
 }: {
+  onSearch?: () => void;
   action: "/projects" | "/admin";
   children: ReactNode;
   className: string;
@@ -28,6 +30,7 @@ export function SearchForm({
         for (const [key, value] of new FormData(event.currentTarget)) {
           if (typeof value === "string") params.append(key, value);
         }
+        if (params.get("q")?.trim()) onSearch?.();
         startTransition(() => router.push(action + "?" + params));
       }}
     >

@@ -14,6 +14,7 @@ export function RecentProjects({ projects }: { projects: Summary[] }) {
         {recent.map((p) => (
           <Link
             key={p.id}
+            analytics={["project_open", { project: p.id, source: "recent" }]}
             href={"/projects/" + p.id}
             prefetch="intent"
             className="group flex items-start gap-3 py-3.5"

@@ -69,6 +69,7 @@ export default async function Home() {
               )}
               <Link
                 href={href}
+                analytics={["home_total", { destination: href }]}
                 className="group inline-flex flex-col items-start text-sm font-medium text-prose hover:text-primary sm:flex-row sm:items-baseline sm:gap-1.5 sm:text-base"
               >
                 <span className="text-xl text-foreground group-hover:text-primary sm:text-2xl">

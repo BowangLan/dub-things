@@ -1,5 +1,6 @@
 "use client";
 
+import { track } from "@/lib/analytics";
 import { ArrowRight, Search } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
@@ -13,6 +14,7 @@ export function HomeSearch() {
   return (
     <SearchForm
       action="/projects"
+      onSearch={() => void track("project_search", { source: "home" })}
       className="search-box group frosted-glass flex h-11 w-full min-w-0 items-center gap-3 border pl-3.5 text-muted-foreground focus-within:border-primary focus-within:outline focus-within:outline-search-outline motion-safe:transition-colors max-lg:mt-2 lg:col-start-2 lg:row-start-1"
     >
       <motion.span

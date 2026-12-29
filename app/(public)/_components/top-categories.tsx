@@ -22,6 +22,7 @@ export function TopCategories({ projects }: { projects: Summary[] }) {
           return (
             <Link
               key={category}
+              analytics={["home_category", { category }]}
               href={{ pathname: "/projects", query: { category } }}
               className="flex items-center gap-3 py-3 text-sm font-medium hover:text-primary"
             >

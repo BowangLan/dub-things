@@ -10,9 +10,11 @@ import { cn } from "@/lib/utils";
 export function ProjectLike({
   project,
   compact = false,
+  onSaved,
 }: {
   project: Pick<Summary, "id" | "name" | "liked" | "likeCount">;
   compact?: boolean;
+  onSaved?: (liked: boolean) => void;
 }) {
   const [pending, startTransition] = useTransition();
   const [liked, setLiked] = useOptimistic(project.liked);
@@ -24,7 +26,9 @@ export function ProjectLike({
     startTransition(async () => {
       setLiked(!liked);
       try {
-        setError(await saveLike(project.id, !liked));
+        const message = await saveLike(project.id, !liked);
+        if (message) setError(message);
+        else onSaved?.(!liked);
       } catch {
         setError("Couldn’t save your like. Please try again.");
       }

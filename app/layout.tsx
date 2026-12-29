@@ -61,6 +61,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <Script
             defer
             src="https://umami-production-252d.up.railway.app/script.js"
+            data-exclude-search="true"
             data-website-id="9062c454-5402-45a1-89f1-663f76a022b6"
           />
         </body>

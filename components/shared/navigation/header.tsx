@@ -1,5 +1,6 @@
 "use client";
 
+import { track } from "@/lib/analytics";
 import { SignInButton, useAuth, useClerk } from "@clerk/nextjs";
 import { Link } from "@/components/shared/navigation/link";
 import Image from "next/image";
@@ -47,6 +48,13 @@ export function Header({ source }: { source: string }) {
         aria-label="Submit Project"
         href={submitProjectUrl}
         prefetch={isSignedIn ? null : false}
+        onClick={() => {
+          if (path === "/" || path === "/projects") {
+            void track("submit_project_click", {
+              source: path === "/" ? "home" : "directory",
+            });
+          }
+        }}
         onNavigate={(event) => {
           if (isLoaded && !isSignedIn) {
             event.preventDefault();

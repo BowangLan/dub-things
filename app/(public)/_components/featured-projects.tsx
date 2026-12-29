@@ -13,6 +13,7 @@ export function FeaturedProjects({ projects }: { projects: Summary[] }) {
           Featured Projects
         </h2>
         <Link
+          analytics={["home_view_all", { sort: "Featured" }]}
           href="/projects"
           className="flex items-center gap-1 text-[13px] font-medium text-primary hover:underline"
         >
@@ -31,6 +32,10 @@ export function FeaturedProjects({ projects }: { projects: Summary[] }) {
               <div className="min-w-0 flex-1">
                 <h3 className="text-lg/6 font-semibold tracking-tight wrap-anywhere sm:text-xl/6">
                   <Link
+                    analytics={[
+                      "project_open",
+                      { project: p.id, source: "featured" },
+                    ]}
                     href={"/projects/" + p.id}
                     className="stretched-link after:absolute after:inset-0 group-hover:text-primary"
                     prefetch="intent"
@@ -46,6 +51,10 @@ export function FeaturedProjects({ projects }: { projects: Summary[] }) {
               </div>
               {p.url && (
                 <ExternalLink
+                  analytics={[
+                    "project_visit",
+                    { project: p.id, source: "featured" },
+                  ]}
                   href={p.url}
                   aria-label={"Visit " + p.name}
                   className="relative z-10 flex shrink-0 items-center gap-1 text-xs font-medium text-primary hover:underline max-sm:-m-2 max-sm:p-2"

@@ -31,6 +31,10 @@ export function GitHubActivity({ projects }: { projects: Summary[] }) {
               <div className="min-w-0 flex-1">
                 <h3 className="text-[15px]/5 font-semibold tracking-tight wrap-anywhere">
                   <Link
+                    analytics={[
+                      "project_open",
+                      { project: p.id, source: "updated" },
+                    ]}
                     href={"/projects/" + p.id}
                     prefetch="intent"
                     className="stretched-link after:absolute after:inset-0 hover:text-primary"
@@ -41,6 +45,10 @@ export function GitHubActivity({ projects }: { projects: Summary[] }) {
                 {p.latestCommit && (
                   <div className="flex items-center justify-between gap-2 text-xs/5">
                     <ExternalLink
+                      analytics={[
+                        "project_github",
+                        { project: p.id, source: "updated" },
+                      ]}
                       href={"https://github.com/" + p.latestCommit.repo}
                       title={p.latestCommit.repo}
                       className="relative z-10 flex min-w-0 items-center gap-1 text-muted-foreground hover:text-primary hover:underline"
@@ -79,6 +87,10 @@ export function GitHubActivity({ projects }: { projects: Summary[] }) {
           {starred.map((p, index) => (
             <li key={p.id}>
               <Link
+                analytics={[
+                  "project_open",
+                  { project: p.id, source: "starred" },
+                ]}
                 href={"/projects/" + p.id}
                 prefetch="intent"
                 className="flex items-center gap-3 py-3 text-[15px] hover:text-primary"

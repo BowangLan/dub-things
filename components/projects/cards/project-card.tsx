@@ -1,3 +1,4 @@
+import { track } from "@/lib/analytics";
 import { ProjectLike } from "@/components/projects/project-like";
 import { ArrowUpRight } from "lucide-react";
 import { CommitDate } from "../commit-date";
@@ -23,6 +24,7 @@ export const ProjectCard = memo(function ProjectCard({
   list: boolean;
   showCommit?: boolean;
 }) {
+  const click = { project: p.id, source: list ? "list" : "grid" } as const;
   const website = p.url ? displayUrl(p.url) : "";
   return (
     <Card
@@ -39,6 +41,7 @@ export const ProjectCard = memo(function ProjectCard({
           <h3 className="transition-link text-[15px]/[1.3] font-semibold tracking-tight pointer-fine:group-hover/card:text-primary">
             <Link
               className="stretched-link after:absolute after:inset-0"
+              analytics={["project_open", click]}
               href={"/projects/" + p.id}
               prefetch="intent"
             >
@@ -70,6 +73,7 @@ export const ProjectCard = memo(function ProjectCard({
               "transition-link relative z-10 mt-2 inline-flex max-w-full items-center gap-1 text-xs text-muted-foreground hover:text-primary",
               list && "compact:mt-0",
             )}
+            analytics={["project_visit", click]}
             href={p.url}
             title={website}
           >
@@ -95,12 +99,19 @@ export const ProjectCard = memo(function ProjectCard({
           <ExternalLink
             className="relative z-10 text-muted-foreground hover:text-primary"
             aria-label={p.name + " On GitHub"}
+            analytics={["project_github", click]}
             href={p.repo}
           >
             <Github />
           </ExternalLink>
         )}
-        <ProjectLike project={p} compact />
+        <ProjectLike
+          project={p}
+          compact
+          onSaved={(liked) =>
+            void track(liked ? "project_like" : "project_unlike", click)
+          }
+        />
       </CardFooter>
     </Card>
   );
