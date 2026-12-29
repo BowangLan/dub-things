@@ -13,6 +13,7 @@ test("signed-out visitors cannot see admin data", async ({ page }) => {
     expect(response?.headers()["x-frame-options"]).toBe("DENY");
     expect(response?.headers()["cache-control"]).toContain("no-store");
     await expect(page.getByText("Admin Access Required")).toBeVisible();
+    await expect(page.locator('header a[href="/admin"]')).toHaveCount(0);
     await expect(page.locator(".public-backdrop")).toHaveCount(0);
     await expect(page.getByText("New Project")).toHaveCount(0);
     expect(await response?.text()).not.toContain("Sample 01");
@@ -64,7 +65,7 @@ test("admin approves removal requests and can also issue codes directly", async 
   await page.getByLabel("Contact Email").fill("owner@example.org");
   await page.getByRole("button", { name: "Submit Request" }).click();
   await expect(page.getByText(/Your request is in review/)).toBeVisible();
-  await page.goto("/admin");
+  await page.goto("/");
   await page.getByRole("button", { name: "Sign In", exact: true }).click();
   await page.getByLabel("Email address").fill(email!);
   await page.getByRole("button", { name: /^Continue$/i }).click();
@@ -77,7 +78,7 @@ test("admin approves removal requests and can also issue codes directly", async 
   ).toBeVisible({
     timeout: 15000,
   });
-  await page.goto("/admin");
+  await page.getByRole("link", { name: "Admin", exact: true }).click();
   await page.getByRole("link", { name: /Revoke Requests/ }).click();
   await page
     .locator("article")

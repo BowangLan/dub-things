@@ -7,6 +7,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import { motion } from "motion/react";
+import { useEffect, useState } from "react";
 import {
   CircleUserRound,
   LayoutDashboard,
@@ -14,6 +15,7 @@ import {
   Menu,
   Moon,
   Plus,
+  ShieldCheck,
   Sun,
 } from "lucide-react";
 import { Button } from "@/components/ui/controls/button";
@@ -34,7 +36,22 @@ const links = [
 ];
 
 export function Header({ source }: { source: string }) {
-  const { isLoaded, isSignedIn } = useAuth();
+  const { isLoaded, isSignedIn, userId } = useAuth();
+  const [adminId, setAdminId] = useState<string | null>(null);
+  const showAdmin = isSignedIn && adminId === userId;
+
+  useEffect(() => {
+    if (!userId) return;
+    const controller = new AbortController();
+    fetch("/api/admin-access", { signal: controller.signal })
+      .then((response) => (response.ok ? response.json() : null))
+      .then(setAdminId)
+      .catch(() => {
+        if (!controller.signal.aborted) setAdminId(null);
+      });
+    return () => controller.abort();
+  }, [userId]);
+
   const clerk = useClerk();
   const { setTheme, theme } = useTheme();
   const path = usePathname();
@@ -130,6 +147,11 @@ export function Header({ source }: { source: string }) {
           </ExternalLink>
           {themeButton}
           {submitProject}
+          {showAdmin && (
+            <Button asChild variant="outline">
+              <Link href="/admin">Admin</Link>
+            </Button>
+          )}
           {isSignedIn ? (
             <AccountMenu />
           ) : (
@@ -177,6 +199,16 @@ export function Header({ source }: { source: string }) {
                   className="flex h-11 items-center gap-3 px-3 text-sm font-medium"
                 >
                   <LayoutDashboard size={16} /> My Dashboard
+                </Link>
+              </DrawerClose>
+            )}
+            {showAdmin && (
+              <DrawerClose asChild>
+                <Link
+                  href="/admin"
+                  className="flex h-11 items-center gap-3 px-3 text-sm font-medium"
+                >
+                  <ShieldCheck size={16} /> Admin
                 </Link>
               </DrawerClose>
             )}

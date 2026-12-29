@@ -411,6 +411,7 @@ test("admin views and actions deny guests, unverified admins and verified non-ad
   process.env.ADMIN_EMAILS = "owner@example.org";
   try {
     const { default: Page } = await import("../app/admin/page");
+    const { GET } = await import("../app/api/admin-access/route");
     const { submit, updateRevokeCode, reviewRevokeRequest } =
       await import("../app/admin/actions");
     for (const identity of [
@@ -425,6 +426,7 @@ test("admin views and actions deny guests, unverified admins and verified non-ad
       },
     ]) {
       primary = identity;
+      expect(await (await GET()).json()).toBeNull();
       const { save } = await import("../app/admin/featured/actions");
       expect(await save({ deny: "invalid" })).toBe(
         "Administrator access required.",
@@ -471,9 +473,17 @@ test("admin views and actions deny guests, unverified admins and verified non-ad
         expect(await submit(form)).toBe("Administrator access required.");
       }
     }
+    primary = {
+      emailAddress: "owner@example.org",
+      verification: { status: "verified" },
+    };
+    const response = await GET();
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    expect(await response.json()).toBe("user_session");
     expect(read).not.toHaveBeenCalled();
     expect(write).not.toHaveBeenCalled();
   } finally {
+    primary = null;
     read.mockRestore();
     write.mockRestore();
     if (previous === undefined) delete process.env.ADMIN_EMAILS;
