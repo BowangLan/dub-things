@@ -1,5 +1,6 @@
 import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
-import { orm } from "./client";
+import { activityStatements } from "./activity-sync";
+import { database, orm } from "./client";
 import { unclaimed } from "./directory";
 import { z } from "zod";
 import { projects, revokeRequests } from "./schema";
@@ -128,7 +129,7 @@ export async function revokeProject(id: string, code: string) {
   )?.hash;
   if (!hash || !(await Bun.password.verify(code, hash))) return false;
   // A team may have claimed the project or the code may have changed during verification.
-  return db.transaction(async (tx) => {
+  const revoked = await db.transaction(async (tx) => {
     const project = await tx
       .update(projects)
       .set({ revoked: true, revoke_code_hash: null })
@@ -142,4 +143,16 @@ export async function revokeProject(id: string, code: string) {
       .where(pendingForProject(id));
     return true;
   });
+  if (revoked) {
+    const client = database();
+    const { rows } = await client.execute(
+      "SELECT synced_at FROM activity_summary WHERE stats IS NULL",
+    );
+    if (rows[0]?.synced_at)
+      await client.batch(
+        activityStatements(String(rows[0].synced_at)),
+        "write",
+      );
+  }
+  return revoked;
 }

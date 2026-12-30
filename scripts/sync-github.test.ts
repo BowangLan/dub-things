@@ -23,7 +23,13 @@ const repo = {
       committedDate: "2026-01-15T16:42:03Z",
       oid: "abcd1234",
       messageHeadline: "Add calendar",
-      author: { user: { login: "alex" } },
+      author: {
+        user: {
+          id: "a",
+          login: "alex",
+          avatarUrl: "https://avatars.githubusercontent.com/u/1",
+        },
+      },
       history: { nodes: [], pageInfo: { hasNextPage: false, endCursor: null } },
     },
   },
@@ -146,7 +152,7 @@ test("a rate limit in a later batch aborts the run before any writes", async () 
   expect(await rows()).toEqual(before);
 });
 
-test("a paginated history is pinned to the tip and replaces the previous snapshot", async () => {
+test("history is pinned, skipped on unchanged tips and archived after rewrites", async () => {
   const tip = repo.defaultBranchRef.target;
   const previous = { ...tip, oid: "abcd1233", author: null };
   const first = {
@@ -196,5 +202,21 @@ test("a paginated history is pinned to the tip and replaces the previous snapsho
     dryRun: false,
     request: async () => Response.json({ data: { r0: repo } }),
   });
+  expect(await snapshot()).toHaveLength(2);
+  const rewrite = {
+    ...repo,
+    defaultBranchRef: { name: "trunk", target: { ...tip, oid: "new" } },
+  };
+  await syncGitHub(db, {
+    token: "test",
+    dryRun: false,
+    request: async () => Response.json({ data: { r0: rewrite } }),
+  });
   expect(await snapshot()).toHaveLength(1);
+  const counts = (
+    await db.execute(
+      "SELECT count(*) AS n,sum(on_branch) AS current FROM repository_commits",
+    )
+  ).rows[0];
+  expect(counts).toMatchObject({ n: 3, current: 1 });
 });

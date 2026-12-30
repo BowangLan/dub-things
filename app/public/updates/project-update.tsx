@@ -1,3 +1,4 @@
+import { avatarUrl } from "./avatar";
 import { useState } from "react";
 import { ArrowUpRight, ChevronDown, GitCommitHorizontal } from "lucide-react";
 import { ProjectMark } from "@/components/projects/cards/project-mark";
@@ -70,7 +71,7 @@ export function ProjectUpdate({ project }: { project: Update }) {
                 height={18}
                 loading="lazy"
                 className="rounded-full bg-muted"
-                src={"https://github.com/" + latest.login + ".png?size=40"}
+                src={avatarUrl(latest.avatar)}
               />
               {latest.login}
             </ExternalLink>

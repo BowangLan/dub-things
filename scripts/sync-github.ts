@@ -5,7 +5,10 @@ import { syncGitHub } from "../lib/services/sync-github";
 async function main() {
   const { values } = parseArgs({
     args: Bun.argv.slice(2),
-    options: { "dry-run": { type: "boolean", default: false } },
+    options: {
+      full: { type: "boolean", default: false },
+      "dry-run": { type: "boolean", default: false },
+    },
   });
   const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
   if (!token)
@@ -15,14 +18,22 @@ async function main() {
   const dryRun = values["dry-run"];
   const client = database();
   try {
-    const { results, failures } = await syncGitHub(client, { token, dryRun });
+    const { results, failures } = await syncGitHub(client, {
+      token,
+      dryRun,
+      full: values.full,
+    });
     if (dryRun)
       console.table(
         results.map(({ commits, ...stats }) => ({
           ...stats,
-          commits: commits.length,
+          fetchedCommits: commits.length,
         })),
       );
+    const changed = results.filter((r) => r.changed);
+    console.log(
+      `Read ${changed.length} branch histories and reused ${results.length - changed.length} unchanged histories.`,
+    );
     for (const { id, reason } of failures) console.error(`${id}: ${reason}`);
     console.log(
       `${dryRun ? "Would update" : "Updated"} ${results.length} repositories. Skipped ${failures.length}.`,

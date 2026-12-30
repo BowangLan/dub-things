@@ -1,4 +1,5 @@
 import type { InStatement, InValue, Row } from "@libsql/client";
+import { activityStatements } from "./activity-sync";
 import { database } from "./client";
 
 // Keep permission checks and the resulting writes in the same transaction.
@@ -17,7 +18,13 @@ export async function edit(
         statements.push({ sql, args });
       },
     );
-    await tx.batch(statements);
+    // Only listing changes that invalidate a published snapshot need a refresh.
+    const results = await tx.batch([
+      ...statements,
+      "SELECT synced_at FROM activity_summary WHERE stats IS NULL",
+    ]);
+    const synced = results.at(-1)?.rows[0]?.synced_at;
+    if (synced) await tx.batch(activityStatements(String(synced)));
     await tx.commit();
     return path;
   } finally {

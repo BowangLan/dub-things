@@ -1,4 +1,3 @@
-import type { GitHubCommit } from "../github/repositories";
 import type { ProjectPlatform } from "../project-platforms";
 import { projectCampuses } from "../project-campuses";
 import { projectCategories } from "../project-categories";
@@ -120,11 +119,96 @@ export const repositories = sqliteTable("repositories", {
   github_synced_at: text(),
 });
 
+export const githubContributors = sqliteTable("github_contributors", {
+  id: text().primaryKey(),
+  login: text().notNull(),
+  avatar_url: text().notNull(),
+});
+
+export const githubCommits = sqliteTable(
+  "github_commits",
+  {
+    sha: text().primaryKey(),
+    committed_at: text().notNull(),
+    day: text().notNull(),
+    message: text().notNull(),
+    author_id: text().references(() => githubContributors.id),
+  },
+  (t) => [index("github_commit_day").on(t.day)],
+);
+
+const activityRepo = () =>
+  repositoryId()
+    .notNull()
+    .references(() => repositories.id, { onDelete: "cascade" });
+
+export const repositoryCommits = sqliteTable(
+  "repository_commits",
+  {
+    repository_id: activityRepo(),
+    sha: text()
+      .notNull()
+      .references(() => githubCommits.sha),
+    on_branch: integer({ mode: "boolean" }).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.repository_id, t.sha] }),
+    index("commit_repositories").on(t.sha, t.on_branch),
+  ],
+);
+
+export const repositoryDaily = sqliteTable(
+  "repository_daily",
+  {
+    repository_id: activityRepo(),
+    day: text().notNull(),
+    stars: integer(),
+    forks: integer(),
+    commits: integer().notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.repository_id, t.day] })],
+);
+
+export const contributorDaily = sqliteTable(
+  "contributor_daily",
+  {
+    author_id: text()
+      .notNull()
+      .references(() => githubContributors.id),
+    day: text().notNull(),
+    commits: integer().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.author_id, t.day] }),
+    index("contributor_day").on(t.day),
+  ],
+);
+
+export const activityFeed = sqliteTable(
+  "activity_feed",
+  {
+    project_id: text()
+      .primaryKey()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    committed_at: text().notNull(),
+    preview: text({ mode: "json" }).notNull(),
+  },
+  (t) => [index("activity_order").on(t.committed_at, t.project_id)],
+);
+
+export const activitySummary = sqliteTable("activity_summary", {
+  id: integer().primaryKey(),
+  revision: integer().notNull(),
+  synced_at: text(),
+  stats: text({ mode: "json" }),
+});
+
 export const repositoryActivity = sqliteTable("repository_activity", {
   repository_id: repositoryId()
     .primaryKey()
     .references(() => repositories.id, { onDelete: "cascade" }),
-  commits: text({ mode: "json" }).$type<GitHubCommit[]>().notNull(),
+  commits: text({ mode: "json" }).notNull(),
+  head_sha: text().references(() => githubCommits.sha),
 });
 
 const projectId = () =>

@@ -123,13 +123,20 @@ Run `bun run db:migrate` once for the target database. Set `GITHUB_TOKEN` or `GH
 ```sh
 bun run github:sync --dry-run
 bun run github:sync
+bun run github:sync --full
 ```
 
 The preview queries GitHub and prints the proposed values without writing to Turso. The sync reads every row in `repositories` once, including unlinked repositories. It updates `stars`, `forks`, `default_branch`, `primary_language`, `archived`, and `github_synced_at`. The UTC timestamp in `latest_commit_at` comes from the commit at the tip of the default branch. Empty repositories have no commit time. License, creation date, URLs and project links stay unchanged.
 
-The same sync replaces each successful repository’s activity snapshot for [Latest Updates](/updates). It saves the default branch tip and 31 days of history (SHA, timestamp, headline and GitHub login). The page shows one entry per public project and up to four additional commits. Rankings cover today and the preceding 29 Seattle calendar days. Shared commits count once across the directory and once per linked project. Only linked GitHub authors with non-bot logins appear in the contributor ranking. Run the sync regularly to keep the feed current.
+Run the sync at least once per Seattle calendar day to collect star and fork observations. The first run imports the available history of each public repository’s default branch. Later runs check the tip SHA and refresh history only for changed branches. Use `--full` to refresh every history, including GitHub account associations on older commits. Each history follows a fixed tip during pagination.
 
-A skipped repository keeps its previous values, including its last successful sync time. The command reports skips and exits nonzero so scheduled callers can detect incomplete runs. Request failures and rate limits abort the run before any writes. Rerun the same command after resolving the error.
+The sync stores commit headlines, timestamps and GitHub author IDs by SHA. It stores logins and avatar URLs separately. Repository links track which commits remain on the current branch. A force-push preserves archived commits and removes them from current activity. Same-day syncs replace that day’s star and fork counts. Days without observations stay unknown. Star growth compares snapshots exactly 7 or 30 days apart and requires both snapshots for every repository linked to a project.
+
+The sync publishes [Latest Updates](/updates) and the rankings in one transaction. The directory counts each commit once across all public projects, and once per linked project. Contributor counts include only linked GitHub users with non-bot logins. The 7, 30 and 90 day windows and the 365-day chart end on the Seattle date of the last sync. Edits to listing visibility and repository links invalidate affected results. The app rebuilds them on the write path. After direct SQL edits to listings or repository links, rerun the sync.
+
+Feed requests use a cursor over the commit timestamp and project ID. They return 12 projects at a time, each with up to four additional recent commits. Server processes cache pages for five minutes and check the database revision before reuse. Rankings and previews remain in Turso between syncs. Public avatar responses allow seven days of browser and CDN caching.
+
+A skipped repository keeps its previous values, including its last successful sync time. The command reports skips and exits nonzero so scheduled callers can detect incomplete runs. GitHub request failures and rate limits abort the run before any writes. Database failures may leave staged commit records, which the next sync can safely reuse. Rerun the same command after resolving the error.
 
 To reuse the sync from another server-side entry point, call `syncGitHub(client, { token, dryRun })` from `lib/services/sync-github.ts`. The GitHub client and queries live in `lib/github/`, and database operations live in `lib/db/repositories.ts`.
 

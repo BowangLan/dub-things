@@ -1,3 +1,4 @@
+import { saveRepositoryStats } from "../lib/db/repositories.ts";
 import { featureToday } from "../lib/feature-dates.ts";
 import { createClient } from "@libsql/client";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -31,17 +32,26 @@ try {
       message,
       date: new Date(now - (index + 1) * 3600000).toISOString(),
       sha: String(index + 1).repeat(40),
-      login: "example",
+      author: {
+        id: "1",
+        login: "example",
+        avatarUrl: "https://avatars.githubusercontent.com/u/1?s=64",
+      },
     }),
   );
-  await db.execute({
-    sql: "UPDATE repositories SET latest_commit_at = ? WHERE id = 'example/api'",
-    args: [commits[0].date],
-  });
-  await db.execute({
-    sql: "INSERT INTO repository_activity VALUES ('example/api', ?)",
-    args: [JSON.stringify(commits)],
-  });
+  await saveRepositoryStats(db, [
+    {
+      id: "example/api",
+      commits,
+      changed: true,
+      stars: 0,
+      forks: 0,
+      archived: false,
+      latest_commit_at: commits[0].date,
+      default_branch: "main",
+      primary_language: null,
+    },
+  ]);
   db.close();
   const mode = process.env.CLERK_ADMIN_TEST_EMAIL ? "dev" : "start";
   const server = Bun.spawn(

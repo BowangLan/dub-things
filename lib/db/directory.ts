@@ -26,7 +26,6 @@ import {
   people,
   projectPeople,
   repositories,
-  repositoryActivity,
   projectRepositories,
   links,
 } from "./schema";
@@ -350,32 +349,4 @@ export async function readDirectory(scope?: Scope, viewer?: Liker) {
       links: resources.get(p.id) ?? [],
     })),
   };
-}
-
-export function readActivity() {
-  return orm()
-    .select({
-      id: projects.id,
-      name: projects.name,
-      category: projects.category,
-      repo: repositories.id,
-      date: repositories.latest_commit_at,
-      synced: repositories.github_synced_at,
-      commits: repositoryActivity.commits,
-    })
-    .from(projects)
-    .innerJoin(
-      projectRepositories,
-      eq(projects.id, projectRepositories.project_id),
-    )
-    .innerJoin(
-      repositories,
-      eq(repositories.id, projectRepositories.repository_id),
-    )
-    .leftJoin(
-      repositoryActivity,
-      eq(repositories.id, repositoryActivity.repository_id),
-    )
-    .where(and(publicListing, isNotNull(repositories.latest_commit_at)))
-    .orderBy(projects.source_order, repositories.id);
 }

@@ -1,100 +1,116 @@
-import type { readActivity } from "../db/directory";
-import { addDays, featureToday } from "../feature-dates";
-import type { GitHubCommit } from "../github/repositories";
+import type { Client } from "@libsql/client";
+import type { Summary } from "./projects";
 
-type Row = Awaited<ReturnType<typeof readActivity>>[number];
-type Change = GitHubCommit & { repo: string };
-type ProjectActivity = Pick<Row, "id" | "name" | "category"> & {
-  latest: Change;
-  recent: Change[];
+type Project = Pick<Summary, "id" | "name" | "category">;
+type Ranked = Project & { count: number };
+type Change = {
+  sha: string;
+  date: string;
+  message: string;
+  repo: string;
+  login: string | null;
+};
+export type Update = Project & {
+  latest: Change & { avatar: string | null };
+  count: number;
+  more: Change[];
+};
+export type ActivityStats = {
+  today: string;
+  daily: Record<string, number>;
+  windows: Record<
+    7 | 30 | 90,
+    {
+      total: number;
+      active: number;
+      unique: number;
+      contributors: { login: string; avatar: string; count: number }[];
+      topProjects: Ranked[];
+    }
+  >;
+  growth: Record<7 | 30, Ranked[] | null>;
 };
 
-export function projectActivity(rows: Row[], today = featureToday()) {
-  const days = Array.from({ length: 30 }, (_, i) => ({
-    date: addDays(today, i - 29),
-    count: 0,
-  }));
-  const calendar = new Map(days.map((day) => [day.date, day]));
-  const authors = new Map<string, number>();
-  const projects = new Map<string, ProjectActivity>();
-  const counted = new Set<string>();
-  let synced: string | null = null;
+type Cursor = { date: string; id: string };
+type Page = {
+  updates: Update[];
+  cursor: Cursor | null;
+  synced: string | null;
+  stats: ActivityStats | null;
+  revision: number;
+};
+const pages = new WeakMap<
+  Client,
+  Map<string, { expires: number; page: Page }>
+>();
+const pageSize = 12;
 
-  for (const {
-    id,
-    name,
-    category,
-    repo,
-    date,
-    commits,
-    synced: time,
-  } of rows) {
-    if (!date) continue;
-    if (time && (!synced || time > synced)) synced = time;
-    // Older syncs have a tip timestamp but no commit details yet.
-    const tip =
-      commits?.[0]?.date === date
-        ? commits[0]
-        : { date, sha: "", login: null, message: "" };
-    const latest = { ...tip, repo };
-    let project = projects.get(id);
-    if (!project) {
-      project = { id, name, category, latest, recent: [] };
-      projects.set(id, project);
-    }
-    if (date > project.latest.date) project.latest = latest;
-    for (const commit of commits ?? []) {
-      const day = calendar.get(featureToday(new Date(commit.date)));
-      if (!day) continue;
-      project.recent.push({ ...commit, repo });
-      // Linked projects can share a repository, and forks can share history.
-      if (counted.has(commit.sha)) continue;
-      counted.add(commit.sha);
-      day.count++;
-      if (commit.login && !commit.login.endsWith("[bot]")) {
-        authors.set(commit.login, (authors.get(commit.login) ?? 0) + 1);
-      }
-    }
+export async function activityPage(
+  client: Client,
+  query = "",
+  cursor: Cursor | null = null,
+): Promise<Page> {
+  const key = JSON.stringify([query, cursor]);
+  let cache = pages.get(client);
+  if (!cache) {
+    cache = new Map();
+    pages.set(client, cache);
   }
-  const updates = [...projects.values()].sort((a, b) =>
-    b.latest.date.localeCompare(a.latest.date),
+  const hit = cache.get(key);
+  if (hit && hit.expires > Date.now()) {
+    // Check a single integer so revocations and new syncs bypass the TTL immediately.
+    const { rows } = await client.execute(
+      "SELECT revision FROM activity_summary WHERE id=1",
+    );
+    if (hit.page.revision === rows[0].revision) return hit.page;
+  }
+
+  const includeStats = !query && !cursor;
+  const [summary, feed] = await client.batch(
+    [
+      `SELECT revision,synced_at${includeStats ? ",stats" : ""} FROM activity_summary WHERE id=1`,
+      {
+        sql: `SELECT p.id,p.name,p.category,f.preview
+        FROM activity_feed f JOIN projects p ON f.project_id=p.id
+        WHERE p.revoked=0 AND p.source_order IS NOT NULL
+        ${cursor ? "AND (f.committed_at,f.project_id) < (?,?)" : ""}
+        ${
+          query
+            ? `AND (instr(lower(p.name),lower(?)) OR EXISTS (
+          SELECT 1 FROM project_repositories pr WHERE pr.project_id=p.id
+            AND instr(lower(pr.repository_id),lower(?))))`
+            : ""
+        }
+        ORDER BY f.committed_at DESC,f.project_id DESC LIMIT ${pageSize + 1}`,
+        args: [
+          ...(cursor ? [cursor.date, cursor.id] : []),
+          ...(query ? [query, query] : []),
+        ],
+      },
+    ],
+    "read",
   );
-  for (const project of updates) {
-    project.recent = [
-      ...new Map(project.recent.map((c) => [c.sha, c])).values(),
-    ].sort((a, b) => b.date.localeCompare(a.date));
-  }
-  const active = updates.filter((p) => p.recent.length);
-  const topProjects = active
-    .map(({ id, name, category, recent }) => ({
+  const { revision, synced_at, stats } = summary.rows[0];
+  const updates: Update[] = feed.rows
+    .slice(0, pageSize)
+    .map(({ id, name, category, preview }) => ({
       id,
       name,
       category,
-      count: recent.length,
-    }))
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 5);
-  const contributors = [...authors]
-    .sort(([a, x], [b, y]) => y - x || a.localeCompare(b))
-    .slice(0, 5);
-  const feed = updates.map(({ recent, ...project }) => ({
-    ...project,
-    count: recent.length,
-    more: recent.filter((c) => c.sha !== project.latest.sha).slice(0, 4),
-  }));
-  return {
-    updates: feed,
-    synced,
-    today,
-    stats: {
-      days,
-      contributors,
-      topProjects,
-      total: counted.size,
-      active: active.length,
-    },
+      ...JSON.parse(String(preview)),
+    }));
+  const last = updates.at(-1);
+  const page: Page = {
+    updates,
+    cursor:
+      last && feed.rows.length > pageSize
+        ? { date: last.latest.date, id: last.id }
+        : null,
+    synced: synced_at as string | null,
+    stats: stats ? JSON.parse(String(stats)) : null,
+    revision: Number(revision),
   };
+  if (cache.size >= 128) cache.delete(cache.keys().next().value!);
+  cache.set(key, { page, expires: Date.now() + 300_000 });
+  return page;
 }
-
-export type Activity = ReturnType<typeof projectActivity>;
-export type Update = Activity["updates"][number];

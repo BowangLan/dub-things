@@ -2,13 +2,17 @@ import { z } from "zod";
 import { queryGitHub, type GitHubOptions } from "./client";
 
 const commitFields =
-  "oid committedDate messageHeadline author { user { login } }";
+  "oid committedDate messageHeadline author { user { id login avatarUrl(size: 64) } }";
 const commit = z.object({
   oid: z.string(),
   committedDate: z.iso.datetime(),
   messageHeadline: z.string(),
   author: z
-    .object({ user: z.object({ login: z.string() }).nullable() })
+    .object({
+      user: z
+        .object({ id: z.string(), login: z.string(), avatarUrl: z.string() })
+        .nullable(),
+    })
     .nullable(),
 });
 const history = z.object({
@@ -24,7 +28,7 @@ function summarizeCommit(data: z.infer<typeof commit>) {
     sha: data.oid,
     date: data.committedDate,
     message: data.messageHeadline.slice(0, 300),
-    login: data.author?.user?.login ?? null,
+    author: data.author?.user ?? null,
   };
 }
 
@@ -45,13 +49,14 @@ const repository = z.object({
     .nullable(),
 });
 
-function stats(id: string, repo: z.infer<typeof repository>) {
+function stats(id: string, repo: z.infer<typeof repository>, changed: boolean) {
   const target = repo.defaultBranchRef?.target;
   const commits = target
     ? [target, ...target.history.nodes.filter((c) => c.oid !== target.oid)]
     : [];
   return {
     id,
+    changed,
     commits: commits.map(summarizeCommit),
     stars: repo.stargazerCount,
     forks: repo.forkCount,
@@ -67,6 +72,7 @@ export type RepositoryStats = ReturnType<typeof stats>;
 export async function fetchRepositoryStats(
   ids: string[],
   options: GitHubOptions,
+  heads = new Map<string, string>(),
 ) {
   const results: RepositoryStats[] = [];
   const failures: { id: string; reason: string }[] = [];
@@ -75,10 +81,8 @@ export async function fetchRepositoryStats(
     failures.push({ id, reason: "Invalid GitHub repository ID" });
     return false;
   });
-  // Include an extra day so the page can group 30 calendar days in Seattle.
-  const since = new Date(Date.now() - 31 * 86400000).toISOString();
-  function historyFields(cursor: string | null = null) {
-    return `history(first: 100, since: "${since}", after: ${JSON.stringify(cursor)}) {
+  function historyFields(cursor: string | null = null, first = 100) {
+    return `history(first: ${first}, after: ${JSON.stringify(cursor)}) {
       nodes { ${commitFields} }
       pageInfo { hasNextPage endCursor }
     }`;
@@ -91,7 +95,7 @@ export async function fetchRepositoryStats(
       return `r${index}: repository(owner: "${owner}", name: "${name}") {
         visibility stargazerCount forkCount isArchived isEmpty
         primaryLanguage { name }
-        defaultBranchRef { name target { ... on Commit { ${commitFields} ${historyFields()} } } }
+        defaultBranchRef { name target { ... on Commit { ${commitFields} ${historyFields(null, heads.has(id) ? 1 : 100)} } } }
       }`;
     });
     const { data, errors } = await queryGitHub(
@@ -119,7 +123,8 @@ export async function fetchRepositoryStats(
       }
       const target = parsed.data.defaultBranchRef?.target;
       // Pin subsequent pages to the same commit even if the branch moves.
-      if (target) {
+      const changed = !target || heads.get(id) !== target.oid;
+      if (target && changed) {
         const [owner, name] = id.split("/");
         while (target.history.pageInfo.hasNextPage) {
           const cursor = target.history.pageInfo.endCursor;
@@ -153,7 +158,7 @@ export async function fetchRepositoryStats(
         }
         if (target.history.pageInfo.hasNextPage) continue;
       }
-      results.push(stats(id, parsed.data));
+      results.push(stats(id, parsed.data, changed));
     }
   }
   return { results, failures };

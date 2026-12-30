@@ -28,6 +28,7 @@ import { Route as ProjectsOpengraphImageRouteImport } from './routes/projects.op
 import { Route as DotwellKnownOauthProtectedResourceMcpRouteImport } from './routes/[.]well-known.oauth-protected-resource.mcp'
 import { Route as PublicProjectsIndexRouteImport } from './routes/_public.projects.index'
 import { Route as PublicProjectsIdRouteImport } from './routes/_public.projects.$id'
+import { Route as ApiGithubAvatarIdRouteImport } from './routes/api.github-avatar.$id'
 import { Route as ApiWebhooksClerkRouteImport } from './routes/api.webhooks.clerk'
 import { Route as ProjectsIdOpengraphImageRouteImport } from './routes/projects.$id.opengraph-image'
 
@@ -126,6 +127,11 @@ const PublicProjectsIdRoute = PublicProjectsIdRouteImport.update({
   path: '/projects/$id',
   getParentRoute: () => PublicRoute,
 } as any)
+const ApiGithubAvatarIdRoute = ApiGithubAvatarIdRouteImport.update({
+  id: '/api/github-avatar/$id',
+  path: '/api/github-avatar/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiWebhooksClerkRoute = ApiWebhooksClerkRouteImport.update({
   id: '/api/webhooks/clerk',
   path: '/api/webhooks/clerk',
@@ -156,6 +162,7 @@ export interface FileRoutesByFullPath {
   '/projects/opengraph-image': typeof ProjectsOpengraphImageRoute
   '/.well-known/oauth-protected-resource/mcp': typeof DotwellKnownOauthProtectedResourceMcpRoute
   '/projects/$id': typeof PublicProjectsIdRoute
+  '/api/github-avatar/$id': typeof ApiGithubAvatarIdRoute
   '/api/webhooks/clerk': typeof ApiWebhooksClerkRoute
   '/projects/$id/opengraph-image': typeof ProjectsIdOpengraphImageRoute
   '/projects/': typeof PublicProjectsIndexRoute
@@ -178,6 +185,7 @@ export interface FileRoutesByTo {
   '/': typeof PublicIndexRoute
   '/.well-known/oauth-protected-resource/mcp': typeof DotwellKnownOauthProtectedResourceMcpRoute
   '/projects/$id': typeof PublicProjectsIdRoute
+  '/api/github-avatar/$id': typeof ApiGithubAvatarIdRoute
   '/api/webhooks/clerk': typeof ApiWebhooksClerkRoute
   '/projects/$id/opengraph-image': typeof ProjectsIdOpengraphImageRoute
   '/projects': typeof PublicProjectsIndexRoute
@@ -202,6 +210,7 @@ export interface FileRoutesById {
   '/_public/': typeof PublicIndexRoute
   '/.well-known/oauth-protected-resource/mcp': typeof DotwellKnownOauthProtectedResourceMcpRoute
   '/_public/projects/$id': typeof PublicProjectsIdRoute
+  '/api/github-avatar/$id': typeof ApiGithubAvatarIdRoute
   '/api/webhooks/clerk': typeof ApiWebhooksClerkRoute
   '/projects/$id/opengraph-image': typeof ProjectsIdOpengraphImageRoute
   '/_public/projects/': typeof PublicProjectsIndexRoute
@@ -226,6 +235,7 @@ export interface FileRouteTypes {
     | '/projects/opengraph-image'
     | '/.well-known/oauth-protected-resource/mcp'
     | '/projects/$id'
+    | '/api/github-avatar/$id'
     | '/api/webhooks/clerk'
     | '/projects/$id/opengraph-image'
     | '/projects/'
@@ -248,6 +258,7 @@ export interface FileRouteTypes {
     | '/'
     | '/.well-known/oauth-protected-resource/mcp'
     | '/projects/$id'
+    | '/api/github-avatar/$id'
     | '/api/webhooks/clerk'
     | '/projects/$id/opengraph-image'
     | '/projects'
@@ -271,6 +282,7 @@ export interface FileRouteTypes {
     | '/_public/'
     | '/.well-known/oauth-protected-resource/mcp'
     | '/_public/projects/$id'
+    | '/api/github-avatar/$id'
     | '/api/webhooks/clerk'
     | '/projects/$id/opengraph-image'
     | '/_public/projects/'
@@ -287,6 +299,7 @@ export interface RootRouteChildren {
   ApiAdminAccessRoute: typeof ApiAdminAccessRoute
   ProjectsOpengraphImageRoute: typeof ProjectsOpengraphImageRoute
   DotwellKnownOauthProtectedResourceMcpRoute: typeof DotwellKnownOauthProtectedResourceMcpRoute
+  ApiGithubAvatarIdRoute: typeof ApiGithubAvatarIdRoute
   ApiWebhooksClerkRoute: typeof ApiWebhooksClerkRoute
   ProjectsIdOpengraphImageRoute: typeof ProjectsIdOpengraphImageRoute
 }
@@ -426,6 +439,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PublicProjectsIdRouteImport
       parentRoute: typeof PublicRoute
     }
+    '/api/github-avatar/$id': {
+      id: '/api/github-avatar/$id'
+      path: '/api/github-avatar/$id'
+      fullPath: '/api/github-avatar/$id'
+      preLoaderRoute: typeof ApiGithubAvatarIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/webhooks/clerk': {
       id: '/api/webhooks/clerk'
       path: '/api/webhooks/clerk'
@@ -482,6 +502,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProjectsOpengraphImageRoute: ProjectsOpengraphImageRoute,
   DotwellKnownOauthProtectedResourceMcpRoute:
     DotwellKnownOauthProtectedResourceMcpRoute,
+  ApiGithubAvatarIdRoute: ApiGithubAvatarIdRoute,
   ApiWebhooksClerkRoute: ApiWebhooksClerkRoute,
   ProjectsIdOpengraphImageRoute: ProjectsIdOpengraphImageRoute,
 }

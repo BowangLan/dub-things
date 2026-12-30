@@ -37,4 +37,14 @@ test("updates link to commits and profiles, expand and filter on mobile", async 
   await expect(page.getByRole("article")).toHaveCount(2);
   await page.getByRole("link", { name: "Activity And Rankings" }).click();
   await expect(stats).toBeInViewport();
+  await stats.getByRole("button", { name: "Past 90 Days" }).click();
+  await expect(
+    stats.getByRole("button", { name: "Past 90 Days" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    stats.getByRole("img", { name: "Daily Commits Over The Past Year" }),
+  ).toBeVisible();
+  await stats.getByRole("button", { name: "Star Growth Over 30 Days" }).click();
+  await expect(stats).toContainText("30-day comparison");
+  await expect(stats).toContainText("1 contributor");
 });

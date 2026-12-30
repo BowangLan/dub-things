@@ -1,22 +1,31 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { ChartNoAxesColumn, ChevronDown, Search, X } from "lucide-react";
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
+import { z } from "zod";
 import { Button } from "@/components/ui/controls/button";
-import { readActivity } from "@/lib/db/directory";
-import { projectActivity } from "@/lib/services/activity";
+import { database } from "@/lib/db/client";
+import { activityPage } from "@/lib/services/activity";
 import { addDays, featureToday } from "@/lib/feature-dates";
 import { homeUrl } from "@/lib/seo";
 import { RelativeDate } from "../public/components/relative-date";
 import { ActivitySidebar } from "../public/updates/activity-sidebar";
 import { ProjectUpdate } from "../public/updates/project-update";
 
-const loadUpdates = createServerFn().handler(async () =>
-  projectActivity(await readActivity()),
-);
+const loadUpdates = createServerFn()
+  .validator(
+    z.object({
+      query: z.string().trim().max(128),
+      cursor: z
+        .object({ date: z.string().max(40), id: z.string().max(256) })
+        .nullable(),
+    }),
+  )
+  .handler(({ data }) => activityPage(database(), data.query, data.cursor));
 
+const firstPage = { query: "", cursor: null };
 export const Route = createFileRoute("/_public/updates")({
-  loader: () => loadUpdates(),
+  loader: () => loadUpdates({ data: firstPage }),
   head: () => ({
     links: [{ rel: "canonical", href: homeUrl + "updates" }],
     meta: [
@@ -37,24 +46,65 @@ const dateLabel = new Intl.DateTimeFormat("en-US", {
   year: "numeric",
   timeZone: "UTC",
 });
-const pageSize = 12;
-
 function Updates() {
-  const { updates, synced, stats, today } = Route.useLoaderData();
-  const [limit, setLimit] = useState(pageSize);
+  const initial = Route.useLoaderData();
+  const [page, setPage] = useState(initial);
   const [query, setQuery] = useState("");
+  const [status, setStatus] = useState<"ready" | "loading" | "error">("ready");
+  const request = useRef(0);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current);
+      request.current++;
+    },
+    [],
+  );
+
+  async function fetchPage(
+    value: string,
+    cursor: typeof initial.cursor,
+    version: number,
+  ) {
+    try {
+      const result = await loadUpdates({ data: { query: value, cursor } });
+      if (request.current !== version) return;
+      if (cursor && page.revision !== result.revision) {
+        await fetchPage(value, null, version);
+        return;
+      }
+      setPage(
+        cursor
+          ? {
+              ...result,
+              stats: page.stats,
+              updates: [...page.updates, ...result.updates],
+            }
+          : result,
+      );
+      setStatus("ready");
+    } catch {
+      if (request.current === version) setStatus("error");
+    }
+  }
+
   function search(value: string) {
     setQuery(value);
-    setLimit(pageSize);
+    clearTimeout(timer.current);
+    const version = ++request.current;
+    if (!value.trim()) {
+      setPage(initial);
+      setStatus("ready");
+      return;
+    }
+    setStatus("loading");
+    timer.current = setTimeout(() => void fetchPage(value, null, version), 220);
   }
-  const term = query.trim().toLowerCase();
-  const matches = updates.filter((p) =>
-    (p.name + " " + p.latest.repo).toLowerCase().includes(term),
-  );
+  const { updates: matches, synced } = page;
+  const stats = page.stats ?? initial.stats;
+  const today = featureToday();
   const yesterday = addDays(today, -1);
-  const dates = matches
-    .slice(0, limit)
-    .map((p) => featureToday(new Date(p.latest.date)));
+  const dates = matches.map((p) => featureToday(new Date(p.latest.date)));
 
   return (
     <div className="page-width min-h-[80vh] pt-7 pb-16 sm:pt-12">
@@ -69,6 +119,7 @@ function Updates() {
           <Search size={18} aria-hidden />
           <input
             aria-label="Search Updates"
+            maxLength={128}
             placeholder="Search projects or repositories…"
             value={query}
             onChange={(e) => search(e.target.value)}
@@ -88,15 +139,21 @@ function Updates() {
           )}
         </div>
       </div>
-      <a
-        href="#activity"
-        className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-primary lg:hidden"
-      >
-        <ChartNoAxesColumn size={16} /> Activity And Rankings
-      </a>
+      {stats && (
+        <a
+          href="#activity"
+          className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-primary lg:hidden"
+        >
+          <ChartNoAxesColumn size={16} /> Activity And Rankings
+        </a>
+      )}
       <div className="mt-6 grid items-start gap-10 lg:mt-10 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] lg:gap-12">
-        <section aria-label="Project Updates" className="min-w-0">
-          {matches.slice(0, limit).map((project, index) => {
+        <section
+          aria-label="Project Updates"
+          aria-busy={status === "loading"}
+          className="min-w-0"
+        >
+          {matches.map((project, index) => {
             const day = dates[index];
             const heading = day !== dates[index - 1];
             return (
@@ -126,25 +183,47 @@ function Updates() {
               </Fragment>
             );
           })}
-          {!matches.length && (
+          {status === "loading" && (
             <p role="status" className="py-5 text-sm text-muted-foreground">
-              {updates.length
+              Loading updates…
+            </p>
+          )}
+          {status === "ready" && !matches.length && (
+            <p role="status" className="py-5 text-sm text-muted-foreground">
+              {query.trim()
                 ? "No matching projects or repositories."
                 : "No GitHub commits recorded yet."}
             </p>
           )}
-          {matches.length > limit && (
+          {status === "error" && (
+            <p role="alert" className="py-4 text-sm">
+              Couldn’t load updates.{" "}
+              <button
+                className="text-primary"
+                onClick={() => {
+                  setStatus("loading");
+                  void fetchPage(query, null, ++request.current);
+                }}
+              >
+                Try Again
+              </button>
+            </p>
+          )}
+          {page.cursor && status === "ready" && (
             <Button
               variant="outline"
               size="lg"
               className="mt-5 w-full"
-              onClick={() => setLimit(limit + pageSize)}
+              onClick={() => {
+                setStatus("loading");
+                void fetchPage(query, page.cursor, ++request.current);
+              }}
             >
               Show More Updates <ChevronDown />
             </Button>
           )}
         </section>
-        <ActivitySidebar stats={stats} />
+        {stats && <ActivitySidebar stats={stats} />}
       </div>
     </div>
   );
