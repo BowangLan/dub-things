@@ -24,14 +24,17 @@ export function BuilderInitials({
       aria-hidden
       className={cn(
         "relative grid shrink-0 place-items-center bg-accent font-semibold text-accent-foreground",
-        large ? "size-12 text-lg sm:size-20 sm:text-3xl" : "size-9 text-xs",
+        large
+          ? "size-16 text-2xl sm:size-24 sm:text-4xl lg:size-28"
+          : "size-9 text-xs",
       )}
     >
       {initials}
       {src && (
         <img
-          src={src}
-          loading="lazy"
+          key={src}
+          src={large ? src + "?size=224" : src}
+          loading={large ? "eager" : "lazy"}
           alt=""
           className="absolute inset-0 size-full bg-muted object-cover"
           onError={(e) => {

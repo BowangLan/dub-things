@@ -3,11 +3,13 @@ import { createFileRoute } from "@tanstack/react-router";
 export const Route = createFileRoute("/api/github-avatar/$id")({
   server: {
     handlers: {
-      GET: async ({ params }) => {
+      GET: async ({ params, request }) => {
         if (!/^\d{1,15}$/.test(params.id))
           return new Response(null, { status: 404 });
+        const size =
+          new URL(request.url).searchParams.get("size") === "224" ? 224 : 64;
         const response = await fetch(
-          `https://avatars.githubusercontent.com/u/${params.id}?s=64`,
+          `https://avatars.githubusercontent.com/u/${params.id}?s=${size}`,
           {
             redirect: "error",
             signal: AbortSignal.timeout(5000),

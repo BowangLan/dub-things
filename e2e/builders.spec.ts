@@ -22,15 +22,29 @@ test("builder search keeps matching links connected to their projects", async ({
   await search.clear();
   await expect(another).toBeVisible();
   await example.click();
-  await expect(page).toHaveURL(/\/builders\?person=example$/);
+  await expect(page).toHaveURL(/\/builders\/example$/);
   await expect(page.getByRole("article")).toHaveCount(3);
+});
+
+test("old profile links redirect to the canonical builder route", async ({
+  page,
+}) => {
+  await page.goto("/builders?person=example");
+  await expect(page).toHaveURL("/builders/example");
+  await expect(page).toHaveTitle("Example Builder · Dub Things");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    "https://dubthings.fyi/builders/example",
+  );
+  const missing = await page.request.get("/builders/missing");
+  expect(missing.status()).toBe(404);
 });
 
 test("builder profiles connect projects, contributors and deduplicated links on mobile", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 800 });
-  await page.goto("/builders?person=example");
+  await page.goto("/builders/example");
   await expect(
     page.getByRole("link", { name: "All Builders" }),
   ).toHaveAttribute("href", "/builders");
@@ -42,7 +56,7 @@ test("builder profiles connect projects, contributors and deduplicated links on 
   ).toBeVisible();
   await expect(page.getByText("2 commits in 365 days")).toBeVisible();
   await expect(
-    page.locator('img[src="/api/github-avatar/1"]').first(),
+    page.locator('img[src^="/api/github-avatar/1"]').first(),
   ).toBeVisible();
   await expect(page.getByText("3 Projects", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Example Builder" })).toHaveCount(
@@ -51,16 +65,14 @@ test("builder profiles connect projects, contributors and deduplicated links on 
   const profiles = page.getByRole("group", {
     name: "Profiles For Example Builder",
   });
-  await expect(profiles.getByRole("link", { name: "Website" })).toHaveAttribute(
-    "href",
-    "https://example.org/profile",
-  );
-  await expect(profiles.getByRole("link", { name: "GitHub" })).toHaveAttribute(
-    "href",
-    "https://github.com/sample-dev",
-  );
   await expect(
-    profiles.getByRole("link", { name: "LinkedIn" }),
+    profiles.getByRole("link", { name: "Website example.org/profile" }),
+  ).toHaveAttribute("href", "https://example.org/profile");
+  await expect(
+    profiles.getByRole("link", { name: "GitHub @sample-dev" }),
+  ).toHaveAttribute("href", "https://github.com/sample-dev");
+  await expect(
+    profiles.getByRole("link", { name: "LinkedIn @sample-dev" }),
   ).toHaveAttribute("href", "https://www.linkedin.com/in/sample-dev/");
   await expect(
     page.locator('a[href="https://example.org/team-profile"]'),
@@ -148,7 +160,7 @@ test("scroll loads one more page and Back restores the builder you opened", asyn
 }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/builders");
-  const cards = page.locator('main li a[href^="/builders?person="]');
+  const cards = page.locator('main li a[href^="/builders/"]');
   await expect(cards).toHaveCount(36);
   expect(await page.evaluate(() => document.body.scrollWidth)).toBe(360);
   await page
@@ -161,6 +173,12 @@ test("scroll loads one more page and Back restores the builder you opened", asyn
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Zeta Student 55",
   );
+  const last = page.getByRole("link", { name: "Zeta Student 78" });
+  await expect(last).toBeHidden();
+  await page.getByText("Show 72 More").click();
+  await expect(last).toBeVisible();
+  await page.getByText("Show Fewer").click();
+  await expect(last).toBeHidden();
   await page.getByRole("button", { name: "Back", exact: true }).click();
   await expect(cards).toHaveCount(72);
   await expect(target).toBeInViewport();
@@ -179,7 +197,7 @@ test("page links, full-directory search, and empty results work together", async
   await page.setViewportSize({ width: 768, height: 700 });
   await page.goto("/builders");
   const search = page.getByRole("textbox", { name: "Search Builders" });
-  const cards = page.locator('main li a[href^="/builders?person="]');
+  const cards = page.locator('main li a[href^="/builders/"]');
   await search.fill("@late-handle");
   await expect(cards).toHaveText(["Zeta Student 78"]);
   await expect(search).toBeFocused();
@@ -207,7 +225,7 @@ test("manual pagination keeps the current rows after a failed request and retrie
     Reflect.deleteProperty(window, "IntersectionObserver");
   });
   await page.goto("/builders?page=2");
-  const cards = page.locator('main li a[href^="/builders?person="]');
+  const cards = page.locator('main li a[href^="/builders/"]');
   await expect(cards).toHaveCount(36);
   await page.route(
     (url) => url.pathname.startsWith("/_serverFn/"),
@@ -259,7 +277,7 @@ test("slow and failed searches keep the input usable and never replace a newer r
   expect(await delayed?.finished()).toBeNull();
   await expect(page).toHaveURL("/builders?q=example");
   await expect(search).toHaveValue("example");
-  await expect(page.locator('main li a[href^="/builders?person="]')).toHaveText(
-    ["Example Builder"],
-  );
+  await expect(page.locator('main li a[href^="/builders/"]')).toHaveText([
+    "Example Builder",
+  ]);
 });

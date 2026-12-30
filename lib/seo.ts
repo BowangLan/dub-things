@@ -17,6 +17,10 @@ export function projectUrl(id: string) {
   return directoryUrl + "/" + encodeURIComponent(id);
 }
 
+export function builderUrl(id: string) {
+  return homeUrl + "builders/" + encodeURIComponent(id);
+}
+
 function pageMetadata(
   url: string,
   title: string,
@@ -142,8 +146,7 @@ export function projectMetadata(p: Project) {
             return {
               "@type": "Person",
               name: builder.name,
-              url:
-                homeUrl + "builders?person=" + encodeURIComponent(builder.id),
+              url: builderUrl(builder.id),
               ...(sameAs.length && { sameAs }),
             };
           }),

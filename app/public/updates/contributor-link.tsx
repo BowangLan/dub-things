@@ -1,3 +1,4 @@
+import { builderUrl } from "@/lib/seo";
 import type { ReactNode } from "react";
 import { Link } from "@/components/shared/navigation/link";
 import { ExternalLink } from "@/components/shared/navigation/external-link";
@@ -14,10 +15,7 @@ export function ContributorLink({
   className: string;
 }) {
   return personId ? (
-    <Link
-      className={className}
-      href={"/builders?person=" + encodeURIComponent(personId)}
-    >
+    <Link className={className} href={builderUrl(personId)}>
       {children}
     </Link>
   ) : (

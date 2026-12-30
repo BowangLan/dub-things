@@ -14,7 +14,7 @@ test("activity and rankings lead, followed by individual commits on mobile", asy
   );
   await expect(stats.getByRole("link", { name: /sample-dev/ })).toHaveAttribute(
     "href",
-    "/builders?person=example",
+    "/builders/example",
   );
   await stats.getByRole("button", { name: "Past 90 Days" }).click();
   await stats
@@ -46,7 +46,7 @@ test("activity and rankings lead, followed by individual commits on mobile", asy
   );
   await expect(commits.first().getByRole("link").first()).toHaveAttribute(
     "href",
-    "/builders?person=example",
+    "/builders/example",
   );
   await expect(
     commits.first().getByRole("link", { name: "Add course search" }),

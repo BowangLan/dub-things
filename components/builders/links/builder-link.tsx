@@ -1,3 +1,4 @@
+import { builderUrl } from "@/lib/seo";
 import { memo } from "react";
 import { ArrowRight } from "lucide-react";
 import { Link } from "@/components/shared/navigation/link";
@@ -21,7 +22,7 @@ export const BuilderLink = memo(function BuilderLink({
         <Link
           prefetch="intent"
           className="stretched-link group transition-link flex items-center justify-between gap-2 text-[15px]/[1.3] font-semibold tracking-tight wrap-anywhere after:absolute after:inset-0 hover:text-primary"
-          href={"/builders?person=" + encodeURIComponent(builder.id)}
+          href={builderUrl(builder.id)}
         >
           {builder.name}
           <ArrowRight

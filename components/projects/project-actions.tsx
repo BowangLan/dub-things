@@ -9,15 +9,30 @@ import type { Project } from "@/lib/services/projects";
 const externalArrowClass =
   "shrink-0 opacity-75 transition-transform duration-150 ease-(--ease-out) fine-motion:group-hover/button:translate-x-0.5 fine-motion:group-hover/button:-translate-y-0.5";
 
-export function ProjectActions({ p }: { p: Project }) {
+export function ProjectActions({
+  p,
+  compact = false,
+}: {
+  p: Project;
+  compact?: boolean;
+}) {
+  const linkClass = compact
+    ? "h-auto min-h-11 max-w-full min-w-0 shrink px-0 text-sm sm:pointer-fine:min-h-8"
+    : "min-h-11 h-auto max-w-full min-w-0 shrink gap-2 px-3.5 text-sm sm:min-h-10 sm:px-4";
   const website = p.url ? displayUrl(p.url) : "";
 
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-2 empty:hidden sm:mt-6 sm:gap-3">
-      <ProjectLike project={p} />
+    <div
+      className={cn(
+        "flex flex-wrap items-center empty:hidden",
+        compact ? "mt-2 gap-x-5 gap-y-1" : "mt-4 gap-2 sm:mt-6 sm:gap-3",
+      )}
+    >
+      <ProjectLike project={p} compact={compact} />
       {website && p.url && (
         <Button
-          className="min-h-11 h-auto max-w-full min-w-0 shrink gap-2 px-3.5 text-sm sm:min-h-10 sm:px-4"
+          className={linkClass}
+          variant={compact ? "link" : "default"}
           asChild
         >
           <ExternalLink href={p.url} title={website}>
@@ -40,8 +55,8 @@ export function ProjectActions({ p }: { p: Project }) {
             )}
           >
             <Button
-              className="min-h-11 h-auto max-w-full min-w-0 shrink gap-2 px-3.5 text-sm sm:min-h-10 sm:px-4"
-              variant={website ? "outline" : "default"}
+              className={linkClass}
+              variant={compact ? "link" : website ? "outline" : "default"}
               asChild
             >
               <ExternalLink href={repo.url} title={label}>

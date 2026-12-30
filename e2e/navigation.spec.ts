@@ -35,7 +35,7 @@ test("cold project links respond before data arrives and can be interrupted", as
   await expect(page).toHaveURL("/about");
 });
 
-test("builder profile query changes give feedback until the profile arrives", async ({
+test("builder profile navigation shows feedback while the profile loads", async ({
   page,
 }) => {
   await page.goto("/builders");

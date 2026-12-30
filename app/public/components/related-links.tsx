@@ -1,3 +1,4 @@
+import { builderUrl, projectUrl } from "@/lib/seo";
 import { Link } from "@/components/shared/navigation/link";
 import type { CommunityGroup } from "@/lib/services/projects";
 
@@ -9,7 +10,7 @@ export function RelatedLinks({
   items: CommunityGroup["builders"];
 }) {
   if (!items.length) return null;
-  const prefix = title === "Builders" ? "/builders?person=" : "/projects/";
+  const url = title === "Builders" ? builderUrl : projectUrl;
   return (
     <div className="mt-5 border-t pt-4">
       <h3 className="mb-2 text-sm font-semibold">{title}</h3>
@@ -19,7 +20,7 @@ export function RelatedLinks({
             <Link
               prefetch="intent"
               className="text-primary hover:underline"
-              href={prefix + encodeURIComponent(id)}
+              href={url(id)}
             >
               {name}
             </Link>

@@ -358,7 +358,7 @@ test("public navigation preserves the sky and accumulated petals", async ({
   for (const [name, url] of [
     ["Projects", "/projects"],
     ["Sample 01", "/projects/sample-1"],
-    ["Example Builder", "/builders?person=example"],
+    ["Example Builder", "/builders/example"],
     ["Builders", "/builders"],
     ["About", "/about"],
     ["Home", "/"],

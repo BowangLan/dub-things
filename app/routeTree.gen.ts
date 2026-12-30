@@ -18,7 +18,6 @@ import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as PublicIndexRouteImport } from './routes/_public.index'
 import { Route as PublicAboutRouteImport } from './routes/_public.about'
-import { Route as PublicBuildersRouteImport } from './routes/_public.builders'
 import { Route as PublicClubsRouteImport } from './routes/_public.clubs'
 import { Route as PublicEventsRouteImport } from './routes/_public.events'
 import { Route as PublicRevokeProjectsRouteImport } from './routes/_public.revoke-projects'
@@ -26,6 +25,8 @@ import { Route as PublicUpdatesRouteImport } from './routes/_public.updates'
 import { Route as ApiAdminAccessRouteImport } from './routes/api.admin-access'
 import { Route as ProjectsOpengraphImageRouteImport } from './routes/projects.opengraph-image'
 import { Route as DotwellKnownOauthProtectedResourceMcpRouteImport } from './routes/[.]well-known.oauth-protected-resource.mcp'
+import { Route as PublicBuildersIndexRouteImport } from './routes/_public.builders.index'
+import { Route as PublicBuildersIdRouteImport } from './routes/_public.builders.$id'
 import { Route as PublicProjectsIndexRouteImport } from './routes/_public.projects.index'
 import { Route as PublicProjectsIdRouteImport } from './routes/_public.projects.$id'
 import { Route as ApiGithubAvatarIdRouteImport } from './routes/api.github-avatar.$id'
@@ -76,11 +77,6 @@ const PublicAboutRoute = PublicAboutRouteImport.update({
   path: '/about',
   getParentRoute: () => PublicRoute,
 } as any)
-const PublicBuildersRoute = PublicBuildersRouteImport.update({
-  id: '/builders',
-  path: '/builders',
-  getParentRoute: () => PublicRoute,
-} as any)
 const PublicClubsRoute = PublicClubsRouteImport.update({
   id: '/clubs',
   path: '/clubs',
@@ -117,6 +113,16 @@ const DotwellKnownOauthProtectedResourceMcpRoute =
     path: '/.well-known/oauth-protected-resource/mcp',
     getParentRoute: () => rootRouteImport,
   } as any)
+const PublicBuildersIndexRoute = PublicBuildersIndexRouteImport.update({
+  id: '/builders/',
+  path: '/builders/',
+  getParentRoute: () => PublicRoute,
+} as any)
+const PublicBuildersIdRoute = PublicBuildersIdRouteImport.update({
+  id: '/builders/$id',
+  path: '/builders/$id',
+  getParentRoute: () => PublicRoute,
+} as any)
 const PublicProjectsIndexRoute = PublicProjectsIndexRouteImport.update({
   id: '/projects/',
   path: '/projects/',
@@ -153,7 +159,6 @@ export interface FileRoutesByFullPath {
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/about': typeof PublicAboutRoute
-  '/builders': typeof PublicBuildersRoute
   '/clubs': typeof PublicClubsRoute
   '/events': typeof PublicEventsRoute
   '/revoke-projects': typeof PublicRevokeProjectsRoute
@@ -161,10 +166,12 @@ export interface FileRoutesByFullPath {
   '/api/admin-access': typeof ApiAdminAccessRoute
   '/projects/opengraph-image': typeof ProjectsOpengraphImageRoute
   '/.well-known/oauth-protected-resource/mcp': typeof DotwellKnownOauthProtectedResourceMcpRoute
+  '/builders/$id': typeof PublicBuildersIdRoute
   '/projects/$id': typeof PublicProjectsIdRoute
   '/api/github-avatar/$id': typeof ApiGithubAvatarIdRoute
   '/api/webhooks/clerk': typeof ApiWebhooksClerkRoute
   '/projects/$id/opengraph-image': typeof ProjectsIdOpengraphImageRoute
+  '/builders/': typeof PublicBuildersIndexRoute
   '/projects/': typeof PublicProjectsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -175,7 +182,6 @@ export interface FileRoutesByTo {
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/about': typeof PublicAboutRoute
-  '/builders': typeof PublicBuildersRoute
   '/clubs': typeof PublicClubsRoute
   '/events': typeof PublicEventsRoute
   '/revoke-projects': typeof PublicRevokeProjectsRoute
@@ -184,10 +190,12 @@ export interface FileRoutesByTo {
   '/projects/opengraph-image': typeof ProjectsOpengraphImageRoute
   '/': typeof PublicIndexRoute
   '/.well-known/oauth-protected-resource/mcp': typeof DotwellKnownOauthProtectedResourceMcpRoute
+  '/builders/$id': typeof PublicBuildersIdRoute
   '/projects/$id': typeof PublicProjectsIdRoute
   '/api/github-avatar/$id': typeof ApiGithubAvatarIdRoute
   '/api/webhooks/clerk': typeof ApiWebhooksClerkRoute
   '/projects/$id/opengraph-image': typeof ProjectsIdOpengraphImageRoute
+  '/builders': typeof PublicBuildersIndexRoute
   '/projects': typeof PublicProjectsIndexRoute
 }
 export interface FileRoutesById {
@@ -200,7 +208,6 @@ export interface FileRoutesById {
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/_public/about': typeof PublicAboutRoute
-  '/_public/builders': typeof PublicBuildersRoute
   '/_public/clubs': typeof PublicClubsRoute
   '/_public/events': typeof PublicEventsRoute
   '/_public/revoke-projects': typeof PublicRevokeProjectsRoute
@@ -209,10 +216,12 @@ export interface FileRoutesById {
   '/projects/opengraph-image': typeof ProjectsOpengraphImageRoute
   '/_public/': typeof PublicIndexRoute
   '/.well-known/oauth-protected-resource/mcp': typeof DotwellKnownOauthProtectedResourceMcpRoute
+  '/_public/builders/$id': typeof PublicBuildersIdRoute
   '/_public/projects/$id': typeof PublicProjectsIdRoute
   '/api/github-avatar/$id': typeof ApiGithubAvatarIdRoute
   '/api/webhooks/clerk': typeof ApiWebhooksClerkRoute
   '/projects/$id/opengraph-image': typeof ProjectsIdOpengraphImageRoute
+  '/_public/builders/': typeof PublicBuildersIndexRoute
   '/_public/projects/': typeof PublicProjectsIndexRoute
 }
 export interface FileRouteTypes {
@@ -226,7 +235,6 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/sitemap.xml'
     | '/about'
-    | '/builders'
     | '/clubs'
     | '/events'
     | '/revoke-projects'
@@ -234,10 +242,12 @@ export interface FileRouteTypes {
     | '/api/admin-access'
     | '/projects/opengraph-image'
     | '/.well-known/oauth-protected-resource/mcp'
+    | '/builders/$id'
     | '/projects/$id'
     | '/api/github-avatar/$id'
     | '/api/webhooks/clerk'
     | '/projects/$id/opengraph-image'
+    | '/builders/'
     | '/projects/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -248,7 +258,6 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/sitemap.xml'
     | '/about'
-    | '/builders'
     | '/clubs'
     | '/events'
     | '/revoke-projects'
@@ -257,10 +266,12 @@ export interface FileRouteTypes {
     | '/projects/opengraph-image'
     | '/'
     | '/.well-known/oauth-protected-resource/mcp'
+    | '/builders/$id'
     | '/projects/$id'
     | '/api/github-avatar/$id'
     | '/api/webhooks/clerk'
     | '/projects/$id/opengraph-image'
+    | '/builders'
     | '/projects'
   id:
     | '__root__'
@@ -272,7 +283,6 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/sitemap.xml'
     | '/_public/about'
-    | '/_public/builders'
     | '/_public/clubs'
     | '/_public/events'
     | '/_public/revoke-projects'
@@ -281,10 +291,12 @@ export interface FileRouteTypes {
     | '/projects/opengraph-image'
     | '/_public/'
     | '/.well-known/oauth-protected-resource/mcp'
+    | '/_public/builders/$id'
     | '/_public/projects/$id'
     | '/api/github-avatar/$id'
     | '/api/webhooks/clerk'
     | '/projects/$id/opengraph-image'
+    | '/_public/builders/'
     | '/_public/projects/'
   fileRoutesById: FileRoutesById
 }
@@ -369,13 +381,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PublicAboutRouteImport
       parentRoute: typeof PublicRoute
     }
-    '/_public/builders': {
-      id: '/_public/builders'
-      path: '/builders'
-      fullPath: '/builders'
-      preLoaderRoute: typeof PublicBuildersRouteImport
-      parentRoute: typeof PublicRoute
-    }
     '/_public/clubs': {
       id: '/_public/clubs'
       path: '/clubs'
@@ -425,6 +430,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DotwellKnownOauthProtectedResourceMcpRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_public/builders/': {
+      id: '/_public/builders/'
+      path: '/builders'
+      fullPath: '/builders/'
+      preLoaderRoute: typeof PublicBuildersIndexRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_public/builders/$id': {
+      id: '/_public/builders/$id'
+      path: '/builders/$id'
+      fullPath: '/builders/$id'
+      preLoaderRoute: typeof PublicBuildersIdRouteImport
+      parentRoute: typeof PublicRoute
+    }
     '/_public/projects/': {
       id: '/_public/projects/'
       path: '/projects'
@@ -465,25 +484,27 @@ declare module '@tanstack/react-router' {
 
 interface PublicRouteChildren {
   PublicAboutRoute: typeof PublicAboutRoute
-  PublicBuildersRoute: typeof PublicBuildersRoute
   PublicClubsRoute: typeof PublicClubsRoute
   PublicEventsRoute: typeof PublicEventsRoute
   PublicRevokeProjectsRoute: typeof PublicRevokeProjectsRoute
   PublicUpdatesRoute: typeof PublicUpdatesRoute
   PublicIndexRoute: typeof PublicIndexRoute
+  PublicBuildersIdRoute: typeof PublicBuildersIdRoute
   PublicProjectsIdRoute: typeof PublicProjectsIdRoute
+  PublicBuildersIndexRoute: typeof PublicBuildersIndexRoute
   PublicProjectsIndexRoute: typeof PublicProjectsIndexRoute
 }
 
 const PublicRouteChildren: PublicRouteChildren = {
   PublicAboutRoute: PublicAboutRoute,
-  PublicBuildersRoute: PublicBuildersRoute,
   PublicClubsRoute: PublicClubsRoute,
   PublicEventsRoute: PublicEventsRoute,
   PublicRevokeProjectsRoute: PublicRevokeProjectsRoute,
   PublicUpdatesRoute: PublicUpdatesRoute,
   PublicIndexRoute: PublicIndexRoute,
+  PublicBuildersIdRoute: PublicBuildersIdRoute,
   PublicProjectsIdRoute: PublicProjectsIdRoute,
+  PublicBuildersIndexRoute: PublicBuildersIndexRoute,
   PublicProjectsIndexRoute: PublicProjectsIndexRoute,
 }
 
