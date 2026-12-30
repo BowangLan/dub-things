@@ -1,5 +1,9 @@
 import { createClient } from "@libsql/client";
 import { expect, test } from "bun:test";
+import {
+  extract,
+  repositories,
+} from "../.agents/skills/source-projects/scripts/clubs";
 import { check } from "../.agents/skills/source-projects/scripts/check";
 import { search } from "../.agents/skills/source-projects/scripts/search";
 import { seedDirectory } from "./fixtures.mjs";
@@ -82,4 +86,29 @@ test("reject malformed batches and credential-bearing links", async () => {
   await expect(
     check([{ name: "Demo", urls: ["https://user@example.org"] }]),
   ).rejects.toThrow();
+});
+
+test("club galleries preserve text and project links without executing scripts", async () => {
+  const page = new Response(`<body><style>css</style><script>private()</script>
+    <h2>2026</h2><a href="project">Sample</a><a href="mailto:test@example.org">Contact</a></body>`);
+  Object.defineProperty(page, "url", { value: "https://example.org/archive/" });
+  expect(await extract(page)).toEqual({
+    text: "2026 Sample Contact",
+    links: ["https://example.org/archive/project"],
+  });
+});
+
+test("club repository search keeps recent work on older projects and reports partial coverage", async () => {
+  const repo = {
+    name: "Sample",
+    html_url: "https://github.com/example/sample",
+    created_at: "2024-01-01T00:00:00Z",
+    pushed_at: "2026-01-01T12:00:00Z",
+  };
+  const result = await repositories("example", "2026-01-01", async (url) => {
+    if (url.endsWith("page=2")) throw new Error("rate limit");
+    return Response.json([repo], { headers: { link: '<next>; rel="next"' } });
+  });
+  expect(result.repos.map((r) => r.name)).toEqual(["Sample"]);
+  expect(result.error).toContain("rate limit");
 });

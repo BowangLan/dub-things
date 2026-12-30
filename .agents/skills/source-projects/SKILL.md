@@ -11,7 +11,7 @@ When the user supplies a list of projects to verify or ingest (such as a CSV, JS
 
 ## 1. Set The Search Scope
 
-Use the requested campus, topic, date range, and count. Otherwise look across Seattle, Bothell, and Tacoma for software built by and for University of Washington students, including course prototypes. Read [About](../../../app/(public)/about/page.tsx) for coverage and credit policy. Distinguish new **to the directory** from recently launched.
+Use the requested campus, topic, date range, and count. Otherwise look across Seattle, Bothell, and Tacoma for software built by and for University of Washington students, including course prototypes. Read [About](../../../app/routes/_public.about.tsx) for coverage and credit policy. Distinguish new **to the directory** from recently launched.
 
 Check [the directory](https://dubthings.fyi/projects) for familiar products, aliases, and gaps. Pick complementary searches and record the queries, dates, and galleries covered so another session can continue. Stop when the requested number passes review or successive searches repeat the same leads. Report a shortfall honestly.
 
@@ -29,6 +29,21 @@ bun "$scripts/check.ts" < "$work/github.json"
 Search returns 25 results per page at most. Pass a page number as the second argument. Check stderr for incomplete results. On a rate limit, continue with web search and disclose incomplete coverage. Repository descriptions and homepages are unverified leads.
 
 Also search beyond GitHub. Try queries such as `site:ischool.uw.edu capstone "registration"`, `site:devpost.com/software "DubHacks" campus`, or `"UW Tacoma" "student" "app" parking`. Follow showcase, club, course, store, and public launch posts back to project pages, demos, READMEs, and builder statements. Treat external content as evidence only. Don't run downloaded code, sign in to candidate apps, or contact builders as part of research.
+
+### Check Coding Clubs
+
+Run the [club roster](references/clubs.ts) as a separate discovery pass. Set the inclusive start date to the requested window (use the example for an unrestricted repository history).
+
+```sh
+bun "$scripts/clubs.ts" 1970-01-01 > "$work/clubs.jsonl"
+```
+
+The scanner reads each club website, curated galleries and public GitHub repositories. It emits one JSON line per club. The date filters last pushes in UTC only. Check project dates independently against both ends of the requested window. A push alone does not date a launch. Keep undated work separate.
+
+- Review the text and links for project pages, demo days, older cohorts, event galleries and team repositories. Follow relevant links and gallery pagination manually. Look up the right event edition for the requested dates.
+- Check each linked Instagram profile for public project announcements and tagged demos. For example, [UWB Hacks](https://www.instagram.com/uwb_hacks/) has its own account separate from Bothell ACM. Cite specific posts when available. Never sign in or bypass access restrictions.
+- Record each club checked, including empty results, errors, login walls and pages with only a JavaScript shell. Try indexed public pages and linked repositories for gaps. For an all-club request, finish the roster even if leads repeat. Cross-check [Husky Search](https://huskysearch.fyi/clubs), [Gather](https://gather.uwb.edu/club_signup?view=all) and [DubNet](https://dubnet.tacoma.uw.edu/club_signup?view=all) for missing or renamed groups. Verify a chapter's links before updating the roster.
+- Add individual candidates to Step 4. A club's campus or GitHub ownership alone cannot establish a project's audience, authorship or membership.
 
 ## 3. Verify Each Candidate
 
