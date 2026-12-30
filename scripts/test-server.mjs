@@ -25,6 +25,23 @@ try {
     INSERT INTO teams VALUES ('sample-team', 'Sample Team');
     INSERT INTO project_teams VALUES ('sample-2', 'sample-team');
   `);
+  const now = Date.now();
+  const commits = ["Add course search", "Fix course links"].map(
+    (message, index) => ({
+      message,
+      date: new Date(now - (index + 1) * 3600000).toISOString(),
+      sha: String(index + 1).repeat(40),
+      login: "example",
+    }),
+  );
+  await db.execute({
+    sql: "UPDATE repositories SET latest_commit_at = ? WHERE id = 'example/api'",
+    args: [commits[0].date],
+  });
+  await db.execute({
+    sql: "INSERT INTO repository_activity VALUES ('example/api', ?)",
+    args: [JSON.stringify(commits)],
+  });
   db.close();
   const mode = process.env.CLERK_ADMIN_TEST_EMAIL ? "dev" : "start";
   const server = Bun.spawn(

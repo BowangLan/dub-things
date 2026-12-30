@@ -9,6 +9,7 @@ export const Route = createFileRoute("/sitemap.xml")({
         const urls = [
           homeUrl,
           directoryUrl,
+          homeUrl + "updates",
           ...projects.map(({ id }) => projectUrl(id)),
         ];
         return new Response(

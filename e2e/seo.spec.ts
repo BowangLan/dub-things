@@ -115,7 +115,8 @@ test("robots advertises all public listings including later batches", async ({
   expect(sitemap).toContain(`<loc>${home}</loc>`);
   expect(sitemap).toContain(`<loc>${home}projects/sample-40</loc>`);
   expect(sitemap).toContain(`<loc>${home}projects</loc>`);
-  expect(sitemap.match(/<loc>/g)).toHaveLength(42);
+  expect(sitemap).toContain(`<loc>${home}updates</loc>`);
+  expect(sitemap.match(/<loc>/g)).toHaveLength(43);
 });
 
 test("missing projects have no indexable page", async ({ page }) => {

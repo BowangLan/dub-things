@@ -16,7 +16,13 @@ async function main() {
   const client = database();
   try {
     const { results, failures } = await syncGitHub(client, { token, dryRun });
-    if (dryRun) console.table(results);
+    if (dryRun)
+      console.table(
+        results.map(({ commits, ...stats }) => ({
+          ...stats,
+          commits: commits.length,
+        })),
+      );
     for (const { id, reason } of failures) console.error(`${id}: ${reason}`);
     console.log(
       `${dryRun ? "Would update" : "Updated"} ${results.length} repositories. Skipped ${failures.length}.`,

@@ -22,6 +22,7 @@ import { Route as PublicBuildersRouteImport } from './routes/_public.builders'
 import { Route as PublicClubsRouteImport } from './routes/_public.clubs'
 import { Route as PublicEventsRouteImport } from './routes/_public.events'
 import { Route as PublicRevokeProjectsRouteImport } from './routes/_public.revoke-projects'
+import { Route as PublicUpdatesRouteImport } from './routes/_public.updates'
 import { Route as ApiAdminAccessRouteImport } from './routes/api.admin-access'
 import { Route as ProjectsOpengraphImageRouteImport } from './routes/projects.opengraph-image'
 import { Route as DotwellKnownOauthProtectedResourceMcpRouteImport } from './routes/[.]well-known.oauth-protected-resource.mcp'
@@ -94,6 +95,11 @@ const PublicRevokeProjectsRoute = PublicRevokeProjectsRouteImport.update({
   path: '/revoke-projects',
   getParentRoute: () => PublicRoute,
 } as any)
+const PublicUpdatesRoute = PublicUpdatesRouteImport.update({
+  id: '/updates',
+  path: '/updates',
+  getParentRoute: () => PublicRoute,
+} as any)
 const ApiAdminAccessRoute = ApiAdminAccessRouteImport.update({
   id: '/api/admin-access',
   path: '/api/admin-access',
@@ -145,6 +151,7 @@ export interface FileRoutesByFullPath {
   '/clubs': typeof PublicClubsRoute
   '/events': typeof PublicEventsRoute
   '/revoke-projects': typeof PublicRevokeProjectsRoute
+  '/updates': typeof PublicUpdatesRoute
   '/api/admin-access': typeof ApiAdminAccessRoute
   '/projects/opengraph-image': typeof ProjectsOpengraphImageRoute
   '/.well-known/oauth-protected-resource/mcp': typeof DotwellKnownOauthProtectedResourceMcpRoute
@@ -165,6 +172,7 @@ export interface FileRoutesByTo {
   '/clubs': typeof PublicClubsRoute
   '/events': typeof PublicEventsRoute
   '/revoke-projects': typeof PublicRevokeProjectsRoute
+  '/updates': typeof PublicUpdatesRoute
   '/api/admin-access': typeof ApiAdminAccessRoute
   '/projects/opengraph-image': typeof ProjectsOpengraphImageRoute
   '/': typeof PublicIndexRoute
@@ -188,6 +196,7 @@ export interface FileRoutesById {
   '/_public/clubs': typeof PublicClubsRoute
   '/_public/events': typeof PublicEventsRoute
   '/_public/revoke-projects': typeof PublicRevokeProjectsRoute
+  '/_public/updates': typeof PublicUpdatesRoute
   '/api/admin-access': typeof ApiAdminAccessRoute
   '/projects/opengraph-image': typeof ProjectsOpengraphImageRoute
   '/_public/': typeof PublicIndexRoute
@@ -212,6 +221,7 @@ export interface FileRouteTypes {
     | '/clubs'
     | '/events'
     | '/revoke-projects'
+    | '/updates'
     | '/api/admin-access'
     | '/projects/opengraph-image'
     | '/.well-known/oauth-protected-resource/mcp'
@@ -232,6 +242,7 @@ export interface FileRouteTypes {
     | '/clubs'
     | '/events'
     | '/revoke-projects'
+    | '/updates'
     | '/api/admin-access'
     | '/projects/opengraph-image'
     | '/'
@@ -254,6 +265,7 @@ export interface FileRouteTypes {
     | '/_public/clubs'
     | '/_public/events'
     | '/_public/revoke-projects'
+    | '/_public/updates'
     | '/api/admin-access'
     | '/projects/opengraph-image'
     | '/_public/'
@@ -372,6 +384,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PublicRevokeProjectsRouteImport
       parentRoute: typeof PublicRoute
     }
+    '/_public/updates': {
+      id: '/_public/updates'
+      path: '/updates'
+      fullPath: '/updates'
+      preLoaderRoute: typeof PublicUpdatesRouteImport
+      parentRoute: typeof PublicRoute
+    }
     '/api/admin-access': {
       id: '/api/admin-access'
       path: '/api/admin-access'
@@ -430,6 +449,7 @@ interface PublicRouteChildren {
   PublicClubsRoute: typeof PublicClubsRoute
   PublicEventsRoute: typeof PublicEventsRoute
   PublicRevokeProjectsRoute: typeof PublicRevokeProjectsRoute
+  PublicUpdatesRoute: typeof PublicUpdatesRoute
   PublicIndexRoute: typeof PublicIndexRoute
   PublicProjectsIdRoute: typeof PublicProjectsIdRoute
   PublicProjectsIndexRoute: typeof PublicProjectsIndexRoute
@@ -441,6 +461,7 @@ const PublicRouteChildren: PublicRouteChildren = {
   PublicClubsRoute: PublicClubsRoute,
   PublicEventsRoute: PublicEventsRoute,
   PublicRevokeProjectsRoute: PublicRevokeProjectsRoute,
+  PublicUpdatesRoute: PublicUpdatesRoute,
   PublicIndexRoute: PublicIndexRoute,
   PublicProjectsIdRoute: PublicProjectsIdRoute,
   PublicProjectsIndexRoute: PublicProjectsIndexRoute,

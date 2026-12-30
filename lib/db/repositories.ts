@@ -1,8 +1,8 @@
 import type { Client } from "@libsql/client";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/libsql";
 import type { RepositoryStats } from "../github/repositories";
-import { repositories } from "./schema";
+import { repositories, repositoryActivity } from "./schema";
 
 export async function repositoryIds(client: Client) {
   const rows = await drizzle(client)
@@ -18,12 +18,23 @@ export async function saveRepositoryStats(
 ) {
   const db = drizzle(client);
   const github_synced_at = new Date().toISOString();
-  const updates = stats.map(({ id, ...values }) =>
-    db
+  if (!stats.length) return;
+  const snapshots: (typeof repositoryActivity.$inferInsert)[] = [];
+  const updates = stats.map(({ id, commits, ...values }) => {
+    snapshots.push({ repository_id: id, commits });
+    return db
       .update(repositories)
       .set({ ...values, github_synced_at })
-      .where(eq(repositories.id, id)),
-  );
-  const [first, ...rest] = updates;
-  if (first) await db.batch([first, ...rest]);
+      .where(eq(repositories.id, id));
+  });
+  await db.batch([
+    db
+      .insert(repositoryActivity)
+      .values(snapshots)
+      .onConflictDoUpdate({
+        target: repositoryActivity.repository_id,
+        set: { commits: sql`excluded.commits` },
+      }),
+    ...updates,
+  ]);
 }

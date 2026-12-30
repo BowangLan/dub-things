@@ -19,7 +19,13 @@ const repo = {
   isEmpty: false,
   defaultBranchRef: {
     name: "trunk",
-    target: { committedDate: "2026-01-15T16:42:03Z" },
+    target: {
+      committedDate: "2026-01-15T16:42:03Z",
+      oid: "abcd1234",
+      messageHeadline: "Add calendar",
+      author: { user: { login: "alex" } },
+      history: { nodes: [], pageInfo: { hasNextPage: false, endCursor: null } },
+    },
   },
 };
 
@@ -138,4 +144,57 @@ test("a rate limit in a later batch aborts the run before any writes", async () 
   ).rejects.toThrow("Rate limited");
   expect(calls).toBe(2);
   expect(await rows()).toEqual(before);
+});
+
+test("a paginated history is pinned to the tip and replaces the previous snapshot", async () => {
+  const tip = repo.defaultBranchRef.target;
+  const previous = { ...tip, oid: "abcd1233", author: null };
+  const first = {
+    ...repo,
+    defaultBranchRef: {
+      name: "main",
+      target: {
+        ...tip,
+        history: {
+          nodes: [tip],
+          pageInfo: { hasNextPage: true, endCursor: "more" },
+        },
+      },
+    },
+  };
+  let calls = 0;
+  await syncGitHub(db, {
+    token: "test",
+    dryRun: false,
+    request: async (_, init) => {
+      if (++calls === 1) return Response.json({ data: { r0: first } });
+      const { query } = JSON.parse(String(init.body));
+      expect(query).toContain('object(oid: "abcd1234")');
+      expect(query).toContain('after: "more"');
+      return Response.json({
+        data: {
+          repository: {
+            visibility: "PUBLIC",
+            object: { history: { ...tip.history, nodes: [previous] } },
+          },
+        },
+      });
+    },
+  });
+  async function snapshot() {
+    const { rows } = await db.execute(
+      "SELECT commits FROM repository_activity",
+    );
+    return JSON.parse(String(rows[0].commits));
+  }
+  expect(await snapshot()).toMatchObject([
+    { sha: tip.oid, login: "alex" },
+    { sha: previous.oid, login: null },
+  ]);
+  await syncGitHub(db, {
+    token: "test",
+    dryRun: false,
+    request: async () => Response.json({ data: { r0: repo } }),
+  });
+  expect(await snapshot()).toHaveLength(1);
 });

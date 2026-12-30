@@ -1,3 +1,4 @@
+import type { GitHubCommit } from "../github/repositories";
 import type { ProjectPlatform } from "../project-platforms";
 import { projectCampuses } from "../project-campuses";
 import { projectCategories } from "../project-categories";
@@ -117,6 +118,13 @@ export const repositories = sqliteTable("repositories", {
   primary_language: text(),
   archived: integer({ mode: "boolean" }),
   github_synced_at: text(),
+});
+
+export const repositoryActivity = sqliteTable("repository_activity", {
+  repository_id: repositoryId()
+    .primaryKey()
+    .references(() => repositories.id, { onDelete: "cascade" }),
+  commits: text({ mode: "json" }).$type<GitHubCommit[]>().notNull(),
 });
 
 const projectId = () =>

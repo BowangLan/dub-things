@@ -50,15 +50,15 @@ test("commit activity uses the latest dated repo per project independently of li
 }) => {
   await page.goto("/");
   const recent = page.getByRole("region", { name: "Recent Projects" });
-  const updated = page.getByRole("region", { name: "Recently Updated" });
+  const updated = page.getByRole("region", { name: "Latest Updates" });
   const starred = page.getByRole("region", { name: "Most Starred On GitHub" });
   await expect(recent.locator("h3").first()).toHaveText("Sample 04");
   await expect(starred.locator("h3")).toHaveText(["Sample 01", "Sample 03"]);
   await expect(updated.locator("h3")).toHaveText(["Sample 03", "Sample 01"]);
-  await expect(updated.locator("time").first()).toHaveAttribute(
-    "datetime",
-    "2026-02-12T16:00:00.000Z",
-  );
+  const timestamp = await updated
+    .locator("time")
+    .first()
+    .getAttribute("datetime");
   await expect(recent.locator("time").first()).toHaveAttribute(
     "datetime",
     "2026-04-01",
@@ -86,9 +86,14 @@ test("commit activity uses the latest dated repo per project independently of li
   await expect(
     updated.getByRole("link", { name: "Sample 03" }),
   ).toHaveAttribute("href", "/projects/sample-3");
-  await updated.getByRole("link", { name: "Recently Updated" }).click();
+  await updated.getByRole("link", { name: "Latest Updates" }).click();
+  await expect(page).toHaveURL("/updates");
   await expect(page.getByRole("article").first()).toContainText("example/api");
   await expect(page.locator("article h3").first()).toHaveText("Sample 03");
+  await expect(page.locator("article time").first()).toHaveAttribute(
+    "datetime",
+    timestamp!,
+  );
 });
 
 test("home search aligns with the headline and Escape preserves the query", async ({

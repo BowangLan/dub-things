@@ -92,6 +92,20 @@
       "when": 1798511283582,
       "tag": "0012_revoke_request_history",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1798647234501,
+      "tag": "0013_repository_activity",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1798647528010,
+      "tag": "0014_strict_repository_activity",
+      "breakpoints": true
     }
   ]
 }

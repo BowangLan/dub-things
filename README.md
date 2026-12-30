@@ -127,6 +127,8 @@ bun run github:sync
 
 The preview queries GitHub and prints the proposed values without writing to Turso. The sync reads every row in `repositories` once, including unlinked repositories. It updates `stars`, `forks`, `default_branch`, `primary_language`, `archived`, and `github_synced_at`. The UTC timestamp in `latest_commit_at` comes from the commit at the tip of the default branch. Empty repositories have no commit time. License, creation date, URLs and project links stay unchanged.
 
+The same sync replaces each successful repository’s activity snapshot for [Latest Updates](/updates). It saves the default branch tip and 31 days of history (SHA, timestamp, headline and GitHub login). The page shows one entry per public project and up to four additional commits. Rankings cover today and the preceding 29 Seattle calendar days. Shared commits count once across the directory and once per linked project. Only linked GitHub authors with non-bot logins appear in the contributor ranking. Run the sync regularly to keep the feed current.
+
 A skipped repository keeps its previous values, including its last successful sync time. The command reports skips and exits nonzero so scheduled callers can detect incomplete runs. Request failures and rate limits abort the run before any writes. Rerun the same command after resolving the error.
 
 To reuse the sync from another server-side entry point, call `syncGitHub(client, { token, dryRun })` from `lib/services/sync-github.ts`. The GitHub client and queries live in `lib/github/`, and database operations live in `lib/db/repositories.ts`.

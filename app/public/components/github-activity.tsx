@@ -15,8 +15,12 @@ export function GitHubActivity({
 }) {
   return (
     <>
-      <section className="min-w-0" aria-label="Recently Updated">
-        <ListHeading title="Recently Updated" sort="Recently updated" />
+      <section className="min-w-0" aria-label="Latest Updates">
+        <ListHeading
+          title="Latest Updates"
+          sort="Recently updated"
+          href="/updates"
+        />
         <ol className="divide-y">
           {updates.map((p) => (
             <li key={p.id} className="relative flex items-center gap-3 py-3.5">
