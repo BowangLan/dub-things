@@ -8,6 +8,7 @@ import {
   getTableColumns,
   isNotNull,
   notExists,
+  ne,
   sql,
 } from "drizzle-orm";
 import type { Liker } from "./likes";
@@ -50,6 +51,27 @@ export async function featuredIds(date: string) {
 
 export function publicProjectIds() {
   return orm().select({ id: projects.id }).from(projects).where(publicListing);
+}
+
+export function relatedProjects(id: string) {
+  const db = orm();
+  const category = db
+    .select({ category: projects.category })
+    .from(projects)
+    .where(eq(projects.id, id));
+  // Wrap around in ID order so every listing has inbound links in its category.
+  return db
+    .select({ id: projects.id, name: projects.name })
+    .from(projects)
+    .where(
+      and(
+        publicListing,
+        ne(projects.id, id),
+        inArray(projects.category, category),
+      ),
+    )
+    .orderBy(sql`${projects.id} < ${id}`, projects.id)
+    .limit(3);
 }
 
 export async function projectPreview(id: string) {

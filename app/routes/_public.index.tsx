@@ -5,21 +5,18 @@ import { featureToday } from "@/lib/feature-dates";
 import { Link } from "@/components/shared/navigation/link";
 import { Fragment } from "react";
 import { communityCounts, listProjects } from "@/lib/services/projects";
+import { homeMetadata } from "@/lib/seo";
 import {
-  directoryDescription,
-  directoryTitle,
-  directoryUrl,
-  homeUrl,
-  JsonLd,
-  pageMetadata,
-} from "@/lib/seo";
+  newestFirst,
+  lastCommitFirst,
+  mostStarsFirst,
+} from "@/components/projects/project-order";
+import type { Summary } from "@/lib/services/projects";
 import { HomeSearch } from "../public/components/home-search";
 import { FeaturedProjects } from "../public/components/featured-projects";
 import { RecentProjects } from "../public/components/recent-projects";
 import { GitHubActivity } from "../public/components/github-activity";
 import { TopCategories } from "../public/components/top-categories";
-
-const metadata = pageMetadata(homeUrl, directoryTitle, directoryDescription);
 
 const loadHome = createServerFn().handler(async () => {
   const [projects, { builders, clubs, events }, ids] = await Promise.all([
@@ -27,18 +24,47 @@ const loadHome = createServerFn().handler(async () => {
     communityCounts(),
     featuredIds(featureToday()),
   ]);
-  return { projects, builders, clubs, events, ids };
+  const counts = new Map<Summary["category"], number>();
+  for (const { category } of projects)
+    counts.set(category, (counts.get(category) ?? 0) + 1);
+  return {
+    total: projects.length,
+    builders,
+    clubs,
+    events,
+    featured: ids.flatMap((id) => projects.find((p) => p.id === id) ?? []),
+    recent: [...projects].sort(newestFirst).slice(0, 5),
+    updates: projects
+      .filter((p) => p.latestCommit)
+      .sort(lastCommitFirst)
+      .slice(0, 5),
+    starred: projects
+      .filter((p) => p.stars > 0)
+      .sort(mostStarsFirst)
+      .slice(0, 5),
+    categories: [...counts].sort((a, b) => b[1] - a[1]).slice(0, 5),
+  };
 });
 export const Route = createFileRoute("/_public/")({
-  head: () => metadata,
+  head: ({ loaderData }) =>
+    homeMetadata(loaderData?.featured ?? [], loaderData?.recent ?? []),
   loader: () => loadHome(),
   component: Home,
 });
 function Home() {
-  const { projects, builders, clubs, events, ids } = Route.useLoaderData();
-  const featured = ids.flatMap((id) => projects.find((p) => p.id === id) ?? []);
+  const {
+    total,
+    builders,
+    clubs,
+    events,
+    featured,
+    recent,
+    updates,
+    starred,
+    categories,
+  } = Route.useLoaderData();
   const totals = [
-    ["Projects", projects.length, "/projects"],
+    ["Projects", total, "/projects"],
     ["Builders", builders, "/builders"],
     ["Clubs", clubs, "/clubs"],
     ["Events", events, "/events"],
@@ -46,19 +72,6 @@ function Home() {
 
   return (
     <div className="page-width pt-7 pb-16 sm:pt-12">
-      <JsonLd
-        data={{
-          "@type": "WebSite",
-          name: "Dub Things",
-          url: homeUrl,
-          description: directoryDescription,
-          hasPart: {
-            "@type": "CollectionPage",
-            name: "Project Directory",
-            url: directoryUrl,
-          },
-        }}
-      />
       <section className="mb-8 grid grid-cols-1 items-center gap-y-3 sm:mb-11 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] lg:gap-x-12">
         <h1 className="text-[clamp(1.75rem,4vw,3.25rem)]">
           Cool Stuff Huskies Made
@@ -86,16 +99,20 @@ function Home() {
           ))}
         </div>
         <HomeSearch />
+        <p className="text-sm text-prose lg:col-span-2">
+          Explore software built by University of Washington students in
+          Seattle, Bothell, and Tacoma.
+        </p>
       </section>
-      {projects.length ? (
+      {total ? (
         <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] lg:gap-12">
           <div className="min-w-0 space-y-10">
             {featured.length > 0 && <FeaturedProjects projects={featured} />}
-            <RecentProjects projects={projects} />
+            <RecentProjects projects={recent} />
           </div>
           <div className="grid min-w-0 gap-10 md:grid-cols-2 lg:grid-cols-1">
-            <GitHubActivity projects={projects} />
-            <TopCategories projects={projects} />
+            <GitHubActivity updates={updates} starred={starred} />
+            <TopCategories top={categories} />
           </div>
         </div>
       ) : (

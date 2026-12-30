@@ -2,24 +2,17 @@ import { Link } from "@/components/shared/navigation/link";
 import { ArrowUpRight, GitCommitHorizontal, Star } from "lucide-react";
 import { ProjectMark } from "@/components/projects/cards/project-mark";
 import { ExternalLink } from "@/components/shared/navigation/external-link";
-import {
-  lastCommitFirst,
-  mostStarsFirst,
-} from "@/components/projects/project-order";
 import type { Summary } from "@/lib/services/projects";
 import { ListHeading } from "./list-heading";
 import { RelativeDate } from "./relative-date";
 
-export function GitHubActivity({ projects }: { projects: Summary[] }) {
-  const updates = projects
-    .filter((p) => p.latestCommit)
-    .sort(lastCommitFirst)
-    .slice(0, 5);
-  const starred = projects
-    .filter((p) => p.stars > 0)
-    .sort(mostStarsFirst)
-    .slice(0, 5);
-
+export function GitHubActivity({
+  updates,
+  starred,
+}: {
+  updates: Summary[];
+  starred: Summary[];
+}) {
   return (
     <>
       <section className="min-w-0" aria-label="Recently Updated">

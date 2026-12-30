@@ -3,11 +3,11 @@ import { categoryStyles } from "@/components/projects/categories/categories";
 import type { Summary } from "@/lib/services/projects";
 import { displayLabel } from "@/lib/utils";
 
-export function TopCategories({ projects }: { projects: Summary[] }) {
-  const counts = new Map<Summary["category"], number>();
-  for (const { category } of projects)
-    counts.set(category, (counts.get(category) ?? 0) + 1);
-  const top = [...counts].sort((a, b) => b[1] - a[1]).slice(0, 5);
+export function TopCategories({
+  top,
+}: {
+  top: [Summary["category"], number][];
+}) {
   return (
     <section
       aria-labelledby="top-categories"

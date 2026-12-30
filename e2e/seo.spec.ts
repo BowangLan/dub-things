@@ -19,7 +19,7 @@ for (const entry of [
   {
     path: "projects/sample-1?failed=1",
     canonical: home + "projects/sample-1",
-    title: "Sample 01 · UW Seattle · Dub Things",
+    title: "Sample 01 · Housing At UW Seattle · Dub Things",
     type: "WebPage",
   },
 ]) {
@@ -52,17 +52,53 @@ for (const entry of [
     const png = await preview.body();
     expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
     const data = JSON.parse(
-      await page.locator('script[type="application/ld+json"]').innerText(),
+      await page.locator('head script[type="application/ld+json"]').innerText(),
     );
     expect(data).toMatchObject({ "@type": entry.type, url: entry.canonical });
-    if (entry.type === "WebSite")
+    await expect(page.locator('head meta[name="description"]')).toHaveCount(1);
+    await expect(
+      page.locator('head meta[property="og:image:width"]'),
+    ).toHaveAttribute("content", "1200");
+    await expect(
+      page.locator('head meta[property="og:image:alt"]'),
+    ).toHaveAttribute("content", /\S/);
+    await expect(page.locator('head meta[name="robots"]')).toHaveAttribute(
+      "content",
+      "max-image-preview:large",
+    );
+    if (entry.type === "WebSite") {
       expect(data.hasPart.url).toBe(home + "projects");
+      expect(data.description).not.toBe(data.hasPart.description);
+      for (const list of data.mainEntity) {
+        const links = page
+          .getByRole("region", { name: list.name })
+          .locator('a[href^="/projects/"]');
+        expect(
+          list.itemListElement.map((item: { url: string }) => item.url),
+        ).toEqual(
+          (
+            await links.evaluateAll((nodes) =>
+              nodes.map((node) => node.getAttribute("href")),
+            )
+          ).map((path) => new URL(path!, home).href),
+        );
+      }
+      expect(data.mainEntity).toHaveLength(2);
+    }
     if (entry.type === "WebPage") {
       expect(data.breadcrumb.itemListElement[0].item).toBe(home + "projects");
       const missing = imageUrl.pathname.replace("/sample-1/", "/missing/");
       expect((await request.get(missing)).status()).toBe(404);
       expect(data.mainEntity).toMatchObject({
+        "@type": "SoftwareApplication",
         name: "Sample 01",
+        applicationCategory: "Housing",
+        mainEntityOfPage: entry.canonical,
+        "@reverse": {
+          targetProduct: [
+            { codeRepository: "https://github.com/example/sample" },
+          ],
+        },
         creator: [{ name: "Example Builder" }, { name: "Another Builder" }],
       });
     }
@@ -83,8 +119,29 @@ test("robots advertises all public listings including later batches", async ({
 });
 
 test("missing projects have no indexable page", async ({ page }) => {
-  await page.goto("/projects/missing");
+  expect((await page.goto("/projects/missing"))?.status()).toBe(404);
+  await expect(
+    page.locator('link[rel="canonical"], script[type="application/ld+json"]'),
+  ).toHaveCount(0);
   await expect(
     page.locator('meta[name="robots"][content*="noindex"]').first(),
   ).toBeAttached();
+});
+
+test("direct visits expose related projects and escape category text", async ({
+  page,
+}) => {
+  await page.goto("/projects/sample-8");
+  const related = page.getByRole("navigation", { name: "Related Projects" });
+  await expect(related.getByRole("link")).toHaveText([
+    "Sample 01",
+    "Sample 02",
+    "Sample 03",
+  ]);
+  await page.goto("/projects/sample-9");
+  const data = JSON.parse(
+    await page.locator('head script[type="application/ld+json"]').innerText(),
+  );
+  expect(data.mainEntity.applicationCategory).toBe("Courses & Registration");
+  expect(data.mainEntity.creator).toBeUndefined();
 });

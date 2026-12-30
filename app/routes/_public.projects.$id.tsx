@@ -11,13 +11,8 @@ import { cn, displayLabel } from "@/lib/utils";
 import { Link } from "@/components/shared/navigation/link";
 import { BackButton } from "@/components/shared/navigation/back-button";
 import { CalendarDays } from "lucide-react";
-import {
-  directoryUrl,
-  homeUrl,
-  JsonLd,
-  pageMetadata,
-  projectUrl,
-} from "@/lib/seo";
+import { projectMetadata, projectUrl } from "@/lib/seo";
+import { relatedProjects } from "@/lib/db/directory";
 import { getProject } from "@/lib/services/projects";
 import { AnimatedProjectMark } from "@/components/projects/cards/animated-project-mark";
 import { revokePath } from "@/lib/revoke-path";
@@ -26,26 +21,22 @@ import Loading from "../public/projects/detail/loading";
 const loadProject = createServerFn()
   .validator(z.string())
   .handler(async ({ data: id }) => {
-    const project = await getProject(id, await likeViewer());
+    const [project, related] = await Promise.all([
+      getProject(id, await likeViewer()),
+      relatedProjects(id),
+    ]);
     if (!project) throw notFound();
-    return project;
+    return { project, related };
   });
 export const Route = createFileRoute("/_public/projects/$id")({
   loader: ({ params }) => loadProject({ data: params.id }),
-  head: ({ loaderData: p }) => {
-    if (!p) return {};
-    const campus = p.campus ? `UW ${p.campus}` : "UW Student Project";
-    return pageMetadata(
-      projectUrl(p.id),
-      `${p.name} · ${campus}`,
-      p.description,
-    );
-  },
+  head: ({ loaderData }) =>
+    loaderData ? projectMetadata(loaderData.project) : {},
   pendingComponent: Loading,
   component: ProjectPage,
 });
 function ProjectPage() {
-  const p = Route.useLoaderData();
+  const { project: p, related } = Route.useLoaderData();
   const id = p.id;
   const destinations = new Set([p.url, ...p.repos.map(({ url }) => url)]);
   const profiles = p.links.filter(
@@ -64,39 +55,6 @@ function ProjectPage() {
 
   return (
     <article className="mx-auto min-h-[80vh] w-[91%] max-w-[1080px] pt-2 pb-10 sm:pt-12 sm:pb-16">
-      <JsonLd
-        data={{
-          "@type": "WebPage",
-          name: p.name,
-          url: projectUrl(id),
-          isPartOf: { "@type": "WebSite", name: "Dub Things", url: homeUrl },
-          mainEntity: {
-            "@type": "CreativeWork",
-            name: p.name,
-            description: p.description,
-            url: p.url ?? undefined,
-            keywords: [p.category, ...p.platforms],
-            creator: p.people.map(({ name }) => ({ "@type": "Person", name })),
-          },
-          breadcrumb: {
-            "@type": "BreadcrumbList",
-            itemListElement: [
-              {
-                "@type": "ListItem",
-                position: 1,
-                name: "All Projects",
-                item: directoryUrl,
-              },
-              {
-                "@type": "ListItem",
-                position: 2,
-                name: p.name,
-                item: projectUrl(id),
-              },
-            ],
-          },
-        }}
-      />
       <BackButton />
       <div
         className={cn(
@@ -148,6 +106,23 @@ function ProjectPage() {
           </section>
           <Connections title="Events" items={p.events} />
           <ResourceLinks title="Sources" links={sources} />
+          {related.length > 0 && (
+            <nav aria-label="Related Projects" className="space-y-2">
+              <strong>More In {displayLabel(p.category)}</strong>
+              <ul className="flex flex-wrap gap-x-5 gap-y-2">
+                {related.map(({ id, name }) => (
+                  <li key={id} className="wrap-anywhere">
+                    <Link
+                      href={projectUrl(id)}
+                      className="font-medium text-primary hover:underline"
+                    >
+                      {name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
           {!p.claimed && (
             <p className="text-sm text-muted-foreground">
               Did you build this project?{" "}

@@ -4,21 +4,13 @@ import { createServerFn } from "@tanstack/react-start";
 import { likeViewer } from "@/lib/like-viewer";
 import { Directory } from "@/components/projects/directory/directory";
 import { listProjects } from "@/lib/services/projects";
-import {
-  directoryDescription,
-  directoryUrl,
-  homeUrl,
-  JsonLd,
-  pageMetadata,
-} from "@/lib/seo";
-
-const title = "Project Directory";
+import { directoryMetadata } from "@/lib/seo";
 
 const loadProjects = createServerFn().handler(async () =>
   listProjects(await likeViewer()),
 );
 export const Route = createFileRoute("/_public/projects/")({
-  head: () => pageMetadata(directoryUrl, title, directoryDescription),
+  head: directoryMetadata,
   loader: () => loadProjects(),
   // Filter changes operate on the current directory. Refetch on return.
   shouldReload: ({ cause }) => cause !== "stay",
@@ -34,18 +26,5 @@ export const Route = createFileRoute("/_public/projects/")({
 function Projects() {
   const projects = Route.useLoaderData();
   const params = Route.useSearch();
-  return (
-    <>
-      <JsonLd
-        data={{
-          "@type": "CollectionPage",
-          name: title,
-          url: directoryUrl,
-          description: directoryDescription,
-          isPartOf: { "@type": "WebSite", name: "Dub Things", url: homeUrl },
-        }}
-      />
-      <Directory projects={projects} params={params} />
-    </>
-  );
+  return <Directory projects={projects} params={params} />;
 }
