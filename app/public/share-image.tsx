@@ -39,40 +39,48 @@ export async function shareImage(
       />
       <div
         style={{
+          position: "relative",
           display: "flex",
-          alignItems: "center",
-          gap: 14,
-          fontSize: 36,
-          letterSpacing: "-0.03em",
-          WebkitTextStroke: "0.6px #281946",
+          flexDirection: "column",
         }}
       >
-        <img src={icon} width={52} height={47} alt="" />
-        {headline}
-      </div>
-      <div
-        style={{
-          marginTop: 26,
-          maxWidth: 876,
-          fontSize: title.length > 42 ? 64 : title.length > 26 ? 76 : 86,
-          lineHeight: 1.04,
-          letterSpacing: "-0.045em",
-          WebkitTextStroke: "2px #281946",
-          display: "block",
-          lineClamp: 2,
-          wordBreak: "break-word",
-        }}
-      >
-        {title}
-      </div>
-      <div
-        style={{
-          marginTop: 20,
-          fontSize: subtitle.length > 38 ? 27 : 32,
-          color: "#6437bc",
-        }}
-      >
-        {subtitle}
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 14,
+            fontSize: 36,
+            letterSpacing: "-0.03em",
+            WebkitTextStroke: "0.6px #281946",
+          }}
+        >
+          <img src={icon} width={52} height={47} alt="" />
+          {headline}
+        </div>
+        <div
+          style={{
+            marginTop: 26,
+            maxWidth: 876,
+            fontSize: title.length > 42 ? 64 : title.length > 26 ? 76 : 86,
+            lineHeight: 1.04,
+            letterSpacing: "-0.045em",
+            WebkitTextStroke: "2px #281946",
+            display: "block",
+            lineClamp: 2,
+            wordBreak: "break-word",
+          }}
+        >
+          {title}
+        </div>
+        <div
+          style={{
+            marginTop: 20,
+            fontSize: subtitle.length > 38 ? 27 : 32,
+            color: "#6437bc",
+          }}
+        >
+          {subtitle}
+        </div>
       </div>
     </div>,
     size,
