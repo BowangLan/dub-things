@@ -49,23 +49,24 @@ export function BuilderDetail({
           </div>
           <ProfileLinks builder={builder} />
         </header>
-        <div className="min-w-0 lg:col-start-2 lg:row-span-2">
+        <div className="min-w-0 space-y-8 sm:space-y-10 lg:col-start-2 lg:row-span-2">
+          {builder.activity && (
+            <ActivityYear
+              stats={builder.activity}
+              title="Commits Across Dub Things"
+            />
+          )}
           <section>
-            <h2 className="mb-3 text-xl sm:mb-4">
-              {projects.length} {projects.length === 1 ? "Project" : "Projects"}
+            <h2 className="mb-3 flex items-baseline gap-2 text-xl sm:mb-4">
+              Projects
+              <span className="text-base font-normal tracking-normal text-muted-foreground tabular-nums">
+                {projects.length}
+              </span>
             </h2>
             {projects.map((project) => (
               <BuilderProject key={project.id} project={project} />
             ))}
           </section>
-          {builder.activity && (
-            <div className="border-t pt-7">
-              <ActivityYear
-                stats={builder.activity}
-                title="Commits Across Dub Things"
-              />
-            </div>
-          )}
         </div>
         {(collaborators.size > 0 || clubs.length > 0 || events.length > 0) && (
           <aside className="min-w-0 space-y-6 lg:col-start-1">

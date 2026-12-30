@@ -24,6 +24,7 @@ test("builder search keeps matching links connected to their projects", async ({
   await example.click();
   await expect(page).toHaveURL(/\/builders\/example$/);
   await expect(page.getByRole("article")).toHaveCount(3);
+  await expect(page.getByText("Longest Streak")).toBeInViewport();
 });
 
 test("old profile links redirect to the canonical builder route", async ({
@@ -58,7 +59,11 @@ test("builder profiles connect projects, contributors and deduplicated links on 
   await expect(
     page.locator('img[src^="/api/github-avatar/1"]').first(),
   ).toBeVisible();
-  await expect(page.getByText("3 Projects", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("img", { name: "Daily Commits Over The Past Year" }),
+  ).toBeInViewport();
+  await expect(page.getByText("Longest Streak")).toBeInViewport();
+  await expect(page.getByRole("heading", { name: "Projects 3" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Example Builder" })).toHaveCount(
     0,
   );
@@ -96,6 +101,9 @@ test("builder profiles connect projects, contributors and deduplicated links on 
     "Another Builder",
   );
   await expect(page.getByRole("article")).toHaveCount(1);
+  await expect(
+    page.getByRole("heading", { name: "Projects 1" }),
+  ).toBeInViewport();
   await expect(page.getByRole("group", { name: /Profiles For/ })).toHaveCount(
     0,
   );

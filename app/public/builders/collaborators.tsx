@@ -6,8 +6,11 @@ export function Collaborators({ people }: { people: Builder[] }) {
   const visibleCount = 5;
   return (
     <section>
-      <h2>
-        {people.length} {people.length === 1 ? "Collaborator" : "Collaborators"}
+      <h2 className="flex items-baseline gap-2">
+        Collaborators
+        <span className="text-sm font-normal tracking-normal text-muted-foreground tabular-nums">
+          {people.length}
+        </span>
       </h2>
       {people.slice(0, visibleCount).map((person) => (
         <BuilderRow key={person.id} {...person} />
