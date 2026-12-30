@@ -134,7 +134,10 @@ export const githubCommits = sqliteTable(
     message: text().notNull(),
     author_id: text().references(() => githubContributors.id),
   },
-  (t) => [index("github_commit_day").on(t.day)],
+  (t) => [
+    index("github_commit_day").on(t.day),
+    index("commit_order").on(t.committed_at, t.sha),
+  ],
 );
 
 const activityRepo = () =>
@@ -235,7 +238,13 @@ export const projectRepositories = sqliteTable(
       .notNull()
       .references(() => repositories.id),
   },
-  (t) => [primaryKey({ columns: [t.project_id, t.repository_id] })],
+  (t) => [
+    primaryKey({ columns: [t.project_id, t.repository_id] }),
+    index("repo_projects").on(
+      sql`${t.repository_id} COLLATE NOCASE`,
+      t.project_id,
+    ),
+  ],
 );
 
 export const links = sqliteTable(

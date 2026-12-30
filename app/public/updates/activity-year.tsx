@@ -26,8 +26,21 @@ export const ActivityYear = memo(function ActivityYear({
   // Five SVG paths keep a full year of cells out of the DOM.
   const paths = colors.map(() => "");
   let total = 0;
+  let active = 0;
+  let streak = 0;
+  let longest = 0;
+  let peak = 0;
+  let busiest = start;
   for (let i = 0; i < 365; i++) {
-    const n = stats.daily[addDays(start, i)] ?? 0;
+    const date = addDays(start, i);
+    const n = stats.daily[date] ?? 0;
+    if (n) active++;
+    streak = n ? streak + 1 : 0;
+    longest = Math.max(longest, streak);
+    if (n > peak) {
+      peak = n;
+      busiest = date;
+    }
     total += n;
     const index = n >= 40 ? 4 : n >= 15 ? 3 : n >= 5 ? 2 : n ? 1 : 0;
     const pos = offset + i;
@@ -37,10 +50,12 @@ export const ActivityYear = memo(function ActivityYear({
   const count = day ? (stats.daily[day] ?? 0) : 0;
   return (
     <section>
-      <h2>Past Year</h2>
-      <p className="mt-1 mb-4 text-sm text-prose">
-        {total.toLocaleString("en-US")} commits in 365 days
-      </p>
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-xl">Past Year</h2>
+        <span className="text-sm text-muted-foreground">
+          {total.toLocaleString("en-US")} commits in 365 days
+        </span>
+      </div>
       <svg
         viewBox="0 0 371 49"
         role="img"
@@ -70,6 +85,33 @@ export const ActivityYear = memo(function ActivityYear({
         )}
         <span>{dateLabel.format(new Date(stats.today))}</span>
       </div>
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+        {["0", "1–4", "5–14", "15–39", "40+"].map((range, i) => (
+          <span key={range} className="flex items-center gap-1.5">
+            <svg width="10" height="10" aria-hidden>
+              <rect width="10" height="10" className={colors[i]} />
+            </svg>
+            {range}
+          </span>
+        ))}
+        <span>Commits Per Day</span>
+      </div>
+      <dl className="mt-5 grid grid-cols-3 gap-2 border-t pt-4">
+        {[
+          ["Active Days", active.toLocaleString("en-US")],
+          ["Longest Streak", longest + (longest === 1 ? " day" : " days")],
+          ["Busiest Day", peak ? dateLabel.format(new Date(busiest)) : "—"],
+        ].map(([label, value]) => (
+          <div key={label}>
+            <dt className="text-xs text-muted-foreground sm:text-sm">
+              {label}
+            </dt>
+            <dd className="mt-1 text-lg font-semibold tracking-tight tabular-nums sm:text-xl">
+              {value}
+            </dd>
+          </div>
+        ))}
+      </dl>
     </section>
   );
 });

@@ -1,23 +1,22 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { ChartNoAxesColumn, ChevronDown, Search, X } from "lucide-react";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { GitCommitHorizontal, ChevronDown, Search, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { Button } from "@/components/ui/controls/button";
 import { database } from "@/lib/db/client";
 import { activityPage } from "@/lib/services/activity";
-import { addDays, featureToday } from "@/lib/feature-dates";
 import { homeUrl } from "@/lib/seo";
 import { RelativeDate } from "../public/components/relative-date";
-import { ActivitySidebar } from "../public/updates/activity-sidebar";
-import { ProjectUpdate } from "../public/updates/project-update";
+import { GlobalActivity } from "../public/updates/global-activity";
+import { CommitRow } from "../public/updates/commit-row";
 
 const loadUpdates = createServerFn()
   .validator(
     z.object({
       query: z.string().trim().max(128),
       cursor: z
-        .object({ date: z.string().max(40), id: z.string().max(256) })
+        .object({ date: z.string().max(40), sha: z.string().max(64) })
         .nullable(),
     }),
   )
@@ -33,19 +32,13 @@ export const Route = createFileRoute("/_public/updates")({
       {
         name: "description",
         content:
-          "Follow GitHub commits to UW student projects and see the most active contributors and projects over the past 30 days.",
+          "Follow GitHub commits to UW student projects and see the most active contributors and projects over the past 7, 30, or 90 days.",
       },
     ],
   }),
   component: Updates,
 });
 
-const dateLabel = new Intl.DateTimeFormat("en-US", {
-  month: "long",
-  day: "numeric",
-  year: "numeric",
-  timeZone: "UTC",
-});
 function Updates() {
   const initial = Route.useLoaderData();
   const [page, setPage] = useState(initial);
@@ -78,7 +71,7 @@ function Updates() {
           ? {
               ...result,
               stats: page.stats,
-              updates: [...page.updates, ...result.updates],
+              commits: [...page.commits, ...result.commits],
             }
           : result,
       );
@@ -100,104 +93,88 @@ function Updates() {
     setStatus("loading");
     timer.current = setTimeout(() => void fetchPage(value, null, version), 220);
   }
-  const { updates: matches, synced } = page;
+  const { commits, synced } = page;
   const stats = page.stats ?? initial.stats;
-  const today = featureToday();
-  const yesterday = addDays(today, -1);
-  const dates = matches.map((p) => featureToday(new Date(p.latest.date)));
-
   return (
     <div className="page-width min-h-[80vh] pt-7 pb-16 sm:pt-12">
-      <div className="grid items-center gap-y-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] lg:gap-x-12">
-        <div>
-          <h1>Latest Updates</h1>
-          <p className="mt-2 text-sm text-prose">
-            Latest GitHub commits across UW student projects.
-          </p>
-        </div>
-        <div className="frosted-glass flex h-11 min-w-0 items-center gap-3 border px-3.5 text-muted-foreground focus-within:border-primary focus-within:outline focus-within:outline-search-outline">
-          <Search size={18} aria-hidden />
-          <input
-            aria-label="Search Updates"
-            maxLength={128}
-            placeholder="Search projects or repositories…"
-            value={query}
-            onChange={(e) => search(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") search("");
-            }}
-            className="min-w-0 flex-1 text-base text-foreground outline-none placeholder:text-sm sm:text-sm"
-          />
-          {query && (
-            <button
-              aria-label="Clear Search"
-              onClick={() => search("")}
-              className="p-1 hover:text-primary"
-            >
-              <X size={16} />
-            </button>
-          )}
-        </div>
-      </div>
-      {stats && (
+      <div className="mb-7 flex flex-wrap items-baseline justify-between gap-3 sm:mb-10">
+        <h1>Latest Updates</h1>
         <a
-          href="#activity"
-          className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-primary lg:hidden"
+          href="#recent-commits"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-primary lg:hidden"
         >
-          <ChartNoAxesColumn size={16} /> Activity And Rankings
+          <GitCommitHorizontal size={17} aria-hidden /> Recent Commits
         </a>
-      )}
-      <div className="mt-6 grid items-start gap-10 lg:mt-10 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] lg:gap-12">
-        <section
-          aria-label="Project Updates"
-          aria-busy={status === "loading"}
-          className="min-w-0"
+        {synced && (
+          <span className="hidden text-xs text-muted-foreground lg:block">
+            Synced With GitHub <RelativeDate value={synced} />
+          </span>
+        )}
+      </div>
+      <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] xl:gap-16">
+        {stats ? (
+          <GlobalActivity stats={stats} />
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            No GitHub activity recorded yet.
+          </p>
+        )}
+        <aside
+          id="recent-commits"
+          aria-label="Recent Commits"
+          className="min-w-0 scroll-mt-5"
         >
-          {matches.map((project, index) => {
-            const day = dates[index];
-            const heading = day !== dates[index - 1];
-            return (
-              <Fragment key={project.id}>
-                {heading && (
-                  <div
-                    className={
-                      "flex items-baseline justify-between gap-3 border-b pb-3 " +
-                      (index ? "mt-6" : "")
-                    }
-                  >
-                    <h2 className="text-xl">
-                      {day === today
-                        ? "Today"
-                        : day === yesterday
-                          ? "Yesterday"
-                          : dateLabel.format(new Date(day))}
-                    </h2>
-                    {!index && synced && (
-                      <span className="text-xs text-muted-foreground">
-                        Synced <RelativeDate value={synced} />
-                      </span>
-                    )}
-                  </div>
-                )}
-                <ProjectUpdate project={project} />
-              </Fragment>
-            );
-          })}
+          <div className="flex min-h-8 items-center justify-between gap-2">
+            <h2 className="text-xl">Recent Commits</h2>
+            {synced && (
+              <span className="text-xs text-muted-foreground lg:hidden">
+                Synced <RelativeDate value={synced} />
+              </span>
+            )}
+          </div>
+          <div className="mt-4 flex h-10 items-center gap-2 border-b border-input text-muted-foreground focus-within:border-primary">
+            <Search size={16} aria-hidden />
+            <input
+              aria-label="Search Commits"
+              maxLength={128}
+              placeholder="Search commits, users, or projects…"
+              value={query}
+              onChange={(e) => search(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") search("");
+              }}
+              className="min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-sm sm:text-sm"
+            />
+            {query && (
+              <button
+                aria-label="Clear Search"
+                onClick={() => search("")}
+                className="p-1 hover:text-primary"
+              >
+                <X size={16} />
+              </button>
+            )}
+          </div>
+          <div className="divide-y" aria-busy={status === "loading"}>
+            {commits.map((commit) => (
+              <CommitRow key={commit.sha} commit={commit} />
+            ))}
+          </div>
           {status === "loading" && (
             <p role="status" className="py-5 text-sm text-muted-foreground">
-              Loading updates…
+              Loading commits…
             </p>
           )}
-          {status === "ready" && !matches.length && (
+          {status === "ready" && !commits.length && (
             <p role="status" className="py-5 text-sm text-muted-foreground">
               {query.trim()
-                ? "No matching projects or repositories."
+                ? "No matching commits."
                 : "No GitHub commits recorded yet."}
             </p>
           )}
           {status === "error" && (
             <p role="alert" className="py-4 text-sm">
-              Couldn’t load updates.{" "}
+              Couldn’t load commits.{" "}
               <button
                 className="text-primary"
                 onClick={() => {
@@ -219,11 +196,10 @@ function Updates() {
                 void fetchPage(query, page.cursor, ++request.current);
               }}
             >
-              Show More Updates <ChevronDown />
+              Show More Commits <ChevronDown />
             </Button>
           )}
-        </section>
-        {stats && <ActivitySidebar stats={stats} />}
+        </aside>
       </div>
     </div>
   );

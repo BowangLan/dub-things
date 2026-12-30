@@ -55,7 +55,7 @@ test("Seattle windows and unique authors deduplicate shared branches and forks",
     ...tip,
     sha: "new",
     date: "2026-12-30T10:00:00Z",
-    author: { ...author, id: "3", login: "sam" },
+    author: { ...author, id: "3", login: "sammy" },
   };
   await saveRepositoryStats(
     db,
@@ -70,11 +70,21 @@ test("Seattle windows and unique authors deduplicate shared branches and forks",
     ],
     now,
   );
-  const { updates, stats } = await activityPage(db);
-  expect(updates.map((p) => p.latest.repo)).toEqual([
-    "org/new",
-    "example/sample",
-  ]);
+  const { commits, stats } = await activityPage(db);
+  expect(commits).toHaveLength(6);
+  expect(commits[0]).toMatchObject({
+    repo: "org/new",
+    login: "sammy",
+    sha: "new",
+  });
+  expect(commits.filter((c) => c.sha === "abc")).toHaveLength(1);
+  expect(stats!.dailyAuthors["2026-12-29"]).toBe(1);
+  expect(stats!.dailyProjects["2026-12-29"]).toBe(2);
+  expect(stats!.windows[30].previous).toEqual({
+    total: 1,
+    active: 2,
+    unique: 1,
+  });
   expect(stats!.daily["2026-12-01"]).toBe(1);
   expect(stats!.daily["2026-12-30"]).toBe(1);
   expect(stats!.windows[7].total).toBe(4);
@@ -84,13 +94,17 @@ test("Seattle windows and unique authors deduplicate shared branches and forks",
     active: 2,
     unique: 2,
     contributors: [
-      { login: "alex", count: 2 },
-      { login: "sam", count: 1 },
+      { login: "alex", count: 2, days: 2, projects: 2 },
+      { login: "sammy", count: 1 },
     ],
   });
   expect(stats!.windows[30].topProjects.map((p) => p.count)).toEqual([5, 4]);
-  expect(updates[0].more).toHaveLength(4);
-  expect((await activityPage(db, "org/new")).updates).toHaveLength(1);
+  expect(stats!.windows[30].topProjects[0]).toMatchObject({
+    days: 3,
+    people: 2,
+  });
+  expect((await activityPage(db, "sammy")).commits).toHaveLength(1);
+  expect((await activityPage(db, "org/new")).commits).toHaveLength(2);
   expect(
     (await db.execute("SELECT sum(commits) AS n FROM contributor_daily"))
       .rows[0].n,
@@ -119,25 +133,42 @@ test("tied cursors, searches, cache invalidation and revocation", async () => {
   await db.execute(
     "INSERT INTO project_repositories SELECT id,'example/sample' FROM projects WHERE id != 'sample-1'",
   );
-  await saveRepositoryStats(db, [row], now);
+  await saveRepositoryStats(
+    db,
+    [
+      {
+        ...row,
+        commits: Array.from({ length: 40 }, (_, i) => ({
+          ...tip,
+          sha: String(i),
+        })),
+      },
+    ],
+    now,
+  );
   const first = await activityPage(db);
   expect(first.stats!.growth[7]).toBeNull();
-  expect(first.updates).toHaveLength(12);
+  expect(first.commits).toHaveLength(12);
   expect(await activityPage(db)).toBe(first);
-  const ids = first.updates.map((p) => p.id);
+  const ids = first.commits.map((p) => p.sha);
   let cursor = first.cursor;
   while (cursor) {
     const page = await activityPage(db, "", cursor);
     expect(page.stats).toBeNull();
-    ids.push(...page.updates.map((p) => p.id));
+    ids.push(...page.commits.map((p) => p.sha));
     cursor = page.cursor;
   }
   expect(new Set(ids).size).toBe(40);
   expect(ids).toHaveLength(40);
-  expect((await activityPage(db, "Sample 01")).updates).toHaveLength(1);
+  expect((await activityPage(db, "Sample 02")).commits[0].name).toBe(
+    "Sample 02",
+  );
+  expect(
+    (await activityPage(db, "Sample 02", first.cursor)).commits[0].sha,
+  ).toBe(ids[12]);
   await db.execute("UPDATE projects SET revoked=1");
   const hidden = await activityPage(db);
-  expect(hidden.updates).toHaveLength(0);
+  expect(hidden.commits).toHaveLength(0);
   expect(hidden.stats).toBeNull();
   await saveRepositoryStats(db, [row], now);
   expect((await activityPage(db)).stats!.windows[30].total).toBe(0);

@@ -3,27 +3,39 @@ import { addDays, featureToday } from "../feature-dates";
 
 function rankings(today: string, period: number): InStatement {
   return {
-    sql: `WITH counts AS (
-      SELECT pr.project_id, count(DISTINCT rc.sha) AS n
+    sql: `WITH activity AS (
+      SELECT pr.project_id,c.sha,c.day,a.id AS author_id
       FROM public_project_repos pr
       JOIN repository_commits rc ON rc.repository_id = pr.repo AND rc.on_branch = 1
       JOIN github_commits c ON c.sha = rc.sha
-      WHERE c.day BETWEEN ?1 AND ?2 GROUP BY pr.project_id
+      LEFT JOIN github_contributors a ON a.id=c.author_id AND a.login NOT LIKE '%[bot]'
+      WHERE c.day BETWEEN ?1 AND ?3
+    ), current_period AS (
+      SELECT * FROM activity WHERE day >= ?2
+    ), counts AS (
+      SELECT project_id,count(DISTINCT sha) AS n,count(DISTINCT day) AS days,
+        count(DISTINCT author_id) AS people
+      FROM current_period GROUP BY project_id
     ), authors AS (
-      SELECT author_id, sum(commits) AS n FROM contributor_daily
-      WHERE day BETWEEN ?1 AND ?2 GROUP BY author_id
+      SELECT author_id,count(DISTINCT sha) AS n,count(DISTINCT day) AS days,
+        count(DISTINCT project_id) AS projects
+      FROM current_period WHERE author_id IS NOT NULL GROUP BY author_id
     )
     UPDATE activity_summary SET stats = json_set(stats, '$.windows.${period}', json_object(
       'active', (SELECT count(*) FROM counts),
       'unique', (SELECT count(*) FROM authors),
-      'total', (SELECT count(*) FROM public_commits JOIN github_commits USING(sha) WHERE day BETWEEN ?1 AND ?2),
-      'contributors', (SELECT json_group_array(json_object('login',login,'avatar',avatar_url,'count',n))
-        FROM (SELECT login, avatar_url, n FROM authors JOIN github_contributors ON id = author_id
-          ORDER BY n DESC,login LIMIT 5)),
-      'topProjects', (SELECT json_group_array(json_object('id',project_id,'name',name,'category',category,'count',n))
-        FROM (SELECT * FROM counts JOIN projects ON id=project_id ORDER BY n DESC,project_id LIMIT 5))
+      'total', (SELECT count(DISTINCT sha) FROM current_period),
+      'previous', (SELECT json_object('active',count(DISTINCT project_id),
+        'unique',count(DISTINCT author_id),'total',count(DISTINCT sha)) FROM activity WHERE day < ?2),
+      'contributors', (SELECT json_group_array(json_object('login',login,'avatar',avatar_url,'count',n,
+          'days',days,'projects',projects))
+        FROM (SELECT login,avatar_url,n,days,projects FROM authors JOIN github_contributors ON id = author_id
+          ORDER BY n DESC,login LIMIT 10)),
+      'topProjects', (SELECT json_group_array(json_object('id',project_id,'name',name,'category',category,
+          'count',n,'days',days,'people',people))
+        FROM (SELECT counts.*,name,category FROM counts JOIN projects ON id=project_id ORDER BY n DESC,project_id LIMIT 10))
     ))`,
-    args: [addDays(today, 1 - period), today],
+    args: [addDays(today, 1 - 2 * period), addDays(today, 1 - period), today],
   };
 }
 
@@ -89,10 +101,25 @@ export function activityStatements(synced: string): InStatement[] {
     {
       sql: `UPDATE activity_summary SET revision = revision + 1, synced_at = ?,
         stats = json_object('today', ?, 'windows',json('{}'),'growth',json('{}'),
+          'dailyAuthors',(SELECT json_group_object(day,n) FROM (
+            SELECT day,count(*) AS n FROM contributor_daily WHERE day BETWEEN ? AND ? GROUP BY day)),
+          'dailyProjects',(SELECT json_group_object(day,n) FROM (
+            SELECT c.day,count(DISTINCT pr.project_id) AS n FROM public_project_repos pr
+            JOIN repository_commits rc ON rc.repository_id=pr.repo AND rc.on_branch=1
+            JOIN github_commits c ON c.sha=rc.sha WHERE c.day BETWEEN ? AND ? GROUP BY c.day)),
           'daily',(SELECT json_group_object(day,n) FROM (
             SELECT day,count(*) AS n FROM public_commits JOIN github_commits USING(sha)
             WHERE day BETWEEN ? AND ? GROUP BY day)))`,
-      args: [synced, today, addDays(today, -364), today],
+      args: [
+        synced,
+        today,
+        addDays(today, -89),
+        today,
+        addDays(today, -89),
+        today,
+        addDays(today, -364),
+        today,
+      ],
     },
     ...[7, 30, 90].map((period) => rankings(today, period)),
     ...[7, 30].map((period) => trending(today, period)),

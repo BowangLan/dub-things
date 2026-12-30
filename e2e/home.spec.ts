@@ -88,8 +88,8 @@ test("commit activity uses the latest dated repo per project independently of li
   ).toHaveAttribute("href", "/projects/sample-3");
   await updated.getByRole("link", { name: "Latest Updates" }).click();
   await expect(page).toHaveURL("/updates");
-  await expect(page.getByRole("article").first()).toContainText("example/api");
-  await expect(page.locator("article h3").first()).toHaveText("Sample 03");
+  await expect(page.getByRole("article").first()).toContainText("Sample 03");
+  await expect(page.locator("article a").first()).toHaveText("example");
   await expect(page.locator("article time").first()).toHaveAttribute(
     "datetime",
     timestamp!,
