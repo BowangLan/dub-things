@@ -11,6 +11,7 @@ import {
   ne,
   sql,
 } from "drizzle-orm";
+import { builderPageSize } from "../builder-pagination";
 import type { Liker } from "./likes";
 import { orm } from "./client";
 import {
@@ -117,20 +118,64 @@ const builderFields = {
   avatar_url: githubAccounts.avatar_url,
 };
 
-function publicBuilders() {
-  return orm()
-    .selectDistinct(builderFields)
-    .from(people)
-    .leftJoin(githubAccounts, eq(people.github_id, githubAccounts.id))
-    .innerJoin(projectPeople, eq(people.id, projectPeople.person_id))
-    .innerJoin(projects, eq(projects.id, projectPeople.project_id))
-    .where(publicListing);
+// SQLite lower() only folds ASCII. Include both cases of accented letters
+// in the name pattern and keep user-entered glob metacharacters literal.
+function builderNamePattern(term: string) {
+  const pattern = Array.from(term.toLowerCase(), (letter) => {
+    if ("[*?".includes(letter)) return `[${letter}]`;
+    if (letter.charCodeAt(0) < 128) return letter;
+    const upper = letter.toUpperCase();
+    return upper === letter || Array.from(upper).length !== 1
+      ? letter
+      : `[${letter}${upper}]`;
+  });
+  return `*${pattern.join("")}*`;
 }
 
-export async function listBuilders() {
-  return (await publicBuilders()).sort((a, b) =>
-    a.name.localeCompare(b.name, "en"),
+function publicBuilderFilter(query = "") {
+  const publicIds = orm()
+    .select({ id: projectPeople.person_id })
+    .from(projectPeople)
+    .innerJoin(projects, eq(projects.id, projectPeople.project_id))
+    .where(publicListing);
+  const normalized = query.trim().replace(/^@/, "");
+  const term = sql`lower(${normalized})`;
+  return and(
+    inArray(people.id, publicIds),
+    normalized
+      ? sql`(lower(${people.name}) GLOB ${builderNamePattern(normalized)}
+          OR instr(lower(substr(${people.github_profile_url}, length('https://github.com/') + 1)), ${term})
+          OR instr(lower(rtrim(substr(${people.linkedin_url}, length('https://www.linkedin.com/in/') + 1), '/')), ${term}))`
+      : undefined,
   );
+}
+
+function publicBuilders(filter = publicBuilderFilter()) {
+  return orm()
+    .select(builderFields)
+    .from(people)
+    .leftJoin(githubAccounts, eq(people.github_id, githubAccounts.id))
+    .where(filter);
+}
+
+export async function listBuilderPage({
+  query,
+  offset,
+}: {
+  query: string;
+  offset: number;
+}) {
+  const db = orm();
+  const filter = publicBuilderFilter(query);
+  const [[{ total }], rows] = await db.batch([
+    db.select({ total: count() }).from(people).where(filter),
+    publicBuilders(filter)
+      .orderBy(sql`${people.name} COLLATE NOCASE`, people.id)
+      .limit(builderPageSize)
+      .offset(offset),
+  ]);
+  const next = offset + rows.length;
+  return { people: rows, total, nextOffset: next < total ? next : null };
 }
 
 export async function communityCounts() {

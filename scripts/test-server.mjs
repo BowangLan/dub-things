@@ -12,6 +12,11 @@ try {
   const db = createClient({ url });
   await seedDirectory(db);
   await db.executeMultiple(`
+    WITH RECURSIVE students(n) AS (VALUES(1) UNION ALL SELECT n+1 FROM students WHERE n<78)
+    INSERT INTO people(id, name, github_profile_url)
+    SELECT 'zz-person-'||n, printf('Zeta Student %02d', n),
+      CASE WHEN n=78 THEN 'https://github.com/late-handle' END FROM students;
+    INSERT INTO project_people SELECT 'sample-29',id FROM people WHERE id LIKE 'zz-person-%';
     INSERT INTO featured_projects(date,project_id,position,source,created_by)
     VALUES ('${featureToday()}','sample-2',1,'manual','fixture'),
            ('${featureToday()}','sample-1',2,'manual','fixture');

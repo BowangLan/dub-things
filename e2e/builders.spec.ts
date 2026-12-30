@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Request } from "@playwright/test";
 
 test("builder search keeps matching links connected to their projects", async ({
   page,
@@ -31,6 +31,9 @@ test("builder profiles connect projects, contributors and deduplicated links on 
 }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/builders?person=example");
+  await expect(
+    page.getByRole("link", { name: "All Builders" }),
+  ).toHaveAttribute("href", "/builders");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Example Builder",
   );
@@ -138,4 +141,125 @@ test("club and event links lead back to public builders and projects", async ({
   await expect(
     page.getByRole("link", { name: "Source For Campus Expo" }),
   ).toHaveAttribute("href", "https://example.org/submission");
+});
+
+test("scroll loads one more page and Back restores the builder you opened", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/builders");
+  const cards = page.locator('main li a[href^="/builders?person="]');
+  await expect(cards).toHaveCount(36);
+  expect(await page.evaluate(() => document.body.scrollWidth)).toBe(360);
+  await page
+    .getByRole("button", { name: "Show More Builders" })
+    .scrollIntoViewIfNeeded();
+  await expect(cards).toHaveCount(72);
+  const target = page.getByRole("link", { name: "Zeta Student 55" });
+  await target.evaluate((link) => link.scrollIntoView({ block: "center" }));
+  await target.click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Zeta Student 55",
+  );
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(cards).toHaveCount(72);
+  await expect(target).toBeInViewport();
+  await page
+    .getByRole("button", { name: "Show More Builders" })
+    .scrollIntoViewIfNeeded();
+  await expect(cards).toHaveCount(80);
+  await expect(
+    page.getByRole("button", { name: "Show More Builders" }),
+  ).toHaveCount(0);
+});
+
+test("page links, full-directory search, and empty results work together", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 768, height: 700 });
+  await page.goto("/builders");
+  const search = page.getByRole("textbox", { name: "Search Builders" });
+  const cards = page.locator('main li a[href^="/builders?person="]');
+  await search.fill("@late-handle");
+  await expect(cards).toHaveText(["Zeta Student 78"]);
+  await expect(search).toBeFocused();
+  await search.fill("Zeta");
+  await page.getByRole("link", { name: "Page 3" }).click();
+  await expect(page).toHaveURL("/builders?q=Zeta&page=3");
+  await expect(cards).toHaveCount(6);
+  await expect(cards.first()).toHaveText("Zeta Student 73");
+  await page.reload();
+  await expect(cards).toHaveCount(6);
+  await search.fill("no such builder");
+  await expect(
+    page.getByRole("heading", { name: "No Builders Found" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Show All Builders" }).click();
+  await expect(cards).toHaveCount(36);
+  await expect(page).toHaveURL("/builders");
+  await expect(search).toBeFocused();
+});
+
+test("manual pagination keeps the current rows after a failed request and retries", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Reflect.deleteProperty(window, "IntersectionObserver");
+  });
+  await page.goto("/builders?page=2");
+  const cards = page.locator('main li a[href^="/builders?person="]');
+  await expect(cards).toHaveCount(36);
+  await page.route(
+    (url) => url.pathname.startsWith("/_serverFn/"),
+    (route) => route.abort(),
+    { times: 1 },
+  );
+  await page.getByRole("button", { name: "Show More Builders" }).click();
+  await expect(page.getByText("Couldn’t load more builders.")).toBeVisible();
+  await expect(cards).toHaveCount(36);
+  await page.getByRole("button", { name: "Try Again" }).click();
+  await expect(cards).toHaveCount(44);
+  await expect(cards.last()).toHaveText("Zeta Student 78");
+});
+
+test("slow and failed searches keep the input usable and never replace a newer result", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/builders");
+  const search = page.getByRole("textbox", { name: "Search Builders" });
+  const server = (url: URL) => url.pathname.startsWith("/_serverFn/");
+  await page.route(server, (route) => route.abort(), { times: 1 });
+  await search.fill("another");
+  await expect(page.getByText("Search failed.")).toBeVisible();
+  await page.getByRole("button", { name: "Try Again" }).click();
+  await expect(page).toHaveURL("/builders?q=another");
+
+  const held = Promise.withResolvers<Request>();
+  const release = Promise.withResolvers<void>();
+  await page.route(
+    server,
+    async (route) => {
+      held.resolve(route.request());
+      await release.promise;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  await search.fill("Zeta");
+  try {
+    await held.promise;
+    await expect(search).toBeFocused();
+    await search.fill("example");
+    await expect(page).toHaveURL("/builders?q=example");
+  } finally {
+    release.resolve();
+  }
+  const delayed = await (await held.promise).response();
+  expect(await delayed?.finished()).toBeNull();
+  await expect(page).toHaveURL("/builders?q=example");
+  await expect(search).toHaveValue("example");
+  await expect(page.locator('main li a[href^="/builders?person="]')).toHaveText(
+    ["Example Builder"],
+  );
 });

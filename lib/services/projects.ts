@@ -34,7 +34,11 @@ export async function listProjects(viewer?: Liker) {
   return (await readSummaries(viewer)).map(summarize);
 }
 
-export { listBuilders, projectCounts, communityCounts } from "../db/directory";
+export {
+  listBuilderPage,
+  projectCounts,
+  communityCounts,
+} from "../db/directory";
 
 export const getProject = cache(
   async (id: string, viewer?: Liker): Promise<Project | undefined> => {

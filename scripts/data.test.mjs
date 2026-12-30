@@ -12,7 +12,7 @@ const {
   listProjects,
   getProject,
   getBuilder,
-  listBuilders,
+  listBuilderPage,
   listGroups,
   communityCounts,
   projectCounts,
@@ -136,13 +136,84 @@ test("directory preserves listing order, credits, date precision, links and repo
 test("builder and project lookups preserve the directory relationships", async () => {
   assert.equal(await getProject("missing"), undefined);
   assert.equal(await getBuilder("missing"), undefined);
-  for (const person of await listBuilders()) {
+  const { people } = await listBuilderPage({ query: "", offset: 0 });
+  assert.deepEqual(
+    people.map((person) => person.id),
+    ["another", "example"],
+  );
+  for (const person of people) {
     assert.deepEqual(
       (await getBuilder(person.id)).projects.map((p) => p.id),
       data
         .filter((p) => p.people.some((b) => b.id === person.id))
         .map((p) => p.id),
     );
+  }
+});
+
+test("builder pages are stable across name ties and search all public credits", async () => {
+  const page = (query, offset = 0) => listBuilderPage({ query, offset });
+  try {
+    await db.executeMultiple(`
+      WITH RECURSIVE seq(n) AS (VALUES(1) UNION ALL SELECT n+1 FROM seq WHERE n<38)
+      INSERT INTO people (id, name)
+      SELECT printf('paged-%02d', n), CASE WHEN n%2 THEN 'Paged Builder' ELSE 'pAGED builder' END
+      FROM seq;
+      INSERT INTO project_people SELECT 'sample-1', id FROM people WHERE id LIKE 'paged-%';
+      INSERT INTO project_people SELECT 'sample-2', id FROM people WHERE id LIKE 'paged-%';
+      UPDATE people SET github_profile_url = 'https://github.com/myHandle',
+        linkedin_url = 'https://www.linkedin.com/in/another-slug/' WHERE id = 'paged-38';
+      INSERT INTO people (id, name) VALUES ('paged-private', 'Paged Builder');
+    `);
+    const first = await page(" paged ");
+    assert.equal(first.total, 38);
+    assert.equal(first.people.length, 36);
+    assert.equal(first.nextOffset, 36);
+    const last = await page("PAGED", first.nextOffset);
+    assert.equal(last.total, 38);
+    assert.equal(last.nextOffset, null);
+    assert.deepEqual(
+      [...first.people, ...last.people].map((person) => person.id),
+      Array.from(
+        { length: 38 },
+        (_, i) => `paged-${String(i + 1).padStart(2, "0")}`,
+      ),
+    );
+    assert.deepEqual(await page("paged", 38), {
+      people: [],
+      total: 38,
+      nextOffset: null,
+    });
+    for (const query of [" @MYhandle ", "another-SLUG"]) {
+      assert.deepEqual(await page(query), {
+        people: [last.people[1]],
+        total: 1,
+        nextOffset: null,
+      });
+    }
+    await db.execute("UPDATE people SET name='Élise [Wu]' WHERE id='paged-38'");
+    for (const query of ["élise", "ÉLISE", "[Wu]"]) {
+      assert.deepEqual(
+        (await page(query)).people.map((p) => p.id),
+        ["paged-38"],
+      );
+    }
+    for (const query of [
+      "github.com",
+      "linkedin.com",
+      "%",
+      "_",
+      "*",
+      "?",
+      "[a-z]",
+    ]) {
+      assert.equal((await page(query)).total, 0);
+    }
+  } finally {
+    await db.executeMultiple(`
+      DELETE FROM project_people WHERE person_id LIKE 'paged-%';
+      DELETE FROM people WHERE id LIKE 'paged-%';
+    `);
   }
 });
 
@@ -186,7 +257,11 @@ test("public summaries, counts and connections exclude hidden projects", async (
       events: 0,
     });
     assert.deepEqual(await projectCounts(), { total: 37, extra: 0 });
-    assert.deepEqual(await listBuilders(), []);
+    assert.deepEqual(await listBuilderPage({ query: "", offset: 0 }), {
+      people: [],
+      total: 0,
+      nextOffset: null,
+    });
     assert.equal(await getBuilder("another"), undefined);
     assert.deepEqual(await listGroups("events"), []);
     assert.deepEqual(await listGroups("clubs"), []);

@@ -12,7 +12,7 @@ test("the overview links to the public directory and community", async ({
   const main = page.getByRole("main");
   for (const [name, href] of [
     ["40 Projects", "/projects"],
-    ["2 Builders", "/builders"],
+    ["80 Builders", "/builders"],
     ["2 Clubs", "/clubs"],
     ["2 Events", "/events"],
   ]) {
@@ -89,7 +89,9 @@ test("commit activity uses the latest dated repo per project independently of li
   await updated.getByRole("link", { name: "Latest Updates" }).click();
   await expect(page).toHaveURL("/updates");
   await expect(page.getByRole("article").first()).toContainText("Sample 03");
-  await expect(page.locator("article a").first()).toHaveText("example");
+  await expect(
+    page.getByRole("article").first().getByRole("link", { name: "sample-dev" }),
+  ).toHaveAttribute("href", "/builders?person=example");
   await expect(page.locator("article time").first()).toHaveAttribute(
     "datetime",
     timestamp!,
