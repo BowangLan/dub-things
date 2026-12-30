@@ -105,7 +105,7 @@ for (const entry of [
             sameAs: [
               "https://example.org/profile",
               "https://github.com/sample-dev",
-              "https://www.linkedin.com/in/sample-dev",
+              "https://www.linkedin.com/in/sample-dev/",
             ],
           },
           { name: "Another Builder" },

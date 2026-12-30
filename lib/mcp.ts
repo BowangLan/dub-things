@@ -4,6 +4,7 @@ import { database } from "./db/client";
 import { z } from "zod";
 import { projectCampuses } from "./project-campuses";
 import { projectCategories } from "./project-categories";
+import { socialProfiles } from "./profile-urls";
 import { Invalid, manage, profileFields } from "./db/admin";
 
 const id = z.string().regex(/^[a-zA-Z0-9_-]+$/);
@@ -35,12 +36,21 @@ const fields = z
           id: cell,
           name: cell,
           linkedin_url: required
+            .refine(
+              socialProfiles.linkedin_url.valid,
+              socialProfiles.linkedin_url.message,
+            )
             .nullish()
-            .describe("LinkedIn /in/ profile URL"),
+            .describe(socialProfiles.linkedin_url.message),
           github_profile_url: required
+            .refine(
+              socialProfiles.github_profile_url.valid,
+              socialProfiles.github_profile_url.message,
+            )
             .nullish()
             .describe(
-              "GitHub user profile URL. Changing the handle detaches the linked account until the next GitHub sync.",
+              socialProfiles.github_profile_url.message +
+                " Changing the handle detaches the linked account until the next GitHub sync.",
             ),
           website_url: required
             .nullish()

@@ -2,17 +2,16 @@ import type { Client, InStatement } from "@libsql/client";
 import type { GitHubProfile } from "../github/accounts";
 import type { RepositoryStats } from "../github/repositories";
 import { profileLinks, publicHost } from "../github/profile-links";
+import { githubLogin, socialProfiles } from "../profile-urls";
 import { drizzle } from "drizzle-orm/libsql";
 import { githubAccounts, people } from "./schema";
 
-const handle = (url: string) =>
-  new URL(url).pathname.split("/")[1].toLowerCase();
 const linkedinKey = (url: string) =>
-  new URL(url).pathname.toLowerCase().replace(/\/$/, "");
+  url.toLowerCase().replace("https://www.", "https://").replace(/\/$/, "");
 
 export async function accountTargets(db: Client, results: RepositoryStats[]) {
   const orm = drizzle(db);
-  const [accounts, persons] = await orm.batch([
+  const [accounts, builders] = await orm.batch([
     orm
       .select({ id: githubAccounts.id, login: githubAccounts.login })
       .from(githubAccounts),
@@ -30,10 +29,12 @@ export async function accountTargets(db: Client, results: RepositoryStats[]) {
     ids.push(id);
     known.set(login.toLowerCase(), id);
   }
-  const logins = persons.flatMap((p) => {
-    if (p.github_id || !p.github_profile_url) return [];
-    const login = handle(p.github_profile_url);
-    return known.has(login) ? [] : [login];
+  const persons = builders.map((p) => ({
+    ...p,
+    login: p.github_profile_url ? githubLogin(p.github_profile_url) : null,
+  }));
+  const logins = persons.flatMap(({ github_id, login }) => {
+    return !github_id && login && !known.has(login) ? [login] : [];
   });
   return { ids, logins, known, persons };
 }
@@ -66,11 +67,7 @@ export async function planAccounts(
     persons.filter((p) => p.github_id).map((p) => [p.github_id, p.id]),
   );
   const urls = new Map(
-    persons.flatMap((p) =>
-      p.github_profile_url
-        ? [[handle(p.github_profile_url), p.id] as const]
-        : [],
-    ),
+    persons.flatMap((p) => (p.login ? [[p.login, p.id] as const] : [])),
   );
   const linkedin = new Set(
     persons.flatMap((p) =>
@@ -80,8 +77,16 @@ export async function planAccounts(
   const changes: Change[] = [];
   const conflicts: string[] = [];
   for (const p of persons) {
-    if (!p.github_profile_url) continue;
-    const login = handle(p.github_profile_url);
+    const { login } = p;
+    if (
+      (p.github_profile_url != null && !login) ||
+      (p.linkedin_url != null &&
+        !socialProfiles.linkedin_url.valid(p.linkedin_url))
+    ) {
+      conflicts.push(p.id + ": Invalid stored profile URL");
+      continue;
+    }
+    if (!p.github_profile_url || !login) continue;
     const id = p.github_id ?? known.get(login);
     const profile = id ? profiles.get(id) : byLogin.get(login);
     if (!profile) continue;

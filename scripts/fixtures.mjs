@@ -15,7 +15,7 @@ export async function seedDirectory(db) {
     INSERT INTO people (id, name) VALUES ('example','Example Builder'), ('another','Another Builder');
     UPDATE people SET website_url = 'https://example.org/profile',
       github_profile_url = 'https://github.com/sample-dev',
-      linkedin_url = 'https://www.linkedin.com/in/sample-dev' WHERE id = 'example';
+      linkedin_url = 'https://www.linkedin.com/in/sample-dev/' WHERE id = 'example';
     INSERT INTO project_people VALUES ('sample-1','example'),('sample-1','another'),
       ('sample-2','example'),('sample-3','example');
     INSERT INTO clubs VALUES ('code','Coding Club','https://example.org/club','https://huskysearch.fyi/clubs/code'),

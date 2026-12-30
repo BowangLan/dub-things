@@ -139,7 +139,7 @@ const profiles = {
 test("assign profiles by person ID, preview new links and preserve existing values", async () => {
   const other = {
     github_profile_url: "https://github.com/new-builder",
-    linkedin_url: "https://linkedin.com/in/new-builder",
+    linkedin_url: "https://www.linkedin.com/in/new-builder/",
     website_url: "https://new-builder.example.org",
   };
   const input = {
@@ -170,8 +170,9 @@ test("assign profiles by person ID, preview new links and preserve existing valu
   ];
   expect(await read()).toEqual(expected);
   expect(
-    (await db.execute("SELECT url FROM links WHERE project_id='sample-4'"))
-      .rows.map((row) => row.url),
+    (
+      await db.execute("SELECT url FROM links WHERE project_id='sample-4'")
+    ).rows.map((row) => row.url),
   ).toEqual([source]);
   const replay = await ingest(
     {
@@ -179,7 +180,7 @@ test("assign profiles by person ID, preview new links and preserve existing valu
         {
           ...person,
           github_profile_url: null,
-          linkedin_url: "https://linkedin.com/in/a-different-user",
+          linkedin_url: "https://www.linkedin.com/in/a-different-user/",
         },
         { ...input.people[1], decision: "reuse" },
       ],
@@ -197,8 +198,8 @@ test("match normalized profile aliases and block different IDs claiming one soci
     id: "another",
     name: "Another Builder",
     decision: "reuse",
-    github_profile_url: "https://www.github.com/builder/",
-    linkedin_url: "https://linkedin.com/in/Example-Builder",
+    github_profile_url: "https://github.com/builder",
+    linkedin_url: "https://www.linkedin.com/in/Example-Builder/",
     website_url: "https://builder.github.io/?utm_source=gallery",
   };
   const first = { ...person, ...profiles };
@@ -233,6 +234,9 @@ test("match normalized profile aliases and block different IDs claiming one soci
 test("reject repositories, swapped profile fields and social profiles used as project credit sources", async () => {
   for (const fields of [
     { github_profile_url: "https://github.com/owner/repo" },
+    { github_profile_url: "https://www.github.com/owner/" },
+    { linkedin_url: "https://linkedin.com/in/example" },
+    { linkedin_url: "https://www.linkedin.com/in/---/" },
     { linkedin_url: "https://linkedin.com/company/club" },
     { website_url: profiles.github_profile_url },
     { website_url: "http://example.org" },

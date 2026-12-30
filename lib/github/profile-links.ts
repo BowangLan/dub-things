@@ -1,5 +1,6 @@
 import { lookup } from "node:dns/promises";
 import ipaddr from "ipaddr.js";
+import { socialProfiles } from "../profile-urls";
 import { validatePersonLinks } from "../db/person-links";
 import type { GitHubProfile } from "./accounts";
 
@@ -30,15 +31,15 @@ export function profileLinks({
 }: Pick<GitHubProfile, "websiteUrl" | "socialAccounts">) {
   const linkedin = new Set<string>();
   const website = profileUrl(websiteUrl ?? "");
-  for (const url of [
-    website,
-    ...socialAccounts.nodes.map((n) => profileUrl(n.url)),
-  ]) {
-    if (!url || !/^(?:www\.|[a-z]{2}\.)?linkedin\.com$/i.test(url.hostname))
-      continue;
-    const slug = /^\/in\/([\p{L}\p{N}_-]+)\/?$/iu.exec(url.pathname)?.[1];
-    if (slug)
-      linkedin.add("https://www.linkedin.com/in/" + slug.toLowerCase() + "/");
+  // Extract the slug before URL parsing can collapse dot segments or backslashes.
+  for (const raw of [websiteUrl, ...socialAccounts.nodes.map((n) => n.url)]) {
+    const slug =
+      /^(?:https?:\/\/)?(?:(?:www|[a-z]{2})\.)?linkedin\.com\/in\/([a-z0-9-]+)\/?(?:[?#][^\s\\]*)?$/i.exec(
+        raw?.trim() ?? "",
+      )?.[1];
+    if (!slug) continue;
+    const canonical = "https://www.linkedin.com/in/" + slug.toLowerCase() + "/";
+    if (socialProfiles.linkedin_url.valid(canonical)) linkedin.add(canonical);
   }
   const linkedin_url = linkedin.size === 1 ? [...linkedin][0] : null;
   let website_url = null;

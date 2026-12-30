@@ -192,9 +192,11 @@ Store each verified public profile on the correct row in `people`. Leave unverif
 
 | Field | Expected URL |
 | --- | --- |
-| `linkedin_url` | A LinkedIn personal profile such as `https://www.linkedin.com/in/example` |
-| `github_profile_url` | A GitHub user profile such as `https://github.com/example` |
+| `linkedin_url` | `https://www.linkedin.com/in/example/` with the trailing slash and a 3–100 character slug |
+| `github_profile_url` | `https://github.com/example` with no trailing slash and a 1–39 character login |
 | `website_url` | The builder’s own website or portfolio |
+
+Enter GitHub and LinkedIn URLs exactly as shown. Use ASCII letters and digits with optional single hyphens between groups. Omit query strings and fragments. GitHub sync can extract a canonical LinkedIn URL from a public social link with tracking parameters. A valid format alone cannot establish ownership.
 
 Keep project sites on `projects.url` and GitHub repositories in `repositories`. Project `links` retain sources, unavailable-code URLs, organization profiles and profiles with unresolved ownership. Never infer ownership from the order of credits and links.
 

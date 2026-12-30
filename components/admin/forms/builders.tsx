@@ -43,12 +43,14 @@ export function Builders({ builders }: { builders: Builder[] }) {
           </div>
           <ProfileField
             label="LinkedIn URL"
-            name={`linkedin_url.${index}`}
+            field="linkedin_url"
+            index={index}
             initial={person?.linkedin_url}
           />
           <ProfileField
             label="GitHub Profile URL"
-            name={`github_profile_url.${index}`}
+            field="github_profile_url"
+            index={index}
             initial={person?.github_profile_url}
           />
           {person?.github_profile_url && (
@@ -60,7 +62,8 @@ export function Builders({ builders }: { builders: Builder[] }) {
           )}
           <ProfileField
             label="Personal Website Or Portfolio URL"
-            name={`website_url.${index}`}
+            field="website_url"
+            index={index}
             initial={person?.website_url}
           />
           <Button

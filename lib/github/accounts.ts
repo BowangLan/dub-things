@@ -1,3 +1,4 @@
+import { isGitHubLogin } from "../profile-urls";
 import { z } from "zod";
 import { queryGitHub, type GitHubOptions } from "./client";
 
@@ -7,7 +8,7 @@ const count = z
 const bot = z.object({ __typename: z.literal("Bot") });
 const profile = z.object({
   id: z.string().min(1),
-  login: z.string().regex(/^[a-z0-9-]+$/i),
+  login: z.string().refine(isGitHubLogin),
   avatarUrl: z.string(),
   name: z.string().nullable(),
   bio: z.string().nullable(),

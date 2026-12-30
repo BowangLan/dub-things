@@ -23,11 +23,11 @@ Store one verified HTTPS URL per field on the corresponding `people` row. Omit u
 
 | Field | What To Store |
 | --- | --- |
-| `linkedin_url` | The individual's public LinkedIn `/in/<slug>` profile. Exclude company pages and posts. |
-| `github_profile_url` | The person's GitHub account root, `https://github.com/<handle>`. Verify the account belongs to a person. Keep organization accounts and repositories out. |
+| `linkedin_url` | `https://www.linkedin.com/in/<slug>/` including the final slash. Use a personal profile with a 3–100 character slug. |
+| `github_profile_url` | `https://github.com/<handle>` with no trailing slash. Use a 1–39 character login. Verify the account belongs to a person. |
 | `website_url` | The builder's own homepage or portfolio, including personal GitHub Pages sites. Exclude product sites, club pages and shared galleries. |
 
-For an existing builder, a `people` entry with `decision: "reuse"` can fill missing fields without creating another project relationship. Remove tracking parameters and fragments from social URLs. The importer rejects a GitHub or LinkedIn profile assigned to two IDs, even with `distinct`. Review shared websites individually. Keep conflicting or additional URLs in the report.
+For an existing builder, a `people` entry with `decision: "reuse"` can fill missing fields without creating another project relationship. Use the exact hosts and paths above. Both handles allow ASCII letters, digits and single interior hyphens. Remove tracking parameters and fragments before import. The importer rejects a GitHub or LinkedIn profile assigned to two IDs, even with `distinct`. Review shared websites individually. Keep conflicting or additional URLs in the report.
 
 ## Verify GitHub Accounts
 
@@ -47,7 +47,7 @@ Save a private JSON file outside the repo, for example `$work/community.json`. A
     {"id":"example","name":"Example Builder","decision":"reuse"},
     {
       "id":"new-builder","name":"New Builder",
-      "linkedin_url":"https://www.linkedin.com/in/new-builder",
+      "linkedin_url":"https://www.linkedin.com/in/new-builder/",
       "github_profile_url":"https://github.com/new-builder",
       "website_url":"https://new-builder.example.org"
     }

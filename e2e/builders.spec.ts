@@ -58,7 +58,7 @@ test("builder profiles connect projects, contributors and deduplicated links on 
   );
   await expect(
     profiles.getByRole("link", { name: "LinkedIn" }),
-  ).toHaveAttribute("href", "https://www.linkedin.com/in/sample-dev");
+  ).toHaveAttribute("href", "https://www.linkedin.com/in/sample-dev/");
   await expect(
     page.locator('a[href="https://example.org/team-profile"]'),
   ).toHaveCount(0);

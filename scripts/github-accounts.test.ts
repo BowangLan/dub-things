@@ -23,7 +23,9 @@ const user = {
   following: { totalCount: 5 },
   repositories: { totalCount: 7 },
   websiteUrl: "https://portfolio.example/work",
-  socialAccounts: { nodes: [{ url: "https://linkedin.com/in/me/?trk=gh" }] },
+  socialAccounts: {
+    nodes: [{ url: "https://linkedin.com/in/my-handle/?trk=gh" }],
+  },
 };
 const options = {
   profilesOnly: true,
@@ -48,7 +50,7 @@ test("profile-only sync binds accounts without commits, follows renames and pres
     github_id: "U1",
     name: "Example Builder",
     website_url: "https://example.org/profile",
-    linkedin_url: "https://www.linkedin.com/in/sample-dev",
+    linkedin_url: "https://www.linkedin.com/in/sample-dev/",
   });
   expect(
     (await db.execute("select * from github_accounts")).rows[0],
@@ -100,7 +102,7 @@ test("fill only missing URLs on the right person and never create people for unm
   expect(await builder()).toMatchObject({
     github_id: "U1",
     website_url: user.websiteUrl,
-    linkedin_url: "https://www.linkedin.com/in/me/",
+    linkedin_url: "https://www.linkedin.com/in/my-handle/",
   });
   expect((await db.execute("select * from people")).rows).toHaveLength(2);
   const activity = await activityPage(db);
@@ -116,7 +118,7 @@ test("fill only missing URLs on the right person and never create people for unm
 
 test("unavailable profiles, conflicting social accounts, and failed website checks stay unassigned", async () => {
   await db.executeMultiple(`UPDATE people SET website_url=NULL,linkedin_url=NULL;
-    UPDATE people SET linkedin_url='https://linkedin.com/in/ME' WHERE id='another';`);
+    UPDATE people SET linkedin_url='https://www.linkedin.com/in/MY-HANDLE/' WHERE id='another';`);
   const skipped = await syncGitHub(db, {
     ...options,
     request: async () => Response.json({ data: { u0: null } }),
@@ -158,8 +160,8 @@ test("GitHub website and social fields route LinkedIn correctly and reject non-p
   }
   expect(
     parse("https://a.github.io/", [
-      "https://www.linkedin.com/in/a",
-      "https://linkedin.com/in/b",
+      "https://www.linkedin.com/in/alice",
+      "https://linkedin.com/in/betty",
     ]),
   ).toEqual({ website_url: "https://a.github.io/", linkedin_url: null });
 });
@@ -220,4 +222,43 @@ test("a fatal error during account refresh prevents repository writes", async ()
   expect((await db.execute("SELECT * FROM repositories")).rows).toEqual(
     response.rows,
   );
+});
+
+test("sync skips malformed stored URLs instead of linking repository owners", async () => {
+  await db.execute(
+    "UPDATE people SET github_profile_url='https://github.com/sample-dev/repo' WHERE id='example'",
+  );
+  const result = await syncGitHub(db, {
+    ...options,
+    request: async () => {
+      throw new Error("Unexpected account lookup");
+    },
+  });
+  expect(result.conflicts).toEqual(["example: Invalid stored profile URL"]);
+  expect((await builder()).github_id).toBeNull();
+});
+
+test("sync rejects a malformed GitHub rename and malformed LinkedIn paths", async () => {
+  await syncGitHub(db, options);
+  for (const login of ["bad--name", "-dev", "settings", "a".repeat(40)]) {
+    const result = await syncGitHub(db, {
+      ...options,
+      request: async () => Response.json({ data: { u0: { ...user, login } } }),
+    });
+    expect(result.profileFailures).toHaveLength(1);
+    expect((await builder()).github_profile_url).toBe(
+      "https://github.com/sample-dev",
+    );
+  }
+  for (const url of [
+    "https://www.linkedin.com/in/bad--slug/",
+    "https://www.linkedin.com/in/foo/../admin/",
+    "https://www.linkedin.com/in/___/",
+    "https://www.linkedin.com/in/name/posts",
+  ]) {
+    expect(
+      profileLinks({ websiteUrl: null, socialAccounts: { nodes: [{ url }] } })
+        .linkedin_url,
+    ).toBeNull();
+  }
 });

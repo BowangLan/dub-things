@@ -288,7 +288,7 @@ test("admin builder edits preserve omitted profiles, validate ownership and unli
     id: "primary-builder",
     github_id: null,
     name: "Primary Builder",
-    linkedin_url: "https://www.linkedin.com/in/primary-builder",
+    linkedin_url: "https://www.linkedin.com/in/primary-builder/",
     github_profile_url: "https://github.com/PrimaryBuilder",
     website_url: "https://primary.example.org",
   };
@@ -337,11 +337,13 @@ test("admin builder edits preserve omitted profiles, validate ownership and unli
     ]);
     for (const changes of [
       { "github_profile_url.0": "https://github.com/example/repo" },
+      { "github_profile_url.0": "https://github.com/example/" },
+      { "linkedin_url.0": "https://linkedin.com/in/example" },
       { "linkedin_url.0": "https://linkedin.com/company/example" },
       { "website_url.0": profile.linkedin_url },
       { "website_url.0": "javascript:alert(1)" },
-      { "github_profile_url.1": "https://www.github.com/primarybuilder/" },
-      { "linkedin_url.1": "https://linkedin.com/in/PRIMARY-builder/" },
+      { "github_profile_url.1": "https://github.com/primarybuilder" },
+      { "linkedin_url.1": "https://www.linkedin.com/in/PRIMARY-builder/" },
     ])
       await assert.rejects(edit("save", changes, true));
     assert.deepEqual((await builders())[0], profile);
@@ -787,7 +789,7 @@ test("MCP edits unclaimed projects atomically and protects claimed shared entiti
     people: [
       {
         ...person,
-        linkedin_url: "https://www.linkedin.com/in/mcp-builder",
+        linkedin_url: "https://www.linkedin.com/in/mcp-builder/",
         github_profile_url: "https://github.com/MCP-Builder",
         website_url: "https://builder.example.org",
       },
@@ -804,13 +806,15 @@ test("MCP edits unclaimed projects atomically and protects claimed shared entiti
     assert.equal((await call("get_project", { id: other })).campus, null);
     for (const people of [
       [{ ...person, github_profile_url: "https://github.com/example/repo" }],
+      [{ ...person, github_profile_url: "https://github.com/bad--handle" }],
+      [{ ...person, linkedin_url: "https://www.linkedin.com/in/example" }],
       [{ ...person, linkedin_url: project.people[0].github_profile_url }],
       [{ ...person, website_url: project.people[0].linkedin_url }],
       [
         {
           ...person,
           id: "duplicate",
-          github_profile_url: "https://github.com/mcp-builder/",
+          github_profile_url: "https://github.com/mcp-builder",
         },
       ],
       [
@@ -818,7 +822,7 @@ test("MCP edits unclaimed projects atomically and protects claimed shared entiti
         {
           ...person,
           id: "duplicate",
-          linkedin_url: "https://linkedin.com/in/MCP-BUILDER/",
+          linkedin_url: "https://www.linkedin.com/in/MCP-BUILDER/",
         },
       ],
     ])
