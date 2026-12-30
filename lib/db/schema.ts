@@ -96,10 +96,24 @@ export const projects = sqliteTable(
   ],
 );
 
-export const people = sqliteTable("people", {
-  id: text().primaryKey(),
-  name: text().notNull(),
-});
+export const people = sqliteTable(
+  "people",
+  {
+    id: text().primaryKey(),
+    name: text().notNull(),
+    linkedin_url: text(),
+    github_profile_url: text(),
+    website_url: text(),
+  },
+  (t) => [
+    uniqueIndex("people_linkedin_url_unique").on(
+      sql`rtrim(replace(lower(${t.linkedin_url}), 'https://www.', 'https://'), '/')`,
+    ),
+    uniqueIndex("people_github_profile_url_unique").on(
+      sql`rtrim(replace(lower(${t.github_profile_url}), 'https://www.', 'https://'), '/')`,
+    ),
+  ],
+);
 
 const repositoryId = customType<{ data: string }>({
   dataType: () => "text COLLATE NOCASE",

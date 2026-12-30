@@ -4,7 +4,7 @@ import { database } from "./db/client";
 import { z } from "zod";
 import { projectCampuses } from "./project-campuses";
 import { projectCategories } from "./project-categories";
-import { Invalid, manage } from "./db/admin";
+import { Invalid, manage, profileFields } from "./db/admin";
 
 const id = z.string().regex(/^[a-zA-Z0-9_-]+$/);
 const text = z.string().trim();
@@ -29,7 +29,25 @@ const fields = z
     confidence: text,
     score: count.max(10),
     source_order: count,
-    people: z.array(z.strictObject({ id: cell, name: cell })),
+    people: z
+      .array(
+        z.strictObject({
+          id: cell,
+          name: cell,
+          linkedin_url: required
+            .nullish()
+            .describe("LinkedIn /in/ profile URL"),
+          github_profile_url: required
+            .nullish()
+            .describe("GitHub user profile URL, without a repository path"),
+          website_url: required
+            .nullish()
+            .describe("Personal website or portfolio URL"),
+        }),
+      )
+      .describe(
+        "Verified builder profiles. Omit a URL to keep it, or send null to clear it. Each person is shared across listings.",
+      ),
     repositories: z.array(
       z.strictObject({
         url: cell,
@@ -41,7 +59,11 @@ const fields = z
     ),
     links: z.array(
       z.strictObject({
-        kind: z.enum(["profile", "source", "unavailable"]),
+        kind: z
+          .enum(["profile", "source", "unavailable"])
+          .describe(
+            "Use profile for organizations or unattributed profiles. Put verified personal URLs on people.",
+          ),
         url: cell,
       }),
     ),
@@ -69,7 +91,7 @@ async function read(id?: string, search = "", limit = 50, offset = 0) {
       `SELECT id,name,category,campus,platforms,description,credits,url,date_shown,date_basis,
       scope,evidence_group,evidence_type,traction,confidence,score,source_order,revoked
       FROM projects WHERE ${eligible} AND id=?`,
-      "SELECT p.id,p.name FROM people p JOIN project_people pp ON p.id=pp.person_id WHERE pp.project_id=? ORDER BY pp.rowid",
+      "SELECT p.id,p.name,p.linkedin_url,p.github_profile_url,p.website_url FROM people p JOIN project_people pp ON p.id=pp.person_id WHERE pp.project_id=? ORDER BY pp.rowid",
       "SELECT r.url,r.license,r.stars,r.forks,r.created FROM repositories r JOIN project_repositories pr ON r.id=pr.repository_id WHERE pr.project_id=? ORDER BY pr.rowid",
       "SELECT kind,url FROM links WHERE project_id=? ORDER BY rowid",
     ].map((sql) => ({ sql, args: [id] })),
@@ -150,11 +172,16 @@ export function directoryServer() {
         form.append("platforms", platform);
       for (const [key, value] of Object.entries(values))
         form.set(key, String(value ?? ""));
-      if (people)
-        form.set(
-          "builders",
-          people.map((p) => [p.id, p.name].join("|")).join("\n"),
-        );
+      if (people) {
+        form.set("people", "1");
+        for (const [i, person] of people.entries()) {
+          form.append("builder_id", person.id);
+          form.append("builder_name", person.name);
+          for (const field of profileFields)
+            if (person[field] !== undefined)
+              form.set(`${field}.${i}`, person[field] ?? "");
+        }
+      }
       if (repositories)
         form.set(
           "repos",

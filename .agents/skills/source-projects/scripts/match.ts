@@ -1,6 +1,7 @@
 import type { Transaction } from "@libsql/client";
 import { z } from "zod";
 import { url } from "../../../../lib/db/edit";
+import { validatePersonLinks } from "../../../../lib/db/person-links";
 import { directory, nameKey, urlKey } from "./directory";
 
 const id = z
@@ -9,12 +10,23 @@ const id = z
   .min(1)
   .regex(/^[^|\r\n]+$/);
 const source = z.string().transform(url);
-const person = z.strictObject({
+const creditSource = source.refine(
+  (value) => !/^(github\.com|linkedin\.com\/in)\/[^/]+$/.test(urlKey(value)),
+  "Use project credit evidence here. Store social profiles on the builder.",
+);
+const entity = z.strictObject({
   id,
   name: id,
   decision: z.enum(["create", "reuse", "distinct"]).default("create"),
 });
-const event = person.extend({ url: source.optional() });
+const person = entity
+  .extend({
+    linkedin_url: z.string().nullish(),
+    github_profile_url: z.string().nullish(),
+    website_url: z.string().nullish(),
+  })
+  .superRefine(validatePersonLinks);
+const event = entity.extend({ url: source.optional() });
 const club = event.extend({
   husky_search_url: source
     .pipe(z.string().regex(/^https:\/\/huskysearch\.fyi\/clubs\/[^/?#]+/))
@@ -26,7 +38,7 @@ export const manifest = z.strictObject({
   clubs: z.array(club).default([]),
   events: z.array(event).default([]),
   project_people: z
-    .array(z.strictObject({ project: id, person: id, source }))
+    .array(z.strictObject({ project: id, person: id, source: creditSource }))
     .default([]),
   person_clubs: z
     .array(z.strictObject({ person: id, club: id, source }))
@@ -40,18 +52,23 @@ export const manifest = z.strictObject({
 });
 export type Manifest = z.infer<typeof manifest>;
 export const kinds = ["people", "clubs", "events"] as const;
+export const urlFields = [
+  "url",
+  "husky_search_url",
+  "linkedin_url",
+  "github_profile_url",
+  "website_url",
+] as const;
 
 export type Identity = {
   id: string;
   name: string;
-  url?: string | null;
-  husky_search_url?: string | null;
-};
+} & Partial<Record<(typeof urlFields)[number], string | null>>;
 function reasons(a: Identity, b: Identity) {
   const hits: string[] = [];
   if (a.id.toLowerCase() === b.id.toLowerCase()) hits.push("id");
   if (nameKey(a.name) === nameKey(b.name)) hits.push("name");
-  for (const field of ["url", "husky_search_url"] as const) {
+  for (const field of urlFields) {
     if (a[field] && b[field] && urlKey(a[field]) === urlKey(b[field]))
       hits.push(field);
   }
@@ -61,7 +78,8 @@ function reasons(a: Identity, b: Identity) {
 // Keep the same identity checks in discovery and the write transaction.
 export async function match(data: Manifest, db: Pick<Transaction, "batch">) {
   const rows = await db.batch([
-    `SELECT b.id,b.name, (SELECT group_concat(p.id) FROM project_people pp
+    `SELECT b.id,b.name,b.linkedin_url,b.github_profile_url,b.website_url,
+      (SELECT group_concat(p.id) FROM project_people pp
       JOIN projects p ON p.id=pp.project_id WHERE pp.person_id=b.id
       AND p.revoked=0 AND p.source_order IS NOT NULL) AS public_projects FROM people b`,
     "SELECT id,name,url,husky_search_url FROM clubs",

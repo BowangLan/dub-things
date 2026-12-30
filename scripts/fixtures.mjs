@@ -12,7 +12,10 @@ export async function seedDirectory(db) {
       'Example description', CASE WHEN n<=3 THEN 'Example Builder' ELSE '' END,
       'https://example.org/'||n, '2026-01', 'Published', 'Main', '', '', '', '', 5, n, 0, NULL, NULL
     FROM sample;
-    INSERT INTO people VALUES ('example','Example Builder'), ('another','Another Builder');
+    INSERT INTO people (id, name) VALUES ('example','Example Builder'), ('another','Another Builder');
+    UPDATE people SET website_url = 'https://example.org/profile',
+      github_profile_url = 'https://github.com/sample-dev',
+      linkedin_url = 'https://www.linkedin.com/in/sample-dev' WHERE id = 'example';
     INSERT INTO project_people VALUES ('sample-1','example'),('sample-1','another'),
       ('sample-2','example'),('sample-3','example');
     INSERT INTO clubs VALUES ('code','Coding Club','https://example.org/club','https://huskysearch.fyi/clubs/code'),
@@ -29,6 +32,6 @@ export async function seedDirectory(db) {
     INSERT INTO links VALUES ('sample-1','source','https://example.org/source'),
       ('sample-2','unavailable','https://example.org/old'),
       ('sample-2','profile','https://example.org/profile'),
-      ('sample-3','profile','https://example.org/profile');
+      ('sample-3','profile','https://example.org/team-profile');
   `);
 }

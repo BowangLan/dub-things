@@ -281,6 +281,85 @@ test("admin access requires an exact verified email and limits test accounts to 
   );
 });
 
+test("admin builder edits preserve omitted profiles, validate ownership and unlink independently", async () => {
+  const { manage, adminData } = await import("../lib/db/admin");
+  const id = "profiles-example";
+  const profile = {
+    id: "primary-builder",
+    name: "Primary Builder",
+    linkedin_url: "https://www.linkedin.com/in/primary-builder",
+    github_profile_url: "https://github.com/PrimaryBuilder",
+    website_url: "https://primary.example.org",
+  };
+  const edit = (action, changes = {}, secondBuilder = false) => {
+    const form = new FormData();
+    for (const [field, value] of Object.entries({
+      id,
+      action,
+      name: "Profiles example",
+      category: "Housing",
+      description: "Profiles",
+      platforms: "Web",
+      builder_id: profile.id,
+      builder_name: profile.name,
+      ...changes,
+    }))
+      form.set(field, value);
+    if (secondBuilder) {
+      form.append("builder_id", "secondary-builder");
+      form.append("builder_name", "Secondary Builder");
+    }
+    return manage(form);
+  };
+  await edit(
+    "create",
+    {
+      "linkedin_url.0": profile.linkedin_url,
+      "github_profile_url.0": profile.github_profile_url,
+      "website_url.0": profile.website_url,
+      "website_url.1": "https://secondary.example.org",
+    },
+    true,
+  );
+  const builders = async () => (await adminData(id)).builders;
+  try {
+    assert.deepEqual(await builders(), [
+      profile,
+      {
+        id: "secondary-builder",
+        name: "Secondary Builder",
+        linkedin_url: null,
+        github_profile_url: null,
+        website_url: "https://secondary.example.org",
+      },
+    ]);
+    for (const changes of [
+      { "github_profile_url.0": "https://github.com/example/repo" },
+      { "linkedin_url.0": "https://linkedin.com/company/example" },
+      { "website_url.0": profile.linkedin_url },
+      { "website_url.0": "javascript:alert(1)" },
+      { "github_profile_url.1": "https://www.github.com/primarybuilder/" },
+      { "linkedin_url.1": "https://linkedin.com/in/PRIMARY-builder/" },
+    ])
+      await assert.rejects(edit("save", changes, true));
+    assert.deepEqual((await builders())[0], profile);
+    await edit("save", { "linkedin_url.0": "" });
+    assert.deepEqual(await builders(), [{ ...profile, linkedin_url: null }]);
+    const secondary = await db.execute(
+      "SELECT website_url FROM people WHERE id='secondary-builder'",
+    );
+    assert.equal(
+      secondary.rows[0].website_url,
+      "https://secondary.example.org",
+    );
+  } finally {
+    await edit("delete", { confirm: id });
+    await db.execute(
+      "DELETE FROM people WHERE id IN ('primary-builder','secondary-builder')",
+    );
+  }
+});
+
 test("admin edits, memberships, visibility and deletions persist", async () => {
   const { manage, adminData } = await import("../lib/db/admin");
   const save = (fields) => {
@@ -696,13 +775,21 @@ test("MCP edits unclaimed projects atomically and protects claimed shared entiti
   };
   const id = "mcp-example",
     other = "mcp-other";
+  const person = { id: "mcp-builder", name: "MCP Builder" };
   const project = {
     name: "MCP Example",
     platforms: ["Web", "Mobile"],
     category: "Housing",
     campus: "Bothell",
     description: "Original",
-    people: [{ id: "mcp-builder", name: "MCP Builder" }],
+    people: [
+      {
+        ...person,
+        linkedin_url: "https://www.linkedin.com/in/mcp-builder",
+        github_profile_url: "https://github.com/MCP-Builder",
+        website_url: "https://builder.example.org",
+      },
+    ],
     repositories: [{ url: "https://github.com/Org/Example", stars: 7 }],
     links: [{ kind: "profile", url: "https://example.org" }],
   };
@@ -710,9 +797,43 @@ test("MCP edits unclaimed projects atomically and protects claimed shared entiti
     await call("create_project", { id, project });
     await call("create_project", {
       id: other,
-      project: { ...project, campus: undefined },
+      project: { ...project, campus: undefined, people: [person] },
     });
     assert.equal((await call("get_project", { id: other })).campus, null);
+    for (const people of [
+      [{ ...person, github_profile_url: "https://github.com/example/repo" }],
+      [{ ...person, linkedin_url: project.people[0].github_profile_url }],
+      [{ ...person, website_url: project.people[0].linkedin_url }],
+      [
+        {
+          ...person,
+          id: "duplicate",
+          github_profile_url: "https://github.com/mcp-builder/",
+        },
+      ],
+      [
+        person,
+        {
+          ...person,
+          id: "duplicate",
+          linkedin_url: "https://linkedin.com/in/MCP-BUILDER/",
+        },
+      ],
+    ])
+      await call("update_project", { id: other, changes: { people } }, true);
+    await call("update_project", {
+      id: other,
+      changes: { people: [{ ...person, website_url: null }] },
+    });
+    assert.deepEqual((await call("get_project", { id })).people, [
+      { ...project.people[0], website_url: null },
+    ]);
+    await call("update_project", {
+      id,
+      changes: {
+        people: [{ ...person, website_url: project.people[0].website_url }],
+      },
+    });
     await call(
       "update_project",
       { id, changes: { category: "Unknown" } },
@@ -748,8 +869,16 @@ test("MCP edits unclaimed projects atomically and protects claimed shared entiti
     await call("update_project", { id, changes: { name: "Denied" } }, true);
     await call("set_project_visibility", { id, visible: false }, true);
     await call("delete_project", { id, confirm: id }, true);
+    await call("update_project", { id: other, changes: { people: [person] } });
     for (const changes of [
       { people: [{ id: "mcp-builder", name: "Changed" }] },
+      {
+        people: [
+          { ...person, github_profile_url: "https://github.com/Edited" },
+        ],
+      },
+      { people: [{ ...person, linkedin_url: null }] },
+      { people: [{ ...person, website_url: "https://changed.example.org" }] },
       { repositories: [{ url: "https://github.com/org/example", stars: 8 }] },
       { links: [{ kind: "source", url: "http://example.org" }] },
       { team: "mcp-team" },

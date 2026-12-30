@@ -43,14 +43,14 @@ Adjust incoming columns to exact directory values from [schema.ts](../../../../l
 | `evidence_type` | `Demo or listing` when a working deployment or showcase page is verified; `Source only` for code alone. |
 | `scope`, `evidence_group`, `traction`, `confidence`, `score`, `source_order` | Leave `scope`, `evidence_group`, `traction`, and `confidence` empty (`""`), set `score` to `0`, and omit `source_order` so new listings append sequentially. |
 | `repositories` | Canonical `https://github.com/owner/repo` roots (`license` omitted when `"NOASSERTION"` or null). Keep secondary forks in `links` as `source` rather than duplicating repositories. |
-| `links` | Store all verified HTTPS evidence URLs (Devpost or showcase submission, UW affiliation proof, additional sources) with `kind: "source"`. |
+| `links` | Store verified HTTPS project evidence (Devpost or showcase submission, UW affiliation proof, additional sources) with `kind: "source"`. Keep personal profile URLs on `people`. |
 
 ## 4. Reconcile People, Clubs, And Events
 
 Build `$work/community.json` covering all new listings and any additive links for existing unclaimed matches, then follow [the community sourcing procedure](community.md).
 
 - Run `bun "$scripts/match.ts" < "$work/community.json"` to catch ID, normalized name, URL, and Husky Search collisions.
-- Also cross-check repository owners, contributors, commit authors, and supplied profile URLs against existing `links` (`kind = 'profile'`) and `repositories` in the database. This catches returning builders whose stored `people` row uses a handle, first name, or alternate spelling.
+- For each person, include their verified `linkedin_url`, `github_profile_url` and `website_url` (personal site or portfolio) when available. Check legacy project profile links and repository contributors for possible aliases. Verify the assignment to that builder independently before reusing an ID or attaching a URL.
 - Confirm every namesake match against shared handles, repositories, or public bios before setting `"decision": "reuse"` with the exact stored `id` and `name`. If a common name cannot be confirmed as the same person or corroborated as distinct, keep it in `projects.credits`, omit the person link from the import, and report it as an unresolved collision.
 - Reuse existing edition-specific events (such as `dubhacks-2026`). Create a club only when builder membership or role is directly evidenced, and verify any `husky_search_url` (`https://huskysearch.fyi/clubs/<slug>`) before storing it. Use URL-safe ASCII slugs for `people.id` while preserving non-ASCII display names in `people.name`.
 
@@ -65,4 +65,4 @@ Build `$work/community.json` covering all new listings and any additive links fo
    ```
 4. **Confirm idempotency:** Switch newly created people, clubs, and events in the manifest to `"decision": "reuse"` and re-run the `ingest.ts` preview; expect `changes: []`.
 5. **Sync GitHub stats:** Run `GITHUB_TOKEN="$(gh auth token)" bun run github:sync` so every newly linked repository gets `latest_commit_at`, `default_branch`, `primary_language`, `archived`, and `github_synced_at`.
-6. **Read back and report:** Query every created and updated listing to confirm `revoked = 0`, `source_order IS NOT NULL`, valid nonempty `platforms`, linked repositories/people/events/sources, and zero unsynced repositories. Delete temporary files and report created, updated, reused, preserved, and unresolved records.
+6. **Read back and report:** Query every created and updated listing to confirm `revoked = 0`, `source_order IS NOT NULL`, valid nonempty `platforms`, linked repositories/people/events/sources, and zero unsynced repositories. Check the three profile URL fields against the verified builder IDs. Delete temporary files and report created, updated, reused, preserved, and unresolved records.

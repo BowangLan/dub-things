@@ -62,7 +62,7 @@ export async function submit(form: FormData) {
       "Admin update failed",
       error instanceof Error ? error.name : "unknown",
     );
-    return "Could not save. Check for duplicate IDs or missing records.";
+    return "Could not save. Check for duplicate IDs, duplicate profile URLs or missing records.";
   }
   throw redirect({ href: path + (path.includes("?") ? "&" : "?") + "saved=1" });
 }

@@ -11,6 +11,9 @@ let db: Client;
 beforeEach(async () => {
   db = createClient({ url: "file::memory:" });
   await seedDirectory(db);
+  await db.execute(
+    "UPDATE people SET github_profile_url=NULL,linkedin_url=NULL,website_url=NULL WHERE id='example'",
+  );
 });
 afterEach(() => db.close());
 
@@ -125,6 +128,131 @@ test("preview, apply and reuse preserve credits, links and prior evidence", asyn
   expect(
     await read("SELECT source_url FROM person_events WHERE person_id='new'"),
   ).toBe(source);
+});
+
+const profiles = {
+  github_profile_url: "https://github.com/Builder",
+  linkedin_url: "https://www.linkedin.com/in/example-builder/",
+  website_url: "https://builder.github.io",
+};
+
+test("assign profiles by person ID, preview new links and preserve existing values", async () => {
+  const other = {
+    github_profile_url: "https://github.com/new-builder",
+    linkedin_url: "https://linkedin.com/in/new-builder",
+    website_url: "https://new-builder.example.org",
+  };
+  const input = {
+    people: [
+      { ...person, ...profiles },
+      { ...batch.people[1], ...other },
+    ],
+    project_people: batch.project_people,
+  };
+  const read = async () =>
+    (
+      await db.execute(
+        "SELECT id,github_profile_url,linkedin_url,website_url FROM people WHERE id IN ('example','new') ORDER BY id",
+      )
+    ).rows.map(({ id, github_profile_url, linkedin_url, website_url }) => ({
+      id,
+      github_profile_url,
+      linkedin_url,
+      website_url,
+    }));
+  const preview = await ingest(input, db);
+  expect(preview.changes.join(" ")).toContain(other.github_profile_url);
+  expect((await read())[0].github_profile_url).toBeNull();
+  expect((await ingest(input, db, true)).changes).toEqual(preview.changes);
+  const expected = [
+    { id: person.id, ...profiles },
+    { id: "new", ...other },
+  ];
+  expect(await read()).toEqual(expected);
+  expect(
+    (await db.execute("SELECT url FROM links WHERE project_id='sample-4'"))
+      .rows.map((row) => row.url),
+  ).toEqual([source]);
+  const replay = await ingest(
+    {
+      people: [
+        {
+          ...person,
+          github_profile_url: null,
+          linkedin_url: "https://linkedin.com/in/a-different-user",
+        },
+        { ...input.people[1], decision: "reuse" },
+      ],
+    },
+    db,
+    true,
+  );
+  expect(replay.changes).toEqual([]);
+  expect(replay.preserved).toEqual(["people/example linkedin_url"]);
+  expect(await read()).toEqual(expected);
+});
+
+test("match normalized profile aliases and block different IDs claiming one social account", async () => {
+  const alias = {
+    id: "another",
+    name: "Another Builder",
+    decision: "reuse",
+    github_profile_url: "https://www.github.com/builder/",
+    linkedin_url: "https://linkedin.com/in/Example-Builder",
+    website_url: "https://builder.github.io/?utm_source=gallery",
+  };
+  const first = { ...person, ...profiles };
+  const incoming = { people: [first, alias] };
+  const hits = await match(manifest.parse(incoming), db);
+  const fields = ["linkedin_url", "github_profile_url", "website_url"];
+  expect(hits[0].batch[0].by).toEqual(fields);
+  await expect(ingest(incoming, db, true)).rejects.toThrow("Profile shared");
+  await ingest({ people: [first] }, db, true);
+  const [existing] = await match(manifest.parse({ people: [alias] }), db);
+  expect(
+    existing.directory.find((hit) => hit.record.id === person.id)?.by,
+  ).toEqual(fields);
+  await expect(ingest({ people: [alias] }, db, true)).rejects.toThrow(
+    "Profile shared",
+  );
+  for (const field of ["github_profile_url", "linkedin_url"] as const)
+    await expect(
+      ingest(
+        {
+          people: [
+            { ...batch.people[1], decision: "distinct", [field]: alias[field] },
+          ],
+          project_people: [batch.project_people[0]],
+        },
+        db,
+        true,
+      ),
+    ).rejects.toThrow("Profile shared");
+});
+
+test("reject repositories, swapped profile fields and social profiles used as project credit sources", async () => {
+  for (const fields of [
+    { github_profile_url: "https://github.com/owner/repo" },
+    { linkedin_url: "https://linkedin.com/company/club" },
+    { website_url: profiles.github_profile_url },
+    { website_url: "http://example.org" },
+  ])
+    await expect(
+      ingest({ people: [{ ...person, ...fields }] }, db),
+    ).rejects.toThrow();
+  for (const source of [profiles.github_profile_url, profiles.linkedin_url])
+    await expect(
+      ingest(
+        {
+          people: [person],
+          project_people: [{ person: person.id, project: "sample-4", source }],
+        },
+        db,
+      ),
+    ).rejects.toThrow("project credit evidence");
+  expect(() =>
+    manifest.parse({ events: [{ id: "e", name: "E", ...profiles }] }),
+  ).toThrow();
 });
 
 test("reject ambiguous matches, invalid evidence, missing IDs and duplicate relationships", async () => {

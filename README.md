@@ -67,6 +67,8 @@ Admins can create and edit listings, assign teams, manage local users and member
 
 Use **Teams & Users** to assign an owner ID from the team’s members. Existing teams start without a designated owner. If an owner deletes their account, appoint a replacement here. Review ownership evidence under **Claims**. Approval links the team, clears the revoke code and closes competing requests.
 
+In **Builders And Credits**, use **Add Builder** to link a person by ID. Enter verified LinkedIn, GitHub profile and personal website or portfolio URLs in their own fields. When linking an existing builder, leave the URLs blank to retain their saved links. To clear a saved link, erase it on an existing row. **Unlink Builder** removes only the association with this project.
+
 Changes are saved directly to Turso. Builder IDs and GitHub repositories are shared, so editing their details affects all linked listings. Back up the database before deploying or replacing storage.
 
 ## MCP server
@@ -89,7 +91,7 @@ Add the URL to your MCP client, select OAuth, and sign in as an admin. The publi
 
 Use `list_projects` to search by ID, name or builder, then `get_project` to inspect a listing. Both include hidden unclaimed listings. Use `create_project`, `update_project`, `set_project_visibility` and `delete_project` to manage them. Deletion requires the ID twice. Visibility changes clear takedown codes.
 
-Updates preserve omitted fields. Each supplied array (`people`, `repositories`, `links`) replaces that entire collection. Send an empty array to unlink all entries. Builder credits are separate text. People and repositories are shared by ID and GitHub path respectively. Changing them affects other unclaimed listings. The server rejects edits to records shared with claimed listings, but allows unlinking them from an unclaimed project. Teams, accounts and takedown codes have no management tools.
+Updates preserve omitted fields. Each supplied array (`people`, `repositories`, `links`) replaces that entire collection. Send an empty array to unlink all entries. Each item in `people` requires `id` and `name`. Omit any of `linkedin_url`, `github_profile_url` or `website_url` to retain the person’s saved URL, or send `null` to clear it. Builder credits are separate text. People and repositories are shared by ID and GitHub path respectively. Changing them affects other unclaimed listings. The server rejects edits to records shared with claimed listings, but allows unlinking them from an unclaimed project. Teams, accounts and takedown codes have no management tools.
 
 ## Data
 
@@ -176,9 +178,17 @@ unset code
 
 Use a long, random value for custom codes. Only the Argon2id hash is stored. Anyone with the code can open `/revoke-projects?projectId=example-project` with the corresponding project ID and select **Take Down Project** without signing in. A successful submission sets `projects.revoked` to true and clears the code. This hides the listing from the site.
 
-The directory supports many-to-many relationships between projects and people through project_people and between projects and GitHub repositories through project_repositories. Separate links retain source, profile and unavailable-code URLs. Only HTTPS links are accepted.
+The directory links projects to people through `project_people` and to GitHub repositories through `project_repositories`. Use HTTPS for all links. Keep the original credit text when linking individual builders. Use distinct IDs for people who share a name.
 
-Keep the original credit text when linking individual builders. Use distinct IDs for people who share a name. Profiles are associated with projects because credits and links have no reliable one-to-one ordering.
+Store each verified public profile on the correct row in `people`. Leave unverified fields null. A LinkedIn or GitHub profile can belong to only one person.
+
+| Field | Expected URL |
+| --- | --- |
+| `linkedin_url` | A LinkedIn personal profile such as `https://www.linkedin.com/in/example` |
+| `github_profile_url` | A GitHub user profile such as `https://github.com/example` |
+| `website_url` | The builder’s own website or portfolio |
+
+Keep project sites on `projects.url` and GitHub repositories in `repositories`. Project `links` retain sources, unavailable-code URLs, organization profiles and profiles with unresolved ownership. Never infer ownership from the order of credits and links.
 
 To add a new category, include its icon and colors in [components/projects/categories/categories.ts](components/projects/categories/categories.ts).
 

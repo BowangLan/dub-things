@@ -1,4 +1,5 @@
 import { BuilderRow } from "@/components/builders/links/builder-row";
+import { BuilderProfiles } from "@/components/builders/links/builder-profiles";
 import type { Project } from "@/lib/services/projects";
 import { ResourceLinks } from "@/components/shared/details/resource-links";
 
@@ -25,8 +26,11 @@ export function ProjectBuilders({
       {(people.length > 0 || credits) && (
         <section>
           <h2>Builders</h2>
-          {people.map(({ id, name }) => (
-            <BuilderRow key={id} id={id} name={name} />
+          {people.map((builder) => (
+            <div key={builder.id}>
+              <BuilderRow id={builder.id} name={builder.name} />
+              <BuilderProfiles builder={builder} className="ml-12" />
+            </div>
           ))}
           {extraCredits && (
             <p className="mt-3 text-sm leading-relaxed wrap-anywhere text-muted-foreground">

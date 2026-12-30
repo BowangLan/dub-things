@@ -120,6 +120,13 @@
       "when": 1798652489974,
       "tag": "0016_recent_commits",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1798666290832,
+      "tag": "0017_person_profiles",
+      "breakpoints": true
     }
   ]
 }

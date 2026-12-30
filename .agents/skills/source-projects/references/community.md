@@ -15,6 +15,20 @@ Follow the project credits to public portfolios, UW organization pages, Husky Se
 
 Keep people separate from Clerk users and teams. Check namesakes against public handles, linked projects and bios. Project-level profile links have no guaranteed mapping to individual people. Check club aliases against official domains, campus chapters and Husky Search slugs. Use edition-specific event names, dates and URLs when the evidence identifies an edition. Do not conflate annual events just because they share a homepage. Keep uncertain links out of the import.
 
+## Verify Each Builder's Profiles
+
+Inspect each named team member's card or byline, including the targets of social icons. Follow public cross-links from their confirmed profiles. Record the evidence for each assignment alongside the builder ID in your working notes. A matching name, repository owner, commit author or the order of links in a gallery cannot establish ownership alone. Treat legacy project `profile` links as leads and verify each separately.
+
+Store one verified HTTPS URL per field on the corresponding `people` row. Omit unknown values or use `null`. Neither clears an existing link.
+
+| Field | What To Store |
+| --- | --- |
+| `linkedin_url` | The individual's public LinkedIn `/in/<slug>` profile. Exclude company pages and posts. |
+| `github_profile_url` | The person's GitHub account root, `https://github.com/<handle>`. Verify the account belongs to a person. Keep organization accounts and repositories out. |
+| `website_url` | The builder's own homepage or portfolio, including personal GitHub Pages sites. Exclude product sites, club pages and shared galleries. |
+
+For an existing builder, a `people` entry with `decision: "reuse"` can fill missing fields without creating another project relationship. Remove tracking parameters and fragments from social URLs. The importer rejects a GitHub or LinkedIn profile assigned to two IDs, even with `distinct`. Review shared websites individually. Keep conflicting or additional URLs in the report.
+
 ## Prepare One Batch
 
 Save a private JSON file outside the repo, for example `$work/community.json`. Arrays are optional. Declare each person, club and event once and reference its ID throughout. For matching alone, the first three arrays suffice. This example uses synthetic IDs from the test directory.
@@ -23,7 +37,12 @@ Save a private JSON file outside the repo, for example `$work/community.json`. A
 {
   "people": [
     {"id":"example","name":"Example Builder","decision":"reuse"},
-    {"id":"new-builder","name":"New Builder"}
+    {
+      "id":"new-builder","name":"New Builder",
+      "linkedin_url":"https://www.linkedin.com/in/new-builder",
+      "github_profile_url":"https://github.com/new-builder",
+      "website_url":"https://new-builder.example.org"
+    }
   ],
   "clubs": [
     {"id":"code","name":"Coding Club","decision":"reuse","husky_search_url":"https://huskysearch.fyi/clubs/code"}
@@ -53,7 +72,7 @@ scripts=.agents/skills/source-projects/scripts
 bun "$scripts/match.ts" < "$work/community.json"
 ```
 
-Review directory and within-batch hits by ID, normalized name, website, and club Husky Search URL. Public project IDs help disambiguate builders. Search alternate spellings and former names separately, and cross-check repository contributors and supplied profile URLs against existing `links` (`kind = 'profile'`) to catch returning builders stored under a handle or partial name. Keep internal results private, especially records without a public project. If database access is unavailable, compare the public builder, club and event directories and report unresolved IDs.
+Review directory and within-batch hits by ID, normalized name, all three personal URLs, club or event website and club Husky Search URL. Public project IDs help disambiguate builders. Search alternate spellings and former names separately. Keep internal results private, especially records without a public project. If database access is unavailable, compare the public builder, club and event directories and report unresolved IDs.
 
 - **Same entity** — Use `"decision":"reuse"` with the exact stored ID and name. Rewrite all references to this ID and combine duplicate declarations and links. Preserve original credit text separately.
 - **Different entity despite a match** — Use a fresh ID and `"decision":"distinct"` only after corroborating the difference. Document why. Never bypass an unresolved collision.
@@ -69,6 +88,6 @@ bun "$scripts/ingest.ts" < "$work/community.json"
 bun "$scripts/ingest.ts" --apply < "$work/community.json"
 ```
 
-Review `changes` and `preserved`. Existing names, credits, non-null URLs and source links survive. Omit unknown URLs. Choose one strongest HTTPS source per pair. Builder evidence goes into the project's source links because `project_people` has no source column. The other three relationships store `source_url`. Keep additional evidence in the report. Check the [schema](../../../../lib/db/schema.ts) for storage details.
+Review `changes` and `preserved`. Existing names, credits, non-null URLs and source links survive. Choose one strongest HTTPS source per pair. For `project_people.source`, use project credit evidence such as a team page or a specific portfolio case study. This becomes a project source link because `project_people` has no source column. Use a portfolio homepage as evidence only if it explicitly credits the builder for the project. Keep social profile URLs on the builder. The other three relationships store `source_url`. Keep additional evidence in the report. Check the [schema](../../../../lib/db/schema.ts) for storage details.
 
-Application repeats the checks in a single transaction. Project creation is separate. After success or an uncertain response, rerun matching, switch confirmed creations to `reuse`, and preview again. Expect no outstanding changes after success. Verify public listings and report created, reused, preserved, and unresolved records. Clubs appear through public builders, and events through public builders or projects.
+Application repeats the checks in a single transaction. Project creation is separate. After success or an uncertain response, rerun matching, switch confirmed creations to `reuse`, and preview again. Expect no outstanding changes after success. Read back all three URLs by person ID and check each against the verified assignment, especially on multi-builder projects. Verify public listings and report created, reused, preserved, and unresolved records. Clubs appear through public builders, and events through public builders or projects.

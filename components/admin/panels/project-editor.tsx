@@ -2,6 +2,7 @@ import { PlatformField } from "@/components/projects/platform-field";
 import { Link } from "@/components/shared/navigation/link";
 import { ArrowLeft, ArrowUpRight, ChevronDown, Users } from "lucide-react";
 import { AdminForm } from "@/components/admin/forms/admin-form";
+import { Builders } from "@/components/admin/forms/builders";
 import { Field } from "@/components/admin/forms/field";
 import { RevokeCode } from "@/components/admin/forms/revoke-code";
 import type { AdminData } from "@/components/admin/panels/shared";
@@ -145,13 +146,7 @@ export function ProjectEditor({
             <section className={section}>
               <h2>Builders And Credits</h2>
               <Field name="credits" label="Public Credits" value={p?.credits} />
-              <Field
-                name="builders"
-                label="Builders"
-                hint="Enter one ID | name per line. Name changes apply to all projects with that builder ID."
-                multi
-                value={builders.map((b) => b.id + " | " + b.name).join("\n")}
-              />
+              <Builders key={JSON.stringify(builders)} builders={builders} />
             </section>
             <details className={section}>
               <summary className={summary}>
@@ -170,7 +165,9 @@ export function ProjectEditor({
                   .join("\n")}
               />
               <p className="text-muted-foreground">
-                Enter one HTTPS URL per line for each link type.
+                Enter one HTTPS URL per line. Use Profile Links for
+                organizations and unattributed profiles. Put verified personal
+                links under Builders And Credits.
               </p>
               {(["profile", "source", "unavailable"] as const).map((kind) => (
                 <Field

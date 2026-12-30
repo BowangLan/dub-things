@@ -99,8 +99,19 @@ for (const entry of [
             { codeRepository: "https://github.com/example/sample" },
           ],
         },
-        creator: [{ name: "Example Builder" }, { name: "Another Builder" }],
+        creator: [
+          {
+            name: "Example Builder",
+            sameAs: [
+              "https://example.org/profile",
+              "https://github.com/sample-dev",
+              "https://www.linkedin.com/in/sample-dev",
+            ],
+          },
+          { name: "Another Builder" },
+        ],
       });
+      expect(data.mainEntity.creator[1].sameAs).toBeUndefined();
     }
   });
 }

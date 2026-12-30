@@ -17,9 +17,15 @@ test("the baseline adopts existing tables and runs only once", async () => {
     expect(rows.length).toBeGreaterThan(0);
     await migrateDirectory(db);
     expect((await db.execute(history)).rows).toEqual(rows);
-    expect((await db.execute("SELECT name FROM people")).rows[0].name).toBe(
-      "Existing Builder",
-    );
+    const { rows: people } = await db.execute("SELECT * FROM people");
+    expect(people).toHaveLength(1);
+    expect(people[0]).toMatchObject({
+      id: "existing",
+      name: "Existing Builder",
+      linkedin_url: null,
+      github_profile_url: null,
+      website_url: null,
+    });
   } finally {
     db.close();
   }

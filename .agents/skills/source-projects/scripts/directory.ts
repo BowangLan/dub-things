@@ -11,6 +11,8 @@ export function urlKey(value: string) {
   const u = new URL(value);
   const host = u.host.replace(/^www\./, "");
   const path = u.pathname.replace(/\/+$/, "");
+  if (host === "linkedin.com" && /^\/in\/[^/]+$/i.test(path))
+    return host + path.toLowerCase();
   if (host === "github.com") {
     return (
       host +

@@ -1,6 +1,13 @@
 import type { Client, InStatement, Transaction } from "@libsql/client";
 import { directory } from "./directory";
-import { kinds, manifest, match, type Identity, type Manifest } from "./match";
+import {
+  kinds,
+  manifest,
+  match,
+  urlFields,
+  type Identity,
+  type Manifest,
+} from "./match";
 
 const nouns = { people: "person", clubs: "club", events: "event" } as const;
 type Entity = (typeof nouns)[keyof typeof nouns];
@@ -66,13 +73,22 @@ async function planEntities(
       const hits = matches.find((m) => m.kind === kind && m.id === item.id)!;
       if (hits.batch.some((h) => h.by.includes("id")))
         throw new Error(`Duplicate ID: ${label}`);
+      const collision = [...hits.directory, ...hits.batch].find(
+        ({ by, record }) =>
+          record.id !== item.id &&
+          (by.includes("github_profile_url") || by.includes("linkedin_url")),
+      );
+      if (collision)
+        throw new Error(
+          `Profile shared by ${label} and people/${collision.record.id}. Verify the owner.`,
+        );
       const existing = hits.directory.find(
         (h) => h.record.id === item.id,
       )?.record;
       if (entry.decision === "reuse") {
         if (!existing || existing.name !== item.name)
           throw new Error(`Verify existing ID and exact name: ${label}`);
-        for (const key of ["url", "husky_search_url"] as const) {
+        for (const key of urlFields) {
           const value = item[key];
           if (!value) continue;
           if (existing[key]) {
@@ -102,12 +118,20 @@ async function planEntities(
           throw new Error(`Missing sourced relationship: ${label}`);
         changes.push(`Create ${label} (${item.name})`);
         const { id, name } = item;
-        if (kind === "people")
+        if (kind === "people") {
+          for (const key of urlFields)
+            if (item[key]) changes.push(`Set ${label} ${key} to ${item[key]}`);
           writes.push({
-            sql: "INSERT INTO people(id,name) VALUES (?,?)",
-            args: [id, name],
+            sql: "INSERT INTO people(id,name,linkedin_url,github_profile_url,website_url) VALUES (?,?,?,?,?)",
+            args: [
+              id,
+              name,
+              item.linkedin_url ?? null,
+              item.github_profile_url ?? null,
+              item.website_url ?? null,
+            ],
           });
-        else if (kind === "clubs")
+        } else if (kind === "clubs")
           writes.push({
             sql: "INSERT INTO clubs(id,name,url,husky_search_url) VALUES (?,?,?,?)",
             args: [id, name, item.url ?? null, item.husky_search_url ?? null],

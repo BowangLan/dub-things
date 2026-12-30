@@ -2,15 +2,18 @@
 import { useState } from "react";
 import { SearchBox } from "@/components/shared/search-box";
 import { BuilderLink } from "@/components/builders/links/builder-link";
+import type { Builder } from "@/lib/builder-profiles";
 
-export function Builders({
-  people,
-}: {
-  people: { id: string; name: string }[];
-}) {
+export function Builders({ people }: { people: Builder[] }) {
   const [q, setQ] = useState("");
-  const query = q.trim().toLowerCase();
-  const matches = people.filter((b) => b.name.toLowerCase().includes(query));
+  const query = q.trim().toLowerCase().replace(/^@/, "");
+  const matches = people.filter(
+    (builder) =>
+      builder.name.toLowerCase().includes(query) ||
+      [builder.github_profile_url, builder.linkedin_url].some((url) =>
+        url?.split("/").filter(Boolean).at(-1)?.toLowerCase().includes(query),
+      ),
+  );
   return (
     <div className="page-width min-h-screen py-12">
       <h1>Builders</h1>
@@ -26,7 +29,7 @@ export function Builders({
       </p>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {matches.map((b) => (
-          <BuilderLink key={b.id} id={b.id} name={b.name} />
+          <BuilderLink key={b.id} builder={b} />
         ))}
       </div>
     </div>

@@ -13,7 +13,7 @@ import { ProjectActions } from "@/components/projects/project-actions";
 import { Builders } from "@/components/builders/directory/builders";
 import { BuilderInitials } from "@/components/builders/builder-initials";
 import { BuilderRow } from "@/components/builders/links/builder-row";
-import { ResourceLinks } from "@/components/shared/details/resource-links";
+import { BuilderProfiles } from "@/components/builders/links/builder-profiles";
 import { cn } from "@/lib/utils";
 
 const loadBuilders = createServerFn()
@@ -45,23 +45,10 @@ function Page() {
     projects.flatMap((p) => p.people.map((b) => [b.id, b] as const)),
   );
   collaborators.delete(builder.id);
-  const profiles = new Map(
-    projects.flatMap((p) =>
-      p.links
-        .filter(
-          (link) =>
-            link.kind === "profile" &&
-            link.url !== p.url &&
-            !p.repos.some((repo) => repo.url === link.url),
-        )
-        .map((link) => [link.url, link] as const),
-    ),
-  );
   const hasPanel =
     builder.clubs.length > 0 ||
     builder.events.length > 0 ||
-    collaborators.size > 0 ||
-    profiles.size > 0;
+    collaborators.size > 0;
 
   return (
     <div className="mx-auto min-h-[80vh] w-[91%] max-w-[1080px] pt-2 pb-10 sm:pt-12 sm:pb-16">
@@ -95,6 +82,7 @@ function Page() {
                   </span>
                 )}
               </div>
+              <BuilderProfiles builder={builder} className="mt-1 text-sm" />
             </div>
           </div>
           {projects.map((p) => (
@@ -132,12 +120,6 @@ function Page() {
                 ))}
               </section>
             )}
-            <ResourceLinks
-              title={
-                collaborators.size ? "Profiles & Team Links" : "Profile Links"
-              }
-              links={[...profiles.values()]}
-            />
           </div>
         )}
       </div>

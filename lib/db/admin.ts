@@ -1,6 +1,7 @@
 import { decodePlatforms, selectedPlatforms } from "./platforms";
 import { linkRepositories, repositoryLinks } from "./project-links";
 import { check, edit, url } from "./edit";
+import { type PersonLinks, validatePersonLinks } from "./person-links";
 export { Invalid } from "./edit";
 import type { ResultSet } from "@libsql/client";
 import { projectCampuses } from "../project-campuses";
@@ -60,7 +61,7 @@ export async function adminData(id?: string, includeMembers = false) {
         ? `SELECT teams.*,group_concat(user_id, ', ') members, max(CASE WHEN owner THEN user_id END) owner FROM teams LEFT JOIN team_members ON teams.id=team_id GROUP BY teams.id ORDER BY name`
         : "SELECT id,name,NULL AS members,NULL AS owner FROM teams ORDER BY name",
       related(
-        "SELECT id,name FROM people JOIN project_people ON person_id=id WHERE project_id=? ORDER BY project_people.rowid",
+        "SELECT people.* FROM people JOIN project_people ON person_id=id WHERE project_id=? ORDER BY project_people.rowid",
       ),
       related(
         "SELECT repositories.* FROM repositories JOIN project_repositories ON repository_id=id WHERE project_id=? ORDER BY project_repositories.rowid",
@@ -109,6 +110,12 @@ export async function adminData(id?: string, includeMembers = false) {
     assigned: assignedResult.rows.map((row) => String(row.team_id)),
   };
 }
+
+export const profileFields = [
+  "linkedin_url",
+  "github_profile_url",
+  "website_url",
+] as const;
 
 function count(value: string) {
   if (!value) return null;
@@ -337,7 +344,7 @@ export async function manage(
     }
     check(["delete", "create", "save"].includes(action), "Unknown operation.");
     const replaceAll = !restricted || action === "delete";
-    if (replaceAll || form.has("builders"))
+    if (replaceAll || form.has("people") || form.has("builders"))
       run("DELETE FROM project_people WHERE project_id=?", id);
     if (replaceAll || form.has("repos"))
       run("DELETE FROM project_repositories WHERE project_id=?", id);
@@ -403,23 +410,39 @@ export async function manage(
         id,
         id,
       );
-    for (const line of lines("builders")) {
-      const [key, name] = line.split("|").map((s) => s.trim());
-      check(key && name, "Use builder ID | name.");
+    const names = form.getAll("builder_name");
+    const builders = form
+      .getAll("builder_id")
+      .map((key, i) => [String(key).trim(), String(names[i] ?? "").trim()]);
+    // Older admin forms submitted only IDs and names.
+    for (const line of lines("builders"))
+      builders.push(line.split("|").map((value) => value.trim()));
+    for (const [i, [key, name]] of builders.entries()) {
+      check(key && name, "Enter a builder ID and name.");
+      const links: PersonLinks = {};
+      for (const field of profileFields) {
+        const input = `${field}.${i}`;
+        if (form.has(input)) links[field] = get(input) || null;
+      }
+      validatePersonLinks(links);
+      const fields = ["name", ...Object.keys(links)];
+      const values = [name, ...Object.values(links)];
       if (restricted)
         check(
           !(await getRow(
             `SELECT 1 FROM people p JOIN project_people pp ON p.id=pp.person_id
-          JOIN project_teams t ON t.project_id=pp.project_id WHERE p.id=? AND p.name<>?`,
+          JOIN project_teams t ON t.project_id=pp.project_id WHERE p.id=? AND
+          (${fields.map((field) => "p." + field + " IS NOT ?").join(" OR ")})`,
             key,
-            name,
+            ...values,
           )),
-          "Cannot rename a builder on a claimed project.",
+          "Cannot edit a builder on a claimed project.",
         );
       run(
-        "INSERT INTO people VALUES (?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name",
+        `INSERT INTO people (id,${fields.join(",")}) VALUES (?,${fields.map(() => "?").join(",")})
+         ON CONFLICT(id) DO UPDATE SET ${fields.map((field) => field + "=excluded." + field).join(",")}`,
         key,
-        name,
+        ...values,
       );
       run("INSERT INTO project_people VALUES (?,?)", id, key);
     }

@@ -11,6 +11,14 @@ test("builder search keeps matching links connected to their projects", async ({
   await search.fill(" EXAMPLE ");
   await expect(example).toBeVisible();
   await expect(another).toHaveCount(0);
+  await search.fill("@SAMPLE-DEV");
+  await expect(example).toBeVisible();
+  await expect(another).toHaveCount(0);
+  await expect(
+    page
+      .getByRole("group", { name: "Profiles For Example Builder" })
+      .getByRole("link", { name: "GitHub" }),
+  ).toHaveAttribute("href", "https://github.com/sample-dev");
   await search.clear();
   await expect(another).toBeVisible();
   await example.click();
@@ -30,9 +38,23 @@ test("builder profiles connect projects, contributors and deduplicated links on 
   await expect(page.getByRole("link", { name: "Example Builder" })).toHaveCount(
     0,
   );
+  const profiles = page.getByRole("group", {
+    name: "Profiles For Example Builder",
+  });
+  await expect(profiles.getByRole("link", { name: "Website" })).toHaveAttribute(
+    "href",
+    "https://example.org/profile",
+  );
+  await expect(profiles.getByRole("link", { name: "GitHub" })).toHaveAttribute(
+    "href",
+    "https://github.com/sample-dev",
+  );
   await expect(
-    page.getByRole("link", { name: "example.org/profile" }),
-  ).toHaveCount(1);
+    profiles.getByRole("link", { name: "LinkedIn" }),
+  ).toHaveAttribute("href", "https://www.linkedin.com/in/sample-dev");
+  await expect(
+    page.locator('a[href="https://example.org/team-profile"]'),
+  ).toHaveCount(0);
   await expect(
     page.getByRole("link", { name: "example.org/source" }),
   ).toHaveCount(0);
@@ -52,11 +74,31 @@ test("builder profiles connect projects, contributors and deduplicated links on 
     "Another Builder",
   );
   await expect(page.getByRole("article")).toHaveCount(1);
-  await expect(
-    page.getByRole("link", { name: "example.org/profile" }),
-  ).toHaveCount(0);
+  await expect(page.getByRole("group", { name: /Profiles For/ })).toHaveCount(
+    0,
+  );
   await page.getByRole("link", { name: "Sample 01" }).click();
   await expect(page).toHaveURL(/\/projects\/sample-1$/);
+  await expect(profiles.getByRole("link", { name: "GitHub" })).toHaveAttribute(
+    "href",
+    "https://github.com/sample-dev",
+  );
+  await expect(
+    page.getByRole("group", { name: "Profiles For Another Builder" }),
+  ).toHaveCount(0);
+});
+
+test("projects show unassigned team links separately and avoid duplicate profile links", async ({
+  page,
+}) => {
+  await page.goto("/projects/sample-2");
+  await expect(
+    page.locator('a[href="https://example.org/profile"]'),
+  ).toHaveCount(1);
+  await page.goto("/projects/sample-3");
+  await expect(
+    page.getByRole("link", { name: "example.org/team-profile" }),
+  ).toBeVisible();
 });
 
 test("club and event links lead back to public builders and projects", async ({

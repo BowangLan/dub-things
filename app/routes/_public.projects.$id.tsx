@@ -16,6 +16,7 @@ import { relatedProjects } from "@/lib/db/directory";
 import { getProject } from "@/lib/services/projects";
 import { AnimatedProjectMark } from "@/components/projects/cards/animated-project-mark";
 import { revokePath } from "@/lib/revoke-path";
+import { builderProfiles } from "@/lib/builder-profiles";
 
 import Loading from "../public/projects/detail/loading";
 const loadProject = createServerFn()
@@ -38,7 +39,11 @@ export const Route = createFileRoute("/_public/projects/$id")({
 function ProjectPage() {
   const { project: p, related } = Route.useLoaderData();
   const id = p.id;
-  const destinations = new Set([p.url, ...p.repos.map(({ url }) => url)]);
+  const destinations = new Set([
+    p.url,
+    ...p.repos.map(({ url }) => url),
+    ...p.people.flatMap(builderProfiles).map(({ url }) => url),
+  ]);
   const profiles = p.links.filter(
     (link) => link.kind === "profile" && !destinations.has(link.url),
   );

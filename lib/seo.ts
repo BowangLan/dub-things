@@ -1,6 +1,7 @@
 import type { MetaDescriptor } from "@tanstack/react-router";
 import type { Project, Summary } from "./services/projects";
 import { displayLabel } from "./utils";
+import { builderProfiles } from "./builder-profiles";
 
 export const homeUrl = "https://dubthings.fyi/";
 export const directoryUrl = homeUrl + "projects";
@@ -136,11 +137,16 @@ export function projectMetadata(p: Project) {
         applicationCategory: category,
         ...(p.platforms.length && { keywords: p.platforms }),
         ...(p.people.length && {
-          creator: p.people.map(({ id, name }) => ({
-            "@type": "Person",
-            name,
-            url: homeUrl + "builders?person=" + encodeURIComponent(id),
-          })),
+          creator: p.people.map((builder) => {
+            const sameAs = builderProfiles(builder).map(({ url }) => url);
+            return {
+              "@type": "Person",
+              name: builder.name,
+              url:
+                homeUrl + "builders?person=" + encodeURIComponent(builder.id),
+              ...(sameAs.length && { sameAs }),
+            };
+          }),
         }),
         ...(p.repos.length && {
           "@reverse": {
