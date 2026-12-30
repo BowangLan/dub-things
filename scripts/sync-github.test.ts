@@ -1,7 +1,19 @@
 import { createClient, type Client } from "@libsql/client";
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { syncGitHub } from "../lib/services/sync-github";
+import { syncGitHub as runSync } from "../lib/services/sync-github";
 import { seedDirectory } from "./fixtures.mjs";
+
+// Repository tests exercise the history queries independently of profile data.
+function syncGitHub(db: Client, options: Parameters<typeof runSync>[1]) {
+  return runSync(db, {
+    ...options,
+    request: async (url, init) => {
+      if (JSON.parse(String(init.body)).query.includes("u0:"))
+        return Response.json({ data: { u0: null } });
+      return options.request!(url, init);
+    },
+  });
+}
 
 let db: Client;
 beforeEach(async () => {

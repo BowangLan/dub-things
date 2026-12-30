@@ -8,7 +8,7 @@ function rankings(today: string, period: number): InStatement {
       FROM public_project_repos pr
       JOIN repository_commits rc ON rc.repository_id = pr.repo AND rc.on_branch = 1
       JOIN github_commits c ON c.sha = rc.sha
-      LEFT JOIN github_contributors a ON a.id=c.author_id AND a.login NOT LIKE '%[bot]'
+      LEFT JOIN github_accounts a ON a.id=c.author_id AND a.login NOT LIKE '%[bot]'
       WHERE c.day BETWEEN ?1 AND ?3
     ), current_period AS (
       SELECT * FROM activity WHERE day >= ?2
@@ -27,9 +27,10 @@ function rankings(today: string, period: number): InStatement {
       'total', (SELECT count(DISTINCT sha) FROM current_period),
       'previous', (SELECT json_object('active',count(DISTINCT project_id),
         'unique',count(DISTINCT author_id),'total',count(DISTINCT sha)) FROM activity WHERE day < ?2),
-      'contributors', (SELECT json_group_array(json_object('login',login,'avatar',avatar_url,'count',n,
+      'contributors', (SELECT json_group_array(json_object('personId',person_id,'login',login,'avatar',avatar_url,'count',n,
           'days',days,'projects',projects))
-        FROM (SELECT login,avatar_url,n,days,projects FROM authors JOIN github_contributors ON id = author_id
+        FROM (SELECT person_id,login,avatar_url,n,days,projects FROM authors JOIN github_accounts ON id = author_id
+          LEFT JOIN public_github_builders ON github_id=author_id
           ORDER BY n DESC,login LIMIT 10)),
       'topProjects', (SELECT json_group_array(json_object('id',project_id,'name',name,'category',category,
           'count',n,'days',days,'people',people))
@@ -65,7 +66,7 @@ export function activityStatements(synced: string): InStatement[] {
     "DELETE FROM contributor_daily",
     `INSERT INTO contributor_daily(author_id, day, commits)
       SELECT c.author_id,c.day,count(*) FROM public_commits
-      JOIN github_commits c USING(sha) JOIN github_contributors a ON c.author_id = a.id
+      JOIN github_commits c USING(sha) JOIN github_accounts a ON c.author_id = a.id
       WHERE a.login NOT LIKE '%[bot]' GROUP BY c.author_id,c.day`,
     "DELETE FROM activity_feed",
     {
@@ -91,11 +92,11 @@ export function activityStatements(synced: string): InStatement[] {
         'count',(SELECT count(*) FROM recent WHERE project_id = t.project_id),
         'more',(SELECT json_group_array(json_object('date',x.committed_at,'repo',x.repo,'sha',x.sha,'message',x.message,'login',x.login))
           FROM (SELECT e.*,m.message,u.login FROM extras e JOIN github_commits m ON m.sha = e.sha
-            LEFT JOIN github_contributors u ON u.id = m.author_id
+            LEFT JOIN github_accounts u ON u.id = m.author_id
             WHERE e.project_id = t.project_id AND e.pos <= 4 ORDER BY e.pos) x)
       )
       FROM tips t LEFT JOIN github_commits c ON c.sha = t.head_sha
-      LEFT JOIN github_contributors a ON a.id = c.author_id WHERE t.pos = 1`,
+      LEFT JOIN github_accounts a ON a.id = c.author_id WHERE t.pos = 1`,
       args: [addDays(today, -29), today],
     },
     {

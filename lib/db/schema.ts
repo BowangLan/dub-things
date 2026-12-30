@@ -103,9 +103,11 @@ export const people = sqliteTable(
     name: text().notNull(),
     linkedin_url: text(),
     github_profile_url: text(),
+    github_id: text().references(() => githubAccounts.id),
     website_url: text(),
   },
   (t) => [
+    uniqueIndex("people_github_id_unique").on(t.github_id),
     uniqueIndex("people_linkedin_url_unique").on(
       sql`rtrim(replace(lower(${t.linkedin_url}), 'https://www.', 'https://'), '/')`,
     ),
@@ -133,10 +135,17 @@ export const repositories = sqliteTable("repositories", {
   github_synced_at: text(),
 });
 
-export const githubContributors = sqliteTable("github_contributors", {
+export const githubAccounts = sqliteTable("github_accounts", {
   id: text().primaryKey(),
   login: text().notNull(),
   avatar_url: text().notNull(),
+  name: text(),
+  bio: text(),
+  location: text(),
+  followers: integer(),
+  following: integer(),
+  public_repos: integer(),
+  profile_synced_at: text(),
 });
 
 export const githubCommits = sqliteTable(
@@ -146,7 +155,7 @@ export const githubCommits = sqliteTable(
     committed_at: text().notNull(),
     day: text().notNull(),
     message: text().notNull(),
-    author_id: text().references(() => githubContributors.id),
+    author_id: text().references(() => githubAccounts.id),
   },
   (t) => [
     index("github_commit_day").on(t.day),
@@ -191,7 +200,7 @@ export const contributorDaily = sqliteTable(
   {
     author_id: text()
       .notNull()
-      .references(() => githubContributors.id),
+      .references(() => githubAccounts.id),
     day: text().notNull(),
     commits: integer().notNull(),
   },

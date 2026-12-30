@@ -34,6 +34,13 @@ test("builder profiles connect projects, contributors and deduplicated links on 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Example Builder",
   );
+  await expect(
+    page.getByRole("heading", { name: "Commits Across Dub Things" }),
+  ).toBeVisible();
+  await expect(page.getByText("2 commits in 365 days")).toBeVisible();
+  await expect(
+    page.locator('img[src="/api/github-avatar/1"]').first(),
+  ).toBeVisible();
   await expect(page.getByText("3 Projects", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Example Builder" })).toHaveCount(
     0,

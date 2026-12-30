@@ -78,7 +78,7 @@ function reasons(a: Identity, b: Identity) {
 // Keep the same identity checks in discovery and the write transaction.
 export async function match(data: Manifest, db: Pick<Transaction, "batch">) {
   const rows = await db.batch([
-    `SELECT b.id,b.name,b.linkedin_url,b.github_profile_url,b.website_url,
+    `SELECT b.id,b.name,b.github_id,b.linkedin_url,b.github_profile_url,b.website_url,
       (SELECT group_concat(p.id) FROM project_people pp
       JOIN projects p ON p.id=pp.project_id WHERE pp.person_id=b.id
       AND p.revoked=0 AND p.source_order IS NOT NULL) AS public_projects FROM people b`,

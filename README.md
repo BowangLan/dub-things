@@ -126,9 +126,17 @@ Run `bun run db:migrate` once for the target database. Set `GITHUB_TOKEN` or `GH
 bun run github:sync --dry-run
 bun run github:sync
 bun run github:sync --full
+bun run github:sync --profiles-only --dry-run
+bun run github:sync --profiles-only
 ```
 
-The preview queries GitHub and prints the proposed values without writing to Turso. The sync reads every row in `repositories` once, including unlinked repositories. It updates `stars`, `forks`, `default_branch`, `primary_language`, `archived`, and `github_synced_at`. The UTC timestamp in `latest_commit_at` comes from the commit at the tip of the default branch. Empty repositories have no commit time. License, creation date, URLs and project links stay unchanged.
+After applying migration 0018, run the profile-only preview and sync once to link existing builders. The migration renames `github_contributors` to `github_accounts` in place and keeps a read-only compatibility view. Existing commit references, activity and curated links survive. The nullable unique foreign key `people.github_id` enforces one builder per GitHub account and one account per builder. Unmatched authors stay outside the directory.
+
+Every sync refreshes public GitHub profiles via GraphQL, including builders without tracked commits and accounts whose repositories have not changed. It stores the account ID, login, avatar URL, name, bio, location, follower and following counts, public repository count and profile sync time. Linked accounts follow GitHub renames by ID. Changing or clearing the handle manually detaches the old ID. The next sync checks any new handle. The app uses verified links for builder avatars, public contribution charts and links from Recent Commits and Rankings. The charts count commits in public directory repositories only.
+
+Sync fills missing `people.linkedin_url` and `people.website_url` from GitHub's public social accounts and website field. It preserves existing URLs, so clearing a field can allow it to be filled again. It accepts individual LinkedIn profiles and checks that supplied HTTPS website hostnames resolve to public addresses. It does not visit the sites. Review bare domains, HTTP links, failed DNS checks and ownership conflicts in the preview. Syncing with `--profiles-only` leaves repository observations and the activity cutoff unchanged.
+
+The preview queries GitHub and prints the proposed values without writing to Turso. The normal repository sync reads every row in `repositories` once, including unlinked repositories. It updates `stars`, `forks`, `default_branch`, `primary_language`, `archived`, and `github_synced_at`. The UTC timestamp in `latest_commit_at` comes from the commit at the tip of the default branch. Empty repositories have no commit time. License, creation date, URLs and project links stay unchanged.
 
 Run the sync at least once per Seattle calendar day to collect star and fork observations. The first run imports the available history of each public repository’s default branch. Later runs check the tip SHA and refresh history only for changed branches. Use `--full` to refresh every history, including GitHub account associations on older commits. Each history follows a fixed tip during pagination.
 

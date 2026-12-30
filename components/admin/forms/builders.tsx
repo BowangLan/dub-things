@@ -17,7 +17,7 @@ export function Builders({ builders }: { builders: Builder[] }) {
       <p className="text-muted-foreground">
         Builder IDs are shared across projects. Edits affect every listing for
         that person. Leave links blank when adding an existing builder to keep
-        their profiles.
+        their profiles. GitHub sync can fill empty website and LinkedIn fields.
       </p>
       {rows.map(({ key, person }, index) => (
         <fieldset key={key} className="min-w-0 space-y-3 border p-4">
@@ -51,6 +51,13 @@ export function Builders({ builders }: { builders: Builder[] }) {
             name={`github_profile_url.${index}`}
             initial={person?.github_profile_url}
           />
+          {person?.github_profile_url && (
+            <p className="text-xs text-muted-foreground">
+              {person.github_id
+                ? "GitHub Account Linked"
+                : "Awaiting GitHub Verification"}
+            </p>
+          )}
           <ProfileField
             label="Personal Website Or Portfolio URL"
             name={`website_url.${index}`}

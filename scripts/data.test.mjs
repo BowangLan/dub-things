@@ -286,6 +286,7 @@ test("admin builder edits preserve omitted profiles, validate ownership and unli
   const id = "profiles-example";
   const profile = {
     id: "primary-builder",
+    github_id: null,
     name: "Primary Builder",
     linkedin_url: "https://www.linkedin.com/in/primary-builder",
     github_profile_url: "https://github.com/PrimaryBuilder",
@@ -327,6 +328,7 @@ test("admin builder edits preserve omitted profiles, validate ownership and unli
       profile,
       {
         id: "secondary-builder",
+        github_id: null,
         name: "Secondary Builder",
         linkedin_url: null,
         github_profile_url: null,
@@ -897,7 +899,10 @@ test("MCP edits unclaimed projects atomically and protects claimed shared entiti
       changes: { people: [], links: [], repositories: [] },
     });
     assert.deepEqual((await call("get_project", { id: other })).people, []);
-    assert.deepEqual((await getProject(id)).people, project.people);
+    assert.deepEqual(
+      (await getProject(id)).people,
+      project.people.map((person) => ({ ...person, avatar_url: null })),
+    );
     await call("set_project_visibility", { id: other, visible: false });
     assert.equal(await getProject(other), undefined);
     await call("set_project_visibility", { id: other, visible: true });

@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { ProjectMark } from "@/components/projects/cards/project-mark";
-import { ExternalLink } from "@/components/shared/navigation/external-link";
 import { Link } from "@/components/shared/navigation/link";
 import type { ActivityStats, Period } from "@/lib/services/activity";
-import { avatarUrl } from "./avatar";
+import { avatarUrl } from "@/lib/github/avatar";
+import { ContributorLink } from "./contributor-link";
 
 export function Rankings({
   stats,
@@ -69,8 +69,9 @@ export function Rankings({
               </td>
               <th scope="row" className="py-3 text-left font-medium">
                 {"login" in item ? (
-                  <ExternalLink
-                    href={"https://github.com/" + item.login}
+                  <ContributorLink
+                    login={item.login}
+                    personId={item.personId}
                     className="flex items-center gap-2 wrap-anywhere hover:text-primary sm:gap-3"
                   >
                     <img
@@ -82,7 +83,7 @@ export function Rankings({
                       className="shrink-0 rounded-full bg-muted"
                     />
                     {item.login}
-                  </ExternalLink>
+                  </ContributorLink>
                 ) : (
                   <Link
                     href={"/projects/" + item.id}

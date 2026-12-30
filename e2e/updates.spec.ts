@@ -12,9 +12,9 @@ test("activity and rankings lead, followed by individual commits on mobile", asy
   expect((await stats.boundingBox())!.y).toBeLessThan(
     (await recent.boundingBox())!.y,
   );
-  await expect(stats.getByRole("link", { name: /example/ })).toHaveAttribute(
+  await expect(stats.getByRole("link", { name: /sample-dev/ })).toHaveAttribute(
     "href",
-    "https://github.com/example",
+    "/builders?person=example",
   );
   await stats.getByRole("button", { name: "Past 90 Days" }).click();
   await stats
@@ -41,7 +41,13 @@ test("activity and rankings lead, followed by individual commits on mobile", asy
   await expect(recent).toBeInViewport();
   const commits = recent.getByRole("article");
   await expect(commits).toHaveCount(2);
-  await expect(commits.first().getByRole("link").first()).toHaveText("example");
+  await expect(commits.first().getByRole("link").first()).toHaveText(
+    "sample-dev",
+  );
+  await expect(commits.first().getByRole("link").first()).toHaveAttribute(
+    "href",
+    "/builders?person=example",
+  );
   await expect(
     commits.first().getByRole("link", { name: "Add course search" }),
   ).toHaveAttribute(

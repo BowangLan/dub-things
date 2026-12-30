@@ -23,6 +23,8 @@ try {
       ('example/empty','https://github.com/example/empty',NULL,NULL);
     INSERT INTO project_repositories VALUES
       ('sample-3','example/mobile'),('sample-3','example/api'),('sample-4','example/empty');
+    INSERT INTO github_accounts(id,login,avatar_url) VALUES ('1','sample-dev','https://avatars.githubusercontent.com/u/1?s=64');
+    UPDATE people SET github_id='1' WHERE id='example';
     INSERT INTO teams VALUES ('sample-team', 'Sample Team');
     INSERT INTO project_teams VALUES ('sample-2', 'sample-team');
   `);
@@ -34,7 +36,7 @@ try {
       sha: String(index + 1).repeat(40),
       author: {
         id: "1",
-        login: "example",
+        login: "sample-dev",
         avatarUrl: "https://avatars.githubusercontent.com/u/1?s=64",
       },
     }),

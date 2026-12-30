@@ -64,5 +64,5 @@ Build `$work/community.json` covering all new listings and any additive links fo
    bun "$scripts/ingest.ts" --apply < "$work/community.json"
    ```
 4. **Confirm idempotency:** Switch newly created people, clubs, and events in the manifest to `"decision": "reuse"` and re-run the `ingest.ts` preview; expect `changes: []`.
-5. **Sync GitHub stats:** Run `GITHUB_TOKEN="$(gh auth token)" bun run github:sync` so every newly linked repository gets `latest_commit_at`, `default_branch`, `primary_language`, `archived`, and `github_synced_at`.
+5. **Sync GitHub Accounts And Stats:** Run `GITHUB_TOKEN="$(gh auth token)" bun run github:sync` so every newly linked repository gets `latest_commit_at`, `default_branch`, `primary_language`, `archived`, and `github_synced_at`. Follow [account verification](community.md#verify-github-accounts) for each builder with a GitHub URL, including builders without tracked commits.
 6. **Read back and report:** Query every created and updated listing to confirm `revoked = 0`, `source_order IS NOT NULL`, valid nonempty `platforms`, linked repositories/people/events/sources, and zero unsynced repositories. Check the three profile URL fields against the verified builder IDs. Delete temporary files and report created, updated, reused, preserved, and unresolved records.

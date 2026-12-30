@@ -29,6 +29,14 @@ Store one verified HTTPS URL per field on the corresponding `people` row. Omit u
 
 For an existing builder, a `people` entry with `decision: "reuse"` can fill missing fields without creating another project relationship. Remove tracking parameters and fragments from social URLs. The importer rejects a GitHub or LinkedIn profile assigned to two IDs, even with `distinct`. Review shared websites individually. Keep conflicting or additional URLs in the report.
 
+## Verify GitHub Accounts
+
+Each builder can link to one GitHub account and each account to one builder. The matcher shows the stored `github_id` for review. Never supply it in an import. Use the verified GitHub profile URL. Sync resolves the account ID through GitHub, follows username changes by ID and never creates builders from commit authors.
+
+For an authorized profile-only update run `GITHUB_TOKEN="$(gh auth token)" bun run github:sync --profiles-only --dry-run`. Review proposed links and conflicts, then remove `--dry-run` to apply. A normal repository sync includes this pass. Both modes cover the entire directory. Confirm the resulting `people.github_id` points to the intended `github_accounts.id` and review any unlinked profiles. Never force a match by name or contribution history.
+
+Only `people` stores website and LinkedIn URLs. Sync can fill blanks from public GitHub data. Inspect uncertain sites separately to verify ownership before adding them manually. A public DNS result alone cannot establish portfolio ownership. Existing nonempty values take priority. Changing or clearing a GitHub handle detaches its ID. Recheck both other fields when correcting a mistaken identity.
+
 ## Prepare One Batch
 
 Save a private JSON file outside the repo, for example `$work/community.json`. Arrays are optional. Declare each person, club and event once and reference its ID throughout. For matching alone, the first three arrays suffice. This example uses synthetic IDs from the test directory.

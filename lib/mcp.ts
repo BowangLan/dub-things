@@ -39,14 +39,16 @@ const fields = z
             .describe("LinkedIn /in/ profile URL"),
           github_profile_url: required
             .nullish()
-            .describe("GitHub user profile URL, without a repository path"),
+            .describe(
+              "GitHub user profile URL. Changing the handle detaches the linked account until the next GitHub sync.",
+            ),
           website_url: required
             .nullish()
             .describe("Personal website or portfolio URL"),
         }),
       )
       .describe(
-        "Verified builder profiles. Omit a URL to keep it, or send null to clear it. Each person is shared across listings.",
+        "Verified builder profiles. Omit a URL to keep it, or send null to clear it. GitHub sync can fill empty website and LinkedIn fields. Each person is shared across listings.",
       ),
     repositories: z.array(
       z.strictObject({

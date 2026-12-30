@@ -127,6 +127,13 @@
       "when": 1798666290832,
       "tag": "0017_person_profiles",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1798667554368,
+      "tag": "0018_github_accounts",
+      "breakpoints": true
     }
   ]
 }

@@ -82,7 +82,7 @@ bun "$scripts/check.ts" --directory < "$work/leads.json"
 
 For each finalist, trace builder credits, club affiliations, and event participation using [the community sourcing procedure](references/community.md). Verify each link independently. Run `match.ts` before assigning shared IDs. Use `ingest.ts` to preview or apply additive merges and sourced relationships after project creation. Keep ambiguous identities separate for review.
 
-For each builder, look for a public LinkedIn profile, GitHub account and personal website or portfolio. Record verified URLs on that person's `people` entry as `linkedin_url`, `github_profile_url` and `website_url`. Leave unverified fields empty. Keep project websites, repositories and project evidence separate from personal profiles.
+For each builder, look for a public LinkedIn profile, GitHub account and personal website or portfolio. Record verified URLs on that person's `people` entry as `linkedin_url`, `github_profile_url` and `website_url`. Leave unverified fields empty. After adding GitHub profiles, follow the [account verification steps](references/community.md#verify-github-accounts). Keep project websites, repositories and project evidence separate from personal profiles.
 
 ## 6. Return A Reviewable Shortlist
 

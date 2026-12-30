@@ -28,7 +28,7 @@ export function ProjectBuilders({
           <h2>Builders</h2>
           {people.map((builder) => (
             <div key={builder.id}>
-              <BuilderRow id={builder.id} name={builder.name} />
+              <BuilderRow {...builder} />
               <BuilderProfiles builder={builder} className="ml-12" />
             </div>
           ))}

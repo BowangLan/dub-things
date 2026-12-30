@@ -12,6 +12,7 @@ export type Commit = {
   message: string;
   repo: string;
   login: string | null;
+  personId: string | null;
 };
 export type Period = 7 | 30 | 90;
 export type ActivityStats = {
@@ -28,6 +29,7 @@ export type ActivityStats = {
       previous: { total: number; unique: number; active: number };
       contributors: {
         login: string;
+        personId: string | null;
         avatar: string;
         count: number;
         days: number;
@@ -80,7 +82,7 @@ export async function activityPage(
       {
         // Choose one public listing per SHA while walking the timestamp index.
         // Apply search inside the lookup so a matching fork is eligible.
-        sql: `SELECT c.sha,c.committed_at AS date,c.message,a.login,a.avatar_url AS avatar,
+        sql: `SELECT c.sha,c.committed_at AS date,c.message,b.person_id AS personId,a.login,a.avatar_url AS avatar,
           (SELECT json_object('id',p.id,'name',p.name,'repo',rc.repository_id)
            FROM repository_commits rc JOIN project_repositories pr ON rc.repository_id=pr.repository_id
            JOIN projects p ON p.id=pr.project_id
@@ -92,7 +94,8 @@ export async function activityPage(
                : ""
            }
            ORDER BY p.source_order,p.id,rc.repository_id LIMIT 1) AS listing
-          FROM github_commits c LEFT JOIN github_contributors a ON a.id=c.author_id
+          FROM github_commits c LEFT JOIN github_accounts a ON a.id=c.author_id
+          LEFT JOIN public_github_builders b ON b.github_id=a.id
           WHERE listing IS NOT NULL
           ${cursor ? "AND (c.committed_at,c.sha) < (?,?)" : ""}
           ORDER BY c.committed_at DESC,c.sha DESC LIMIT ${pageSize + 1}`,
@@ -107,11 +110,12 @@ export async function activityPage(
   const { revision, synced_at, stats } = summary.rows[0];
   const commits: Commit[] = feed.rows
     .slice(0, pageSize)
-    .map(({ sha, date, message, login, avatar, listing }) => ({
+    .map(({ sha, date, message, login, personId, avatar, listing }) => ({
       sha,
       date,
       message,
       login,
+      personId,
       avatar,
       ...JSON.parse(String(listing)),
     }));

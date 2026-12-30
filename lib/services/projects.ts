@@ -1,3 +1,5 @@
+import { database } from "../db/client";
+import { addDays, featureToday } from "../feature-dates";
 import type { Liker } from "../db/likes";
 import { readDirectory, readSummaries, readGroups } from "../db/directory";
 import { cache } from "react";
@@ -50,8 +52,19 @@ export const getBuilder = cache(async (id: string, viewer?: Liker) => {
   );
   const builder = projects[0]?.people.find((b) => b.id === id);
   if (!builder) return undefined;
+  const today = featureToday();
+  const { rows } = await database().execute({
+    sql: `SELECT d.day,d.commits FROM contributor_daily d
+      JOIN public_github_builders b ON b.github_id=d.author_id
+      WHERE b.person_id=? AND d.day BETWEEN ? AND ?`,
+    args: [id, addDays(today, -364), today],
+  });
+  const daily = Object.fromEntries(
+    rows.map((r) => [String(r.day), Number(r.commits)]),
+  );
   return {
     ...builder,
+    activity: rows.length ? { today, daily } : null,
     clubs: clubsByPerson.get(id) ?? [],
     events: eventsByPerson.get(id) ?? [],
     projects,

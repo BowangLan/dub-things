@@ -17,8 +17,10 @@ const colors = [
 
 export const ActivityYear = memo(function ActivityYear({
   stats,
+  title = "Past Year",
 }: {
-  stats: ActivityStats;
+  stats: Pick<ActivityStats, "today" | "daily">;
+  title?: string;
 }) {
   const [hover, setHover] = useState<number | null>(null);
   const start = addDays(stats.today, -364);
@@ -51,9 +53,10 @@ export const ActivityYear = memo(function ActivityYear({
   return (
     <section>
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-xl">Past Year</h2>
+        <h2 className="text-xl">{title}</h2>
         <span className="text-sm text-muted-foreground">
-          {total.toLocaleString("en-US")} commits in 365 days
+          {total.toLocaleString("en-US")} {total === 1 ? "commit" : "commits"}{" "}
+          in 365 days
         </span>
       </div>
       <svg

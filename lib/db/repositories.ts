@@ -1,6 +1,7 @@
 import type { Client, InStatement } from "@libsql/client";
 import type { RepositoryStats } from "../github/repositories";
 import { featureToday } from "../feature-dates";
+import { accountStatements, type AccountPlan } from "./github-accounts";
 import { activityStatements } from "./activity-sync";
 
 export async function repositoryHeads(client: Client) {
@@ -17,9 +18,22 @@ export async function saveRepositoryStats(
   client: Client,
   stats: RepositoryStats[],
   now = new Date(),
+  plan?: AccountPlan,
 ) {
-  if (!stats.length) return;
   const synced = now.toISOString();
+  const profiles = plan ? accountStatements(plan, synced) : [];
+  if (!stats.length) {
+    if (!plan?.accounts.length) return;
+    const { rows } = await client.execute(
+      "SELECT synced_at FROM activity_summary WHERE id=1",
+    );
+    const last = rows[0]?.synced_at;
+    await client.batch(
+      [...profiles, ...(last ? activityStatements(String(last)) : [])],
+      "write",
+    );
+    return;
+  }
   const today = featureToday(now);
   const changed = stats.filter((r) => r.changed);
   const commits = new Map(
@@ -45,7 +59,7 @@ export async function saveRepositoryStats(
     const batch: InStatement[] = [];
     if (!i)
       batch.push({
-        sql: `INSERT INTO github_contributors(id,login,avatar_url)
+        sql: `INSERT INTO github_accounts(id,login,avatar_url)
         SELECT value->>'$.id',value->>'$.login',value->>'$.avatarUrl' FROM json_each(?) WHERE true
         ON CONFLICT(id) DO UPDATE SET login=excluded.login,avatar_url=excluded.avatar_url`,
         args: [JSON.stringify([...authors.values()])],
@@ -78,6 +92,7 @@ export async function saveRepositoryStats(
   }));
   await client.batch(
     [
+      ...profiles,
       ...updates,
       {
         sql: `UPDATE repository_commits SET on_branch=0 WHERE repository_id IN (SELECT value FROM json_each(?))`,
@@ -98,12 +113,10 @@ export async function saveRepositoryStats(
             changed.map((r) => [
               r.id,
               r.commits[0]?.sha ?? null,
-              r.commits
-                .slice(0, 5)
-                .map(({ author, ...c }) => ({
-                  ...c,
-                  login: author?.login ?? null,
-                })),
+              r.commits.slice(0, 5).map(({ author, ...c }) => ({
+                ...c,
+                login: author?.login ?? null,
+              })),
             ]),
           ),
         ],

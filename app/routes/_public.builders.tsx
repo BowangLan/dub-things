@@ -11,6 +11,7 @@ import { ProjectMark } from "@/components/projects/cards/project-mark";
 import { ProjectMetadata } from "@/components/projects/project-metadata";
 import { ProjectActions } from "@/components/projects/project-actions";
 import { Builders } from "@/components/builders/directory/builders";
+import { ActivityYear } from "../public/updates/activity-year";
 import { BuilderInitials } from "@/components/builders/builder-initials";
 import { BuilderRow } from "@/components/builders/links/builder-row";
 import { BuilderProfiles } from "@/components/builders/links/builder-profiles";
@@ -61,7 +62,11 @@ function Page() {
       >
         <div className="min-w-0">
           <div className="mb-5 flex items-center gap-3 sm:mb-8 sm:gap-5">
-            <BuilderInitials name={builder.name} large />
+            <BuilderInitials
+              name={builder.name}
+              avatar={builder.avatar_url}
+              large
+            />
             <div className="min-w-0">
               <h1 className="text-2xl/7 text-balance sm:text-[clamp(1.75rem,3.25vw,2.625rem)] sm:leading-[1.12]">
                 {builder.name}
@@ -85,6 +90,14 @@ function Page() {
               <BuilderProfiles builder={builder} className="mt-1 text-sm" />
             </div>
           </div>
+          {builder.activity && (
+            <div className="mb-6 border-t pt-5">
+              <ActivityYear
+                stats={builder.activity}
+                title="Commits Across Dub Things"
+              />
+            </div>
+          )}
           {projects.map((p) => (
             <article key={p.id} className="border-t py-5 last:pb-0 sm:py-7">
               <h2>

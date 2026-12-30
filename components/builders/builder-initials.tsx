@@ -1,12 +1,16 @@
+import { avatarUrl } from "@/lib/github/avatar";
 import { cn } from "@/lib/utils";
 
 export function BuilderInitials({
   name,
   large = false,
+  avatar = null,
 }: {
   name: string;
   large?: boolean;
+  avatar?: string | null;
 }) {
+  const src = avatarUrl(avatar);
   const initials = name
     .trim()
     .replace(/^u\//, "")
@@ -19,11 +23,22 @@ export function BuilderInitials({
     <span
       aria-hidden
       className={cn(
-        "grid shrink-0 place-items-center bg-accent font-semibold text-accent-foreground",
+        "relative grid shrink-0 place-items-center bg-accent font-semibold text-accent-foreground",
         large ? "size-12 text-lg sm:size-20 sm:text-3xl" : "size-9 text-xs",
       )}
     >
       {initials}
+      {src && (
+        <img
+          src={src}
+          loading="lazy"
+          alt=""
+          className="absolute inset-0 size-full bg-muted object-cover"
+          onError={(e) => {
+            e.currentTarget.hidden = true;
+          }}
+        />
+      )}
     </span>
   );
 }

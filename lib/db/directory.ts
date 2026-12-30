@@ -24,6 +24,7 @@ import {
   personEvents,
   projectEvents,
   people,
+  githubAccounts,
   projectPeople,
   repositories,
   projectRepositories,
@@ -107,10 +108,20 @@ export async function projectCounts() {
   return counts;
 }
 
+const builderFields = {
+  id: people.id,
+  name: people.name,
+  github_profile_url: people.github_profile_url,
+  linkedin_url: people.linkedin_url,
+  website_url: people.website_url,
+  avatar_url: githubAccounts.avatar_url,
+};
+
 function publicBuilders() {
   return orm()
-    .selectDistinct(getTableColumns(people))
+    .selectDistinct(builderFields)
     .from(people)
+    .leftJoin(githubAccounts, eq(people.github_id, githubAccounts.id))
     .innerJoin(projectPeople, eq(people.id, projectPeople.person_id))
     .innerJoin(projects, eq(projects.id, projectPeople.project_id))
     .where(publicListing);
@@ -269,9 +280,10 @@ export async function readDirectory(scope?: Scope, viewer?: Liker) {
     listings,
   ] = await db.batch([
     db
-      .select({ ownerId: projectPeople.project_id, item: people })
+      .select({ ownerId: projectPeople.project_id, item: builderFields })
       .from(projectPeople)
       .innerJoin(people, eq(people.id, projectPeople.person_id))
+      .leftJoin(githubAccounts, eq(people.github_id, githubAccounts.id))
       .where(matchesProject(projectPeople.project_id))
       .orderBy(sql`${projectPeople}.rowid`),
     db

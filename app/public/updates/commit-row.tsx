@@ -3,7 +3,8 @@ import { ExternalLink } from "@/components/shared/navigation/external-link";
 import { Link } from "@/components/shared/navigation/link";
 import type { Commit } from "@/lib/services/activity";
 import { RelativeDate } from "../components/relative-date";
-import { avatarUrl } from "./avatar";
+import { avatarUrl } from "@/lib/github/avatar";
+import { ContributorLink } from "./contributor-link";
 
 export function CommitRow({ commit }: { commit: Commit }) {
   const { login, avatar, message, date, repo, sha, id, name } = commit;
@@ -26,12 +27,13 @@ export function CommitRow({ commit }: { commit: Commit }) {
       <div className="min-w-0 grow">
         <div className="flex items-baseline justify-between gap-2">
           {login ? (
-            <ExternalLink
+            <ContributorLink
               className="text-sm font-semibold tracking-tight wrap-anywhere hover:text-primary"
-              href={"https://github.com/" + login}
+              login={login}
+              personId={commit.personId}
             >
               {login}
-            </ExternalLink>
+            </ContributorLink>
           ) : (
             <span className="text-sm font-medium text-muted-foreground">
               Unlinked Author
