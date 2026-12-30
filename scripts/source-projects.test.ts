@@ -2,8 +2,10 @@ import { createClient } from "@libsql/client";
 import { expect, test } from "bun:test";
 import {
   extract,
+  sourceUrls,
   repositories,
 } from "../.agents/skills/source-projects/scripts/clubs";
+import { clubs } from "../.agents/skills/source-projects/references/clubs";
 import { check } from "../.agents/skills/source-projects/scripts/check";
 import { search } from "../.agents/skills/source-projects/scripts/search";
 import { seedDirectory } from "./fixtures.mjs";
@@ -111,4 +113,29 @@ test("club repository search keeps recent work on older projects and reports par
   });
   expect(result.repos.map((r) => r.name)).toEqual(["Sample"]);
   expect(result.error).toContain("rate limit");
+});
+
+test("club scans include gallery data and event pages exactly once", () => {
+  for (const club of clubs) {
+    const urls = sourceUrls(club);
+    expect(new Set(urls).size).toBe(urls.length);
+    for (const url of urls) expect(new URL(url).protocol).toBe("https:");
+  }
+  const swecc = clubs.find((club) => club.github === "swecc-uw")!;
+  expect(sourceUrls(swecc)).toContain(
+    "https://labs.swecc.org/data/projects.json",
+  );
+  const acm = clubs.find((club) => club.name === "ACM at UW Bothell")!;
+  expect(sourceUrls(acm)).toContain(
+    "https://uwb-hacks-the-future.devpost.com/project-gallery",
+  );
+});
+
+test("gallery data survives extraction without HTML markup", async () => {
+  for (const response of [
+    Response.json([{ name: "Planner" }]),
+    new Response("Planner", { headers: { "Content-Type": "text/plain" } }),
+  ]) {
+    expect((await extract(response)).text).toContain("Planner");
+  }
 });

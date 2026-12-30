@@ -1,4 +1,4 @@
-import { clubs } from "../references/clubs";
+import { clubs, type Club } from "../references/clubs";
 
 async function request(url: string) {
   const response = await fetch(url, {
@@ -12,6 +12,12 @@ async function request(url: string) {
 // Extract public text and navigation without executing site code or
 // automatically following links supplied by a page.
 export async function extract(page: Response) {
+  if (
+    /^(application\/json|text\/plain)\b/i.test(
+      page.headers.get("content-type") ?? "",
+    )
+  )
+    return { text: await page.text(), links: [] };
   const links = new Set<string>();
   const chunks: string[] = [];
   const rewritten = new HTMLRewriter()
@@ -40,6 +46,15 @@ export async function extract(page: Response) {
     text: chunks.join("").replace(/\s+/g, " ").trim(),
     links: [...links],
   };
+}
+
+export function sourceUrls(club: Club) {
+  return [
+    club.website,
+    ...(typeof club.gallery === "object" ? club.gallery.urls : []),
+    ...(club.eventGalleries ?? []),
+    ...(club.pages ?? []).map((path) => new URL(path, club.website).href),
+  ];
 }
 
 async function readPage(url: string) {
@@ -94,8 +109,8 @@ if (import.meta.main) {
   async function worker() {
     for (let club; (club = queue.shift());) {
       const pages = [];
-      for (const path of ["", ...(club.pages ?? [])]) {
-        pages.push(await readPage(new URL(path, club.website).href));
+      for (const url of sourceUrls(club)) {
+        pages.push(await readPage(url));
       }
       const github = club.github && (await repositories(club.github, since));
       const instagram =
@@ -105,6 +120,8 @@ if (import.meta.main) {
           name: club.name,
           campus: club.campus,
           instagram,
+          gallery: club.gallery,
+          eventGalleries: club.eventGalleries,
           pages,
           github,
         }),
