@@ -5,6 +5,7 @@
     "": {
       "name": "dub-things",
       "dependencies": {
+        "@anaarsonist/ruido": "^0.2.8",
         "@clerk/shared": "^4.55.0",
         "@clerk/tanstack-react-start": "^1.8.1",
         "@fontsource-variable/inter": "^6.0.1",
@@ -54,6 +55,8 @@
   },
   "packages": {
     "@alloc/quick-lru": ["@alloc/quick-lru@5.3.0", "", {}, "sha512-U4+70Pc5ZS9osnCBCE5Jha/ciHM+Yp+CNMNC/7HvYbNRk1Ldd+f7qO65W5qfhu/TCv+/ozljlXXe9Nj8419DMA=="],
+
+    "@anaarsonist/ruido": ["@anaarsonist/ruido@0.2.8", "", { "peerDependencies": { "react": ">=18", "vue": ">=3" }, "optionalPeers": ["react", "vue"] }, "sha512-M8MsWS5C4Nb2Ty11s0nkhvJQ8Gg/r9JkrPwmcEqyoaiKwnMS2NXZ6/UD+3KfyvEUioZMaY5BwGnGP5u6L/oTkA=="],
 
     "@babel/code-frame": ["@babel/code-frame@7.29.20", "", { "dependencies": { "@babel/helper-validator-identifier": "^7.29.20", "js-tokens": "^4.0.0", "picocolors": "^1.1.1" } }, "sha512-ftjFDL2cqMzvvK/x59SijatQjZM4E3T3bPdE7SyLerjEKvoVwQ6KZHGNqadPM75GWCIWNf6oH5HhF+0zP1bVIA=="],
 

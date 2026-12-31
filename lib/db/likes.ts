@@ -40,9 +40,8 @@ export async function setProjectLike(
 
   const visible =
     "SELECT id FROM projects WHERE id = ? AND revoked = 0 AND source_order IS NOT NULL";
-  const [listing] = await db.batch(
+  const results = await db.batch(
     [
-      { sql: visible, args: [projectId] },
       // A Clerk session can predate delivery of the user.created webhook.
       ...(liked && userId
         ? [
@@ -63,8 +62,14 @@ export async function setProjectLike(
               AND user_id IS ? AND anonymous_id IS ?`,
             args: [projectId, userId, anonymousId],
           },
+      {
+        sql: `SELECT (SELECT count(*) FROM project_likes WHERE project_id = listing.id) AS likeCount
+              FROM (${visible}) AS listing`,
+        args: [projectId],
+      },
     ],
     "write",
   );
-  return listing.rows.length ? "saved" : "missing";
+  const listing = results.at(-1)!.rows[0];
+  return listing ? { liked, likeCount: Number(listing.likeCount) } : "missing";
 }

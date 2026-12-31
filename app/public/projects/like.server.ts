@@ -36,4 +36,5 @@ export async function saveLike(projectId: string, liked: boolean) {
       path: "/",
     });
   }
+  return result;
 }

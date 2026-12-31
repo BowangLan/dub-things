@@ -29,18 +29,18 @@ test("project likes are private, idempotent and scoped to a public project and v
   const save = (viewer, liked) =>
     setProjectLike(project, liked, viewer, "test");
   try {
-    assert.equal(await save(guest, true), "saved");
-    assert.equal(await save(guest, true), "saved");
-    assert.equal(await save(member, true), "saved");
-    assert.equal(await save(member, true), "saved");
+    assert.deepEqual(await save(guest, true), { liked: true, likeCount: 1 });
+    assert.deepEqual(await save(guest, true), { liked: true, likeCount: 1 });
+    assert.deepEqual(await save(member, true), { liked: true, likeCount: 2 });
+    assert.deepEqual(await save(member, true), { liked: true, likeCount: 2 });
     const listing = (await listProjects(guest)).find((p) => p.id === project);
     assert.equal(listing.likeCount, 2);
     assert.equal(listing.liked, true);
     assert.equal((await getProject(project, member)).liked, true);
     assert.equal((await getProject(project)).liked, false);
     assert.equal((await getProject("sample-2", guest)).likeCount, 0);
-    assert.equal(await save(guest, false), "saved");
-    assert.equal(await save(guest, false), "saved");
+    assert.deepEqual(await save(guest, false), { liked: false, likeCount: 1 });
+    assert.deepEqual(await save(guest, false), { liked: false, likeCount: 1 });
     assert.equal((await getProject(project, guest)).liked, false);
     assert.equal((await getProject(project, member)).likeCount, 1);
     assert.equal(
@@ -75,13 +75,15 @@ test("project likes are private, idempotent and scoped to a public project and v
 
 test("like limits survive cookie rotation, network changes, and concurrent requests", async () => {
   const { setProjectLike } = await import("../lib/db/likes");
-  const attempt = (i, network, liked = true) =>
-    setProjectLike(
+  const attempt = async (i, network, liked = true) => {
+    const result = await setProjectLike(
       "sample-1",
       liked,
       { userId: null, anonymousId: String(i) },
       network,
     );
+    return typeof result === "string" ? result : "saved";
+  };
   try {
     const results = await Promise.all(
       Array.from({ length: 15 }, (_, i) => attempt(i, "shared")),
@@ -540,7 +542,10 @@ test("signed-in likes use the Clerk session and ignore extra client arguments", 
   try {
     primary = { emailAddress: "liker@example.org" };
     const { saveLike } = await import("../app/public/projects/like.server");
-    assert.equal(await saveLike("sample-12", true, "user_other"), undefined);
+    assert.deepEqual(await saveLike("sample-12", true, "user_other"), {
+      liked: true,
+      likeCount: 1,
+    });
     const { rows } = await db.execute(
       "SELECT user_id, anonymous_id FROM project_likes WHERE project_id='sample-12'",
     );
