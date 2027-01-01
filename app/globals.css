@@ -61,7 +61,7 @@
     var(--muted-foreground)
   );
   --color-search-outline: color-mix(in srgb, var(--primary) 50%, transparent);
-  --font-sans: Inter, sans-serif;
+  --font-sans: Amarna, sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);

@@ -19,7 +19,6 @@
     "@anaarsonist/ruido": "^0.2.8",
     "@clerk/shared": "^4.55.0",
     "@clerk/tanstack-react-start": "^1.8.1",
-    "@fontsource-variable/inter": "^6.0.1",
     "@libsql/client": "^0.18.0",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@tanstack/react-router": "^1.172.1",

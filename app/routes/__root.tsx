@@ -40,7 +40,7 @@ function Layout({ children }: { children: React.ReactNode }) {
           publishableKey={import.meta.env.VITE_CLERK_PUBLISHABLE_KEY}
           appearance={{
             variables: {
-              fontFamily: "Inter, sans-serif",
+              fontFamily: "var(--font-sans)",
               borderRadius: "0px",
               colorBackground: "var(--card)",
               colorForeground: "var(--foreground)",
